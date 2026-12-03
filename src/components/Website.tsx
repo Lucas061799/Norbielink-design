@@ -164,7 +164,7 @@ export default function Website({ isDark = false }: WebsiteProps) {
         >
         {/* Step indicator (top-right) — clickable for demo navigation */}
         <div className="absolute top-6 right-8 flex items-center gap-2">
-          {(["login", "mfa", "addphone", "signup", "verify", "create", "reset", "unlocked"] as Step[]).map((s, i) => (
+          {(["login", "mfa", "addphone", "signup", "create", "verify", "reset", "unlocked"] as Step[]).map((s, i) => (
             <button
               key={s}
               onClick={() => setStep(s)}
@@ -236,9 +236,10 @@ export default function Website({ isDark = false }: WebsiteProps) {
               onContinueEmail={() => { setMfaMethod("email"); setStep("verify"); }}
               onBack={() => setStep("login")}
             />}
-            {step === "signup" && <SignupView c={c} font={font} inputStyle={inputStyle} labelStyle={labelStyle} primaryBtnStyle={primaryBtnStyle} btnGrad={btnGrad} textGrad={textGrad} isDark={isDark} onContinue={() => setStep("verify")} onSignInClicked={() => setStep("login")} />}
-            {step === "verify" && <VerifyView c={c} font={font} primaryBtnStyle={primaryBtnStyle} btnGrad={btnGrad} textGrad={textGrad} method={mfaMethod} onVerify={() => setStep("create")} />}
-            {step === "create" && <CreateView c={c} font={font} inputStyle={inputStyle} labelStyle={labelStyle} primaryBtnStyle={primaryBtnStyle} btnGrad={btnGrad} textGrad={textGrad} isDark={isDark} onContinue={() => setStep("login")} />}
+            {step === "signup" && <SignupView c={c} font={font} inputStyle={inputStyle} labelStyle={labelStyle} primaryBtnStyle={primaryBtnStyle} btnGrad={btnGrad} textGrad={textGrad} isDark={isDark} onContinue={() => setStep("create")} onSignInClicked={() => setStep("login")} />}
+            {step === "verify" && <VerifyView c={c} font={font} primaryBtnStyle={primaryBtnStyle} btnGrad={btnGrad} textGrad={textGrad} method={mfaMethod} onVerify={() => setStep("login")} />}
+            {/* Activation order: Create Password, then Verify Your Code. */}
+            {step === "create" && <CreateView c={c} font={font} inputStyle={inputStyle} labelStyle={labelStyle} primaryBtnStyle={primaryBtnStyle} btnGrad={btnGrad} textGrad={textGrad} isDark={isDark} onContinue={() => { setMfaMethod("email"); setStep("verify"); }} />}
             {step === "reset"  && <ResetPasswordView c={c} font={font} inputStyle={inputStyle} labelStyle={labelStyle} primaryBtnStyle={primaryBtnStyle} btnGrad={btnGrad} textGrad={textGrad} isDark={isDark} onContinue={() => setStep("login")} />}
           </div>
 

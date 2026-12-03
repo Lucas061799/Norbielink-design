@@ -963,14 +963,20 @@ function AgencyDetailView({ agency, isDark, onBack, c, btnGrad, stars, onToggleS
   // (standing entry back into bulk setup). The spotlight layer — dim
   // backdrop, bell halo (shell-owned), raised shadow — is transient and
   // tied to `spotlightActive` only.
-  const coachmarkVisible = teamSetupPending;
-  // "Managing your team" box is an accordion; starts open and remembers the
-  // admin's choice in this browser.
+  // The "Managing your team" panel shows for agency Admins always (not only
+  // while setup is pending): its FAQ and help stay useful after setup.
+  const coachmarkVisible = viewMode === "client";
+  // "Managing your team" box is an accordion. It starts open while setup is
+  // pending and collapsed once setup is done; an explicit open/close choice
+  // is remembered in this browser and wins over the default.
   const TEAM_TIP_OPEN_KEY = "norbielink.teamTipOpen";
   // Which "Common questions" item is open (one at a time).
   const [openFaq, setOpenFaq] = useState<string | null>(null);
   const [teamTipOpen, setTeamTipOpen] = useState(() => {
-    try { return typeof window === "undefined" || localStorage.getItem(TEAM_TIP_OPEN_KEY) !== "0"; } catch { return true; }
+    try {
+      const saved = typeof window === "undefined" ? null : localStorage.getItem(TEAM_TIP_OPEN_KEY);
+      return saved === "1" ? true : saved === "0" ? false : teamSetupPending;
+    } catch { return teamSetupPending; }
   });
   const toggleTeamTip = () => setTeamTipOpen(prev => {
     try { localStorage.setItem(TEAM_TIP_OPEN_KEY, prev ? "0" : "1"); } catch { /* session-only */ }
