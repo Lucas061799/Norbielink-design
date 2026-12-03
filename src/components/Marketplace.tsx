@@ -208,7 +208,7 @@ export default function Marketplace({ isDark = false, teamSetupBannerVisible = f
           paddingRight: 28,
         }}
       >
-        <h1 className="text-[22px] font-normal" style={{ color: heading }}>Marketplace</h1>
+        <h1 className="text-[22px] font-normal" style={{ color: heading }}>BTIS Marketplace</h1>
       </div>
 
       {/* Team Setup banner — fallback surface for the first-run prompt once
