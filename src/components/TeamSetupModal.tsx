@@ -191,7 +191,7 @@ export default function TeamSetupModal({ isDark, open, onClose, onRemindLater, o
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-1.5 rounded-md flex-shrink-0 transition-colors cursor-pointer"
+            className="p-1.5 rounded-md flex-shrink-0 transition-colors cursor-pointer outline-none focus:outline-none"
             style={{ background: "transparent", border: "none", color: muted, marginTop: 2, marginRight: -4 }}
           >
             <X className="w-4 h-4" />

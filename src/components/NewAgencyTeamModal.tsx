@@ -136,7 +136,7 @@ export default function NewAgencyTeamModal({ isDark, open, onClose, onRemindLate
             ref={primaryBtnRef}
             type="button"
             onClick={onAddUsers}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12.5px] font-semibold text-white whitespace-nowrap transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[12.5px] font-semibold text-white whitespace-nowrap transition-colors cursor-pointer outline-none focus:outline-none"
             style={{ fontFamily: FONT, background: RAZZ_GRAD, border: "none" }}
           >
             Add users <ArrowRight className="w-3.5 h-3.5" />
