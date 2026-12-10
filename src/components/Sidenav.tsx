@@ -186,11 +186,20 @@ export default function Sidenav({ isDark = false, onToggleDark, activeItem = "Ma
       { label: "Statements" },
     ] },
     { label: "Endorsements",      icon: <FileEdit   className="w-[18px] h-[18px]" /> },
-    { label: "Tools & Resources", icon: <Wrench     className="w-[18px] h-[18px]" />, hasChevron: true },
+    { label: "Tools & Resources", icon: <Wrench     className="w-[18px] h-[18px]" />, hasChevron: true, children: [
+      { label: "Learning Center" },
+      { label: "How to Report a Claim" },
+      { label: "Forms & Applications" },
+      { label: "Loss Run Request" },
+      { label: "FAQs" },
+    ] },
     { label: "Support",           icon: <HelpCircle className="w-[18px] h-[18px]" /> },
     { label: "Admin",             icon: <UserCog    className="w-[18px] h-[18px]" /> },
     { label: "Agencies",          icon: <Building2  className="w-[18px] h-[18px]" /> },
-    { label: "Reports",           icon: <BarChart3  className="w-[18px] h-[18px]" /> },
+    { label: "Reports",           icon: <BarChart3  className="w-[18px] h-[18px]" />, hasChevron: true, children: [
+      { label: "report01" },
+      { label: "report02" },
+    ] },
     { label: "Website",           icon: <Globe      className="w-[18px] h-[18px]" /> },
     { label: "Pricing",           icon: <Rocket     className="w-[18px] h-[18px]" />, hasChevron: true, children: [
       { label: "Phase 1" },

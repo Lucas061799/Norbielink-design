@@ -1,0 +1,1061 @@
+"use client";
+
+import { useState } from "react";
+import {
+  ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
+  Send, FileText, HelpCircle, Paperclip, Mail, Inbox,
+  CalendarDays, PlayCircle, ListChecks,
+  FilePen, ShieldAlert, FileSearch, CreditCard, UserCog, Sparkles,
+  Check, X,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
+const FONT = "var(--font-montserrat), Montserrat, sans-serif";
+const RAZZ = "#A614C3";
+const RAZZ_SOFT = "rgba(166,20,195,0.10)";
+const RAZZ_GRAD = "linear-gradient(90deg, #5C2ED4 0%, #A614C3 65%)";
+
+type Department = "Underwriting" | "Billing" | "Claims" | "Policy Services" | "Technical" | "General" | "Other";
+type Priority = "Low" | "Medium" | "High" | "Urgent";
+type TicketStatus = "Resolved" | "In progress" | "Awaiting reply";
+
+interface Attachment { name: string; size: string; }
+interface Submission {
+  message: string;
+  policyNum?: string;
+  clientName?: string;
+  attachments: Attachment[];
+}
+interface Ticket {
+  id: string;
+  subject: string;
+  department: Department;
+  openedAt: string;
+  updated: string;
+  status: TicketStatus;
+  nextStep: string;
+  assignee: { name: string; team: string; email: string; initials: string };
+  submission: Submission;
+}
+
+const DEPARTMENTS: Department[] = ["Underwriting", "Billing", "Claims", "Policy Services", "Technical", "General", "Other"];
+const PRIORITY_OPTIONS: Priority[] = ["Low", "Medium", "High", "Urgent"];
+
+const MOCK_TICKETS: Ticket[] = [
+  {
+    id: "SR-2026-0421",
+    subject: "Premium discrepancy on policy renewal",
+    department: "Billing",
+    openedAt: "Opened Dec 7, 2026",
+    updated: "2h ago",
+    status: "In progress",
+    nextStep: "Billing team working on it",
+    assignee: { name: "Jamie Doherty", team: "Billing", email: "jamie.d@btis.com", initials: "JD" },
+    submission: {
+      message: "The renewal premium came in 11% higher than last term — no changes to the risk, no loss activity, no coverage adjustments. Can you walk me through the base rate math so I can take it back to the client?",
+      policyNum: "PWC998877",
+      clientName: "Acme Logistics LLC",
+      attachments: [{ name: "renewal-quote-2026.pdf", size: "412 KB" }],
+    },
+  },
+  {
+    id: "SR-2026-0418",
+    subject: "Cannot generate COI for client",
+    department: "Policy Services",
+    openedAt: "Opened Dec 5, 2026",
+    updated: "Yesterday",
+    status: "Awaiting reply",
+    nextStep: "Awaiting your reply",
+    assignee: { name: "Priya Shah", team: "Policy Services", email: "priya.s@btis.com", initials: "PS" },
+    submission: {
+      message: "Hitting an error when I click Generate COI on the Acme Logistics policy — says 'Insured contact missing' but the insured contact IS set in the client record. Screenshot attached.",
+      policyNum: "GL775522",
+      clientName: "Acme Logistics LLC",
+      attachments: [{ name: "coi-error-screenshot.png", size: "186 KB" }],
+    },
+  },
+  {
+    id: "SR-2026-0405",
+    subject: "Quote rejected — appetite question",
+    department: "Underwriting",
+    openedAt: "Opened Dec 1, 2026",
+    updated: "3d ago",
+    status: "Resolved",
+    nextStep: "Closed — requoted on alternate program",
+    assignee: { name: "Marcus Lee", team: "Underwriting", email: "marcus.l@btis.com", initials: "ML" },
+    submission: {
+      message: "Flagged for appetite mismatch but the operations seemed in-scope to me — general contractor in CA, ~$2M revenue, no subcontractor exposure stated. Can you take a second look?",
+      policyNum: "Q-554433",
+      clientName: "Starcrest Construction",
+      attachments: [],
+    },
+  },
+  {
+    id: "SR-2026-0398",
+    subject: "MFA reset for new agency user",
+    department: "Technical",
+    openedAt: "Opened Nov 25, 2026",
+    updated: "1w ago",
+    status: "Resolved",
+    nextStep: "Closed — resolved",
+    assignee: { name: "Alex Kim", team: "Technical", email: "alex.k@btis.com", initials: "AK" },
+    submission: {
+      message: "New hire can't log in — MFA device never got the setup prompt. Can you reset the MFA enrollment so they can register a new device? User email is taylor@acmeinsurance.com.",
+      attachments: [],
+    },
+  },
+  {
+    id: "SR-2026-0382",
+    subject: "Endorsement processing time question",
+    department: "Policy Services",
+    openedAt: "Opened Nov 18, 2026",
+    updated: "2w ago",
+    status: "Resolved",
+    nextStep: "Closed — answered",
+    assignee: { name: "Priya Shah", team: "Policy Services", email: "priya.s@btis.com", initials: "PS" },
+    submission: {
+      message: "Question on typical turnaround for a vehicle-add endorsement on a commercial auto policy.",
+      policyNum: "CA443322",
+      clientName: "Dragon Express Logistics",
+      attachments: [],
+    },
+  },
+];
+
+const FAQS: { q: string; a: string }[] = [
+  { q: "How do I request a Broker of Record change?",
+    a: "Norbielink accepts Broker of Record letters exclusively during renewal periods, requiring submission between 5 full calendar days before and no more than 60 days prior to the renewal date. The letter must appear on the insured's letterhead or an Acord form, display the broker's name as it appears on their insurance license, and be signed and dated by someone with authority. We then notify the incumbent broker, who has 5 full calendar days to rescind." },
+  { q: "I need to issue a certificate. How is that completed?",
+    a: "Brokers can issue Certificates of Insurance using an Acord 25 form, which we provide as a blank template under Tools & Resources › Forms & Applications. The original certificate is also attached to the initial binding email sent upon policy issuance. If that email is unavailable, follow the instructions above to generate a new certificate." },
+  { q: "I need to order loss runs. How do I order them?",
+    a: "Loss runs can be requested via the online loss run request form under Tools & Resources › Loss Run Request, or by emailing lossruns@btisinc.com with the policy number referenced. Turnaround typically ranges from 7 to 10 days." },
+  { q: "What are the premium requirements to register?",
+    a: "Registration with Norbielink involves no premium commitments or minimum premium requirements, making the platform accessible to brokers regardless of their size or experience level." },
+  { q: "Does my client's business need cyber insurance?",
+    a: "Cyber insurance protects businesses from cyber-attack liability and is particularly important for businesses that sell products or services online, use cell phones / computers / POS systems, or store sensitive customer data." },
+  { q: "Does Norbielink have markets for home-based businesses?",
+    a: "Norbielink offers coverage for home-based businesses including home-based contracting operations, with a complete listing of eligible classes available on our products page." },
+  { q: "Once I receive a quote for a bond, how long will it remain valid?",
+    a: "Quotes for Contractor License Bonds in California, Oregon, and Washington remain valid for 60 days." },
+];
+
+interface HelpTopic { title: string; blurb: string; Icon: LucideIcon; }
+const HELP_TOPICS: HelpTopic[] = [
+  { title: "Submitting an endorsement", blurb: "Add, remove, or change coverage on an active policy.",      Icon: FilePen      },
+  { title: "Reporting a claim",         blurb: "File a new loss or follow one already in motion.",          Icon: ShieldAlert  },
+  { title: "Requesting loss runs",      blurb: "Pull a carrier's loss history to support an underwriter.",  Icon: FileSearch   },
+  { title: "Billing & payments",        blurb: "Invoices, payment methods, and commission statements.",     Icon: CreditCard   },
+  { title: "Managing users & admins",   blurb: "Add teammates, change roles, deactivate accounts.",         Icon: UserCog      },
+  { title: "Quoting & appetite",        blurb: "Start a quote, check appetite, troubleshoot declines.",     Icon: Sparkles     },
+];
+const TOPIC_PICKER_OPTIONS = ["General question", ...HELP_TOPICS.map(t => t.title)];
+
+type DaySlots = { day: string; date: string; times: string[] };
+const CALL_WEEKS: DaySlots[][] = [
+  [
+    { day: "Mon", date: "Dec 14", times: ["10:00 AM", "02:30 PM"] },
+    { day: "Tue", date: "Dec 15", times: ["09:30 AM", "01:00 PM", "04:00 PM"] },
+    { day: "Wed", date: "Dec 16", times: ["11:00 AM", "03:00 PM"] },
+    { day: "Thu", date: "Dec 17", times: ["10:00 AM", "01:30 PM", "04:30 PM"] },
+    { day: "Fri", date: "Dec 18", times: ["09:00 AM", "02:00 PM"] },
+  ],
+  [
+    { day: "Mon", date: "Dec 21", times: ["10:00 AM", "02:00 PM"] },
+    { day: "Tue", date: "Dec 22", times: ["09:30 AM", "01:00 PM"] },
+    { day: "Wed", date: "Dec 23", times: ["10:00 AM"] },
+    { day: "Thu", date: "Dec 24", times: ["11:00 AM"] },
+    { day: "Fri", date: "Dec 25", times: [] },
+  ],
+  [
+    { day: "Mon", date: "Dec 28", times: ["10:00 AM", "02:30 PM"] },
+    { day: "Tue", date: "Dec 29", times: ["09:30 AM", "01:00 PM"] },
+    { day: "Wed", date: "Dec 30", times: ["10:00 AM", "03:00 PM"] },
+    { day: "Thu", date: "Dec 31", times: ["11:00 AM"] },
+    { day: "Fri", date: "Jan 1",  times: [] },
+  ],
+  [
+    { day: "Mon", date: "Jan 4",  times: ["10:00 AM", "02:30 PM"] },
+    { day: "Tue", date: "Jan 5",  times: ["09:30 AM", "01:00 PM", "04:00 PM"] },
+    { day: "Wed", date: "Jan 6",  times: ["11:00 AM", "03:00 PM"] },
+    { day: "Thu", date: "Jan 7",  times: ["10:00 AM", "01:30 PM", "04:30 PM"] },
+    { day: "Fri", date: "Jan 8",  times: ["09:00 AM", "02:00 PM"] },
+  ],
+];
+
+const STATUS_COLORS: Record<TicketStatus, string> = {
+  "Resolved":        "#10B981",
+  "In progress":     "#F59E0B",
+  "Awaiting reply":  "#A614C3",
+};
+
+export default function Support({ isDark = false, onNavigate }: { isDark?: boolean; onNavigate?: (page: string) => void }) {
+  const goToFaqs = () => onNavigate?.("Tools & Resources · FAQs");
+  const goToLearningCenter = () => onNavigate?.("Tools & Resources · Learning Center");
+  const c = {
+    text:        isDark ? "#F9FAFB" : "#1F2937",
+    muted:       isDark ? "#8B8FA8" : "#6B7280",
+    border:      isDark ? "rgba(255,255,255,0.12)" : "#E5E7EB",
+    borderStrong:isDark ? "rgba(255,255,255,0.18)" : "#D1D5DB",
+    cardBg:      isDark ? "#1E2240" : "#ffffff",
+    hoverBg:     isDark ? "rgba(255,255,255,0.04)" : "#F9FAFB",
+    subtleBg:    isDark ? "rgba(255,255,255,0.03)" : "#F9FAFB",
+  };
+
+  // Submit a ticket modal
+  const [ticketOpen, setTicketOpen] = useState(false);
+  const [department, setDepartment] = useState<Department>("Underwriting");
+  const [departmentOpen, setDepartmentOpen] = useState(false);
+  const [subject, setSubject] = useState("");
+  const [policyNum, setPolicyNum] = useState("");
+  const [clientName, setClientName] = useState("");
+  const [firstName, setFirstName] = useState("John");
+  const [lastName, setLastName]   = useState("Smith");
+  const [email, setEmail]         = useState("john.smith@acmeinsurance.com");
+  const [priority, setPriority] = useState<Priority>("Medium");
+  const [priorityOpen, setPriorityOpen] = useState(false);
+  const [description, setDescription] = useState("");
+  const [attachName, setAttachName] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [ticketSubmitted, setTicketSubmitted] = useState<string | null>(null);
+
+  // Expanded ticket row (status detail only — no in-app chat)
+  const [expandedTicket, setExpandedTicket] = useState<string | null>(null);
+
+  // FAQ + help toast — first question expanded by default.
+  const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
+  const [helpToast, setHelpToast] = useState<string | null>(null);
+
+  // Schedule a call modal
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleTopic, setScheduleTopic] = useState<string>("General question");
+  const [scheduleTopicOpen, setScheduleTopicOpen] = useState(false);
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [scheduleSlot, setScheduleSlot] = useState<{ day: string; date: string; time: string } | null>(null);
+  const [scheduleBooked, setScheduleBooked] = useState<{ day: string; date: string; time: string; topic: string } | null>(null);
+
+  const triggerHelpAction = (topic: string, action: string) => {
+    const copy: Record<string, string> = {
+      "Watch the video": `Opening the walkthrough for "${topic}".`,
+      "View guide":      `Opening the written guide for "${topic}".`,
+    };
+    setHelpToast(copy[action] ?? `${action} — ${topic}`);
+    setTimeout(() => setHelpToast(null), 3500);
+  };
+
+  const openScheduleFor = (topic?: string) => {
+    setScheduleTopic(topic ?? "General question");
+    setScheduleSlot(null);
+    setWeekOffset(0);
+    setScheduleBooked(null);
+    setScheduleOpen(true);
+  };
+  const closeSchedule = () => { setScheduleOpen(false); setScheduleTopicOpen(false); };
+  const confirmBooking = () => {
+    if (!scheduleSlot) return;
+    setScheduleBooked({ ...scheduleSlot, topic: scheduleTopic });
+  };
+
+  const openTicket = () => { setTicketOpen(true); setTicketSubmitted(null); };
+  const closeTicket = () => { setTicketOpen(false); setDepartmentOpen(false); setPriorityOpen(false); };
+  const submitTicket = () => {
+    if (!subject.trim() || !description.trim() || !consent) return;
+    const newId = `SR-2026-${String(421 + Math.floor(Math.random() * 99)).padStart(4, "0")}`;
+    setTicketSubmitted(`Ticket ${newId} submitted — routed to the ${department} team. They typically reply within one business day.`);
+    setSubject(""); setPolicyNum(""); setClientName(""); setDescription(""); setAttachName(null); setConsent(false);
+  };
+  const closeAllInPage = () => { setDepartmentOpen(false); setPriorityOpen(false); };
+
+  const labelStyle: React.CSSProperties = { fontFamily: FONT, color: c.muted, fontSize: 12, fontWeight: 500, marginBottom: 6, display: "block" };
+  const inputStyle: React.CSSProperties = { fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "9px 12px", borderRadius: 8, fontSize: 13, width: "100%", outline: "none" };
+
+  return (
+    <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
+      <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
+
+        {/* Page header — two paired CTAs on the right */}
+        <div className="mb-6 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-[22px] font-bold" style={{ color: c.text, marginBottom: 2 }}>Support</h1>
+            <p className="text-[13px]" style={{ color: c.muted }}>
+              Find an answer, open a ticket, or book a call with the right team.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); openTicket(); }}
+              className="flex items-center gap-2 text-[13px] font-semibold whitespace-nowrap cursor-pointer outline-none focus:outline-none"
+              style={{
+                background: "transparent",
+                color: RAZZ,
+                padding: "10px 16px",
+                borderRadius: 10,
+                border: `1px solid ${RAZZ}`,
+                transition: "background 0.15s",
+              }}
+              onMouseEnter={e => (e.currentTarget.style.background = RAZZ_SOFT)}
+              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+              <FileText className="w-4 h-4" strokeWidth={2.2} />
+              Submit a ticket
+            </button>
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); openScheduleFor(); }}
+              className="flex items-center gap-2 text-[13px] font-semibold text-white whitespace-nowrap cursor-pointer outline-none focus:outline-none"
+              style={{
+                background: RAZZ_GRAD,
+                padding: "10px 18px",
+                borderRadius: 10,
+                border: "none",
+                boxShadow: "0 4px 14px rgba(166,20,195,0.25)",
+                transition: "filter 0.15s",
+              }}
+              onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.08)")}
+              onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
+              <CalendarDays className="w-4 h-4" strokeWidth={2.2} />
+              Schedule a call
+            </button>
+          </div>
+        </div>
+
+        {/* Row 1 — Discovery: topics (2/3) + FAQ teaser (1/3) */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5 items-stretch">
+          {/* Browse help by topic */}
+          <div className="lg:col-span-2 rounded-2xl px-6 py-5"
+            style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}
+            onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-1 gap-3">
+              <div className="flex items-center gap-2">
+                <HelpCircle className="w-4 h-4" style={{ color: RAZZ }} />
+                <h2 className="text-[15px] font-semibold" style={{ color: c.text }}>Browse help by topic</h2>
+              </div>
+              <div className="flex items-center gap-3">
+                {helpToast && (
+                  <span className="text-[12px] font-medium" style={{ color: RAZZ }}>{helpToast}</span>
+                )}
+                <button type="button" onClick={goToLearningCenter}
+                  className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none whitespace-nowrap"
+                  style={{ color: RAZZ, background: "transparent", border: "none" }}>
+                  View more →
+                </button>
+              </div>
+            </div>
+            <p className="text-[12px] mb-4" style={{ color: c.muted }}>
+              Watch a short walkthrough or follow a step-by-step guide for any topic.
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {HELP_TOPICS.map(({ title, blurb, Icon }) => (
+                <div key={title} className="rounded-xl p-3.5 flex flex-col"
+                  style={{ background: c.subtleBg, border: `1px solid ${c.border}` }}>
+                  <div className="flex items-start gap-2.5 mb-3">
+                    <div className="rounded-lg flex items-center justify-center flex-shrink-0"
+                      style={{ width: 30, height: 30, background: RAZZ_SOFT }}>
+                      <Icon className="w-[15px] h-[15px]" style={{ color: RAZZ }} strokeWidth={2} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13px] font-semibold leading-tight" style={{ color: c.text }}>{title}</div>
+                      <div className="text-[11.5px] mt-1 leading-snug" style={{ color: c.muted }}>{blurb}</div>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 mt-auto">
+                    {[
+                      { label: "Watch video", Icon: PlayCircle },
+                      { label: "View guide",  Icon: ListChecks },
+                    ].map(({ label, Icon: ActionIcon }) => (
+                      <button key={label} type="button" onClick={() => triggerHelpAction(title, label === "Watch video" ? "Watch the video" : "View guide")}
+                        className="flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 cursor-pointer transition-colors"
+                        style={{ background: c.cardBg, border: `1px solid ${c.border}` }}
+                        onMouseEnter={e => (e.currentTarget.style.borderColor = RAZZ)}
+                        onMouseLeave={e => (e.currentTarget.style.borderColor = c.border)}>
+                        <ActionIcon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: RAZZ }} strokeWidth={2} />
+                        <span className="text-[11.5px] font-semibold leading-tight" style={{ color: c.text }}>{label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* FAQ teaser — the OUTER relative wrapper is the grid item; the
+              inner absolute div fills whatever height items-stretch gives us
+              from the Browse-help card. overflow-hidden on the inner means
+              expanding an answer clips the bottom questions off the card
+              instead of pushing the whole row taller. */}
+          <div className="relative">
+            <div className="absolute inset-0 rounded-2xl overflow-hidden flex flex-col"
+              style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
+              <div className="px-6 py-4 flex items-center justify-between gap-2 flex-shrink-0"
+                style={{ borderBottom: `1px solid ${c.border}` }}>
+                <div className="flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4" style={{ color: RAZZ }} />
+                  <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Frequently Asked Questions</h2>
+                </div>
+                <button type="button" onClick={goToFaqs}
+                  className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none"
+                  style={{ color: RAZZ, background: "transparent", border: "none" }}>
+                  See all →
+                </button>
+              </div>
+              <div className="flex-1 overflow-hidden">
+                {FAQS.map((faq, idx) => {
+                  const expanded = expandedFaq === idx;
+                  return (
+                    <div key={idx} style={{ borderTop: idx === 0 ? "none" : `1px solid ${c.border}` }}>
+                      <button
+                        onClick={() => setExpandedFaq(expanded ? null : idx)}
+                        className="w-full px-5 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                        style={{ background: "transparent" }}
+                        onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                        onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                        <span className="text-[12.5px] font-medium" style={{ color: c.text }}>{faq.q}</span>
+                        {expanded
+                          ? <ChevronUp className="w-3.5 h-3.5 flex-shrink-0" style={{ color: c.muted }} />
+                          : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: c.muted }} />}
+                      </button>
+                      {expanded && (
+                        <div className="px-5 pb-4">
+                          <div className="text-[12px]"
+                            style={{
+                              color: c.muted,
+                              lineHeight: 1.55,
+                              display: "-webkit-box",
+                              WebkitLineClamp: 5,
+                              WebkitBoxOrient: "vertical",
+                              overflow: "hidden",
+                            }}>
+                            {faq.a}
+                          </div>
+                          <button type="button" onClick={goToFaqs}
+                            className="mt-2 text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer outline-none focus:outline-none"
+                            style={{ color: RAZZ, background: "transparent", border: "none", padding: 0 }}>
+                            View full answer →
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Row 2 — Your tickets. Each row expands to show the full thread,
+            who's working on it, and a reply composer. */}
+        <div className="rounded-2xl overflow-hidden"
+          style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
+          <div className="px-6 py-4 flex items-center gap-2"
+            style={{ borderBottom: `1px solid ${c.border}` }}>
+            <Inbox className="w-4 h-4" style={{ color: RAZZ }} />
+            <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Your tickets</h2>
+          </div>
+
+          {/* Column header */}
+          <div className="hidden md:grid gap-4 px-6 py-3 text-[11px] font-bold uppercase whitespace-nowrap"
+            style={{ gridTemplateColumns: "140px 1fr 180px 220px 100px 20px", color: c.muted, letterSpacing: "0.04em", background: c.hoverBg }}>
+            <div>Ticket</div>
+            <div>Subject</div>
+            <div>Assigned to</div>
+            <div>Next step</div>
+            <div>Updated</div>
+            <div></div>
+          </div>
+
+          {MOCK_TICKETS.map(t => (
+              <div key={t.id} style={{ borderTop: `1px solid ${c.border}` }}>
+                <button
+                  onClick={() => setExpandedTicket(t.id)}
+                  className="w-full grid gap-4 px-6 py-3 items-center text-left cursor-pointer transition-colors"
+                  style={{ gridTemplateColumns: "140px 1fr 180px 220px 100px 20px", background: "transparent" }}
+                  onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                  <div className="text-[12.5px] font-semibold whitespace-nowrap" style={{ color: RAZZ }}>{t.id}</div>
+                  <div className="text-[12.5px] truncate" style={{ color: c.text }}>{t.subject}</div>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold"
+                      style={{ width: 26, height: 26, background: RAZZ_SOFT, color: RAZZ }}>
+                      {t.assignee.initials}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[12px] font-medium truncate" style={{ color: c.text }}>{t.assignee.name}</div>
+                      <div className="text-[10.5px] truncate" style={{ color: c.muted }}>{t.assignee.team}</div>
+                    </div>
+                  </div>
+                  <div className="flex items-center min-w-0">
+                    <span
+                      className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-[3px] rounded-md whitespace-nowrap max-w-full"
+                      style={{
+                        fontFamily: FONT,
+                        background: c.subtleBg,
+                        color: c.text,
+                        border: `1px solid ${c.border}`,
+                      }}>
+                      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                        style={{ background: STATUS_COLORS[t.status] }} />
+                      <span className="truncate">{t.nextStep}</span>
+                    </span>
+                  </div>
+                  <div className="text-[12px] whitespace-nowrap" style={{ color: c.muted }}>{t.updated}</div>
+                  <div className="flex items-center justify-end">
+                    <ChevronRight className="w-4 h-4" style={{ color: c.muted }} />
+                  </div>
+                </button>
+              </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Ticket detail drawer — slides in from the right, shows the full
+          submission + assignee + next step. Click backdrop or × to close. */}
+      {(() => {
+        const activeTicket = MOCK_TICKETS.find(t => t.id === expandedTicket);
+        if (!activeTicket) return null;
+        const t = activeTicket;
+        return (
+          <div className="fixed inset-0 z-[70] flex justify-end" onClick={() => setExpandedTicket(null)}>
+            <div className="absolute inset-0" style={{ background: "rgba(10,12,28,0.35)", backdropFilter: "blur(1px)" }} />
+            <div className="relative h-full w-full max-w-[520px] flex flex-col"
+              style={{ background: c.cardBg, borderLeft: `1px solid ${c.border}`, boxShadow: "-10px 0 30px rgba(10,12,28,0.15)" }}
+              onClick={e => e.stopPropagation()}>
+              {/* Header */}
+              <div className="px-6 pt-5 pb-4 flex items-start justify-between gap-3 flex-shrink-0"
+                style={{ borderBottom: `1px solid ${c.border}` }}>
+                <div className="min-w-0">
+                  <div className="text-[11.5px] font-semibold mb-1" style={{ color: RAZZ }}>{t.id}</div>
+                  <h3 className="text-[15px] font-semibold leading-tight" style={{ color: c.text }}>{t.subject}</h3>
+                  <div className="text-[11.5px] mt-1.5" style={{ color: c.muted }}>
+                    {t.openedAt} · {t.department}
+                  </div>
+                </div>
+                <button type="button" onClick={() => setExpandedTicket(null)} aria-label="Close"
+                  className="p-1 rounded-md cursor-pointer outline-none focus:outline-none flex-shrink-0"
+                  style={{ background: "transparent", border: "none", color: c.muted }}>
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Scrollable body */}
+              <div className="px-6 py-5 flex-1 overflow-y-auto" style={{ background: c.hoverBg }}>
+                {/* Status pill */}
+                <div className="mb-4">
+                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-md whitespace-nowrap"
+                    style={{ background: c.cardBg, color: c.text, border: `1px solid ${c.border}` }}>
+                    <span className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                      style={{ background: STATUS_COLORS[t.status] }} />
+                    {t.nextStep}
+                  </span>
+                </div>
+
+                {/* Assignee */}
+                <div className="rounded-lg p-3 mb-4 flex items-center gap-3"
+                  style={{ background: c.cardBg, border: `1px solid ${c.border}` }}>
+                  <div className="rounded-full flex items-center justify-center flex-shrink-0 text-[12px] font-bold"
+                    style={{ width: 36, height: 36, background: RAZZ_SOFT, color: RAZZ }}>
+                    {t.assignee.initials}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13px] font-semibold" style={{ color: c.text }}>{t.assignee.name}</div>
+                    <div className="text-[11.5px]" style={{ color: c.muted }}>
+                      {t.assignee.team} ·{" "}
+                      <a href={`mailto:${t.assignee.email}`} className="font-medium" style={{ color: RAZZ }}>
+                        {t.assignee.email}
+                      </a>
+                    </div>
+                  </div>
+                </div>
+
+                {/* What you submitted */}
+                <div className="mb-4">
+                  <div className="text-[10.5px] font-semibold uppercase mb-2" style={{ color: c.muted, letterSpacing: "0.04em" }}>
+                    What you submitted
+                  </div>
+                  <div className="rounded-lg p-3" style={{ background: c.cardBg, border: `1px solid ${c.border}` }}>
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 mb-3">
+                      {t.submission.policyNum && (
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase mb-0.5" style={{ color: c.muted, letterSpacing: "0.04em" }}>Policy / Quote #</div>
+                          <div className="text-[12px]" style={{ color: c.text }}>{t.submission.policyNum}</div>
+                        </div>
+                      )}
+                      {t.submission.clientName && (
+                        <div>
+                          <div className="text-[10px] font-semibold uppercase mb-0.5" style={{ color: c.muted, letterSpacing: "0.04em" }}>Client</div>
+                          <div className="text-[12px]" style={{ color: c.text }}>{t.submission.clientName}</div>
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-[10px] font-semibold uppercase mb-1" style={{ color: c.muted, letterSpacing: "0.04em" }}>Message</div>
+                      <div className="text-[12.5px]" style={{ color: c.text, lineHeight: 1.6 }}>{t.submission.message}</div>
+                    </div>
+                    {t.submission.attachments.length > 0 && (
+                      <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${c.border}` }}>
+                        <div className="text-[10px] font-semibold uppercase mb-2" style={{ color: c.muted, letterSpacing: "0.04em" }}>Attached</div>
+                        <div className="flex flex-wrap gap-2">
+                          {t.submission.attachments.map((att, i) => (
+                            <a key={i} href="#" onClick={e => e.preventDefault()}
+                              className="inline-flex items-center gap-2 text-[11.5px] rounded-md px-2.5 py-1.5 cursor-pointer transition-colors"
+                              style={{ color: c.text, background: c.subtleBg, border: `1px solid ${c.border}`, textDecoration: "none" }}
+                              onMouseEnter={e => (e.currentTarget.style.borderColor = RAZZ)}
+                              onMouseLeave={e => (e.currentTarget.style.borderColor = c.border)}>
+                              <Paperclip className="w-3 h-3" style={{ color: RAZZ }} />
+                              <span className="font-medium">{att.name}</span>
+                              <span style={{ color: c.muted }}>· {att.size}</span>
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Context — one sentence, honest about what happens next */}
+                <div className="text-[12.5px]" style={{ color: c.text, lineHeight: 1.6 }}>
+                  {t.status === "Resolved" ? (
+                    <>
+                      Closed <span style={{ color: c.muted }}>{t.updated}</span>. If anything else comes up on this,
+                      submit a new ticket referencing <span style={{ fontWeight: 600 }}>{t.id}</span>.
+                    </>
+                  ) : t.status === "Awaiting reply" ? (
+                    `${t.assignee.name.split(" ")[0]} replied by email — check your inbox and reply there to keep the thread going.`
+                  ) : (
+                    `Our ${t.department} team typically responds within 1–2 business days. ${t.assignee.name.split(" ")[0]} will email you as soon as there's an update.`
+                  )}
+                </div>
+              </div>
+
+              {/* Footer actions (hidden for resolved tickets) */}
+              {t.status !== "Resolved" && (
+                <div className="px-6 py-4 flex gap-2 flex-shrink-0"
+                  style={{ borderTop: `1px solid ${c.border}`, background: c.cardBg }}>
+                  <a href={`mailto:${t.assignee.email}?subject=Re: ${t.id} ${t.subject}`}
+                    className="flex-1 flex items-center justify-center gap-1.5 text-[12.5px] font-semibold rounded-lg py-2.5 cursor-pointer transition-colors outline-none focus:outline-none"
+                    style={{ color: c.text, background: c.cardBg, border: `1px solid ${c.border}`, textDecoration: "none" }}
+                    onMouseEnter={e => (e.currentTarget.style.borderColor = RAZZ)}
+                    onMouseLeave={e => (e.currentTarget.style.borderColor = c.border)}>
+                    <Mail className="w-3.5 h-3.5" style={{ color: RAZZ }} />
+                    Email {t.assignee.name.split(" ")[0]}
+                  </a>
+                  <button type="button"
+                    onClick={() => { setExpandedTicket(null); openScheduleFor(t.subject); }}
+                    className="flex-1 flex items-center justify-center gap-1.5 text-[12.5px] font-semibold text-white rounded-lg py-2.5 cursor-pointer transition-colors outline-none focus:outline-none"
+                    style={{ background: RAZZ_GRAD, border: "none", boxShadow: "0 2px 10px rgba(166,20,195,0.20)" }}
+                    onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.08)")}
+                    onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
+                    <CalendarDays className="w-3.5 h-3.5" />
+                    Request a callback
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Submit a ticket modal */}
+      {ticketOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+          style={{ background: "rgba(10,12,28,0.55)", backdropFilter: "blur(2px)" }}
+          onClick={closeTicket}>
+          <div
+            className="rounded-2xl w-full max-w-[560px] overflow-hidden flex flex-col"
+            style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: "0 20px 60px rgba(10,12,28,0.35)", maxHeight: "90vh" }}
+            onClick={e => { e.stopPropagation(); setDepartmentOpen(false); setPriorityOpen(false); }}>
+            {!ticketSubmitted ? (
+              <>
+                <div className="px-6 pt-5 pb-3 flex items-start justify-between gap-3 flex-shrink-0"
+                  style={{ borderBottom: `1px solid ${c.border}` }}>
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <FileText className="w-4 h-4" style={{ color: RAZZ }} />
+                      <h3 className="text-[15px] font-semibold" style={{ color: c.text }}>Submit a ticket</h3>
+                    </div>
+                    <p className="text-[12px]" style={{ color: c.muted }}>
+                      Route to the right team. Reply within one business day.
+                    </p>
+                  </div>
+                  <button type="button" onClick={closeTicket} aria-label="Close"
+                    className="p-1 rounded-md cursor-pointer outline-none focus:outline-none"
+                    style={{ background: "transparent", border: "none", color: c.muted }}>
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="px-6 py-5 overflow-y-auto">
+                  {/* Department */}
+                  <div className="mb-4">
+                    <label style={labelStyle}>Department <span style={{ color: RAZZ }}>*</span></label>
+                    <div className="relative" onClick={e => e.stopPropagation()}>
+                      <button onClick={() => setDepartmentOpen(o => !o)}
+                        className="w-full flex items-center justify-between"
+                        style={{ ...inputStyle, cursor: "pointer", textAlign: "left" }}>
+                        <span>{department}</span>
+                        <ChevronDown className="w-4 h-4 transition-transform" style={{ color: c.muted, transform: departmentOpen ? "rotate(180deg)" : "rotate(0)" }} />
+                      </button>
+                      {departmentOpen && (
+                        <div className="absolute z-30 left-0 right-0 mt-1 rounded-lg shadow-xl overflow-hidden py-1"
+                          style={{ background: c.cardBg, border: `1px solid ${c.border}` }}>
+                          {DEPARTMENTS.map(opt => (
+                            <button key={opt} onClick={() => { setDepartment(opt); setDepartmentOpen(false); }}
+                              className="w-full text-left px-3 py-2 text-[13px] transition-colors"
+                              style={{ color: opt === department ? RAZZ : c.text, fontWeight: opt === department ? 600 : 500, background: "transparent" }}
+                              onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Subject */}
+                  <div className="mb-4">
+                    <label style={labelStyle}>Subject <span style={{ color: RAZZ }}>*</span></label>
+                    <input value={subject} onChange={e => setSubject(e.target.value)}
+                      placeholder="Short description of the issue" style={inputStyle} />
+                  </div>
+
+                  {/* Policy / Client */}
+                  <div className="grid grid-cols-2 gap-3 mb-4">
+                    <div>
+                      <label style={labelStyle}>Policy or Quote #</label>
+                      <input value={policyNum} onChange={e => setPolicyNum(e.target.value)}
+                        placeholder="e.g. PWC123456" style={inputStyle} />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Client / Company</label>
+                      <input value={clientName} onChange={e => setClientName(e.target.value)}
+                        placeholder="e.g. Acme Logistics" style={inputStyle} />
+                    </div>
+                  </div>
+
+                  {/* Message */}
+                  <div className="mb-4">
+                    <label style={labelStyle}>Message <span style={{ color: RAZZ }}>*</span></label>
+                    <textarea value={description} onChange={e => setDescription(e.target.value)}
+                      placeholder="What's happening? Include any error messages or steps you tried."
+                      rows={5}
+                      style={{ ...inputStyle, resize: "vertical", lineHeight: 1.5 }} />
+                  </div>
+
+                  {/* Attach file */}
+                  <div className="mb-4">
+                    <label style={labelStyle}>Attach a file <span style={{ color: c.muted, fontWeight: 400 }}>(optional · max 10 MB)</span></label>
+                    <label
+                      className="rounded-lg flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                      style={{ padding: "16px 12px", border: `1px dashed ${c.borderStrong}`, background: c.subtleBg }}
+                      onMouseEnter={e => (e.currentTarget.style.borderColor = RAZZ)}
+                      onMouseLeave={e => (e.currentTarget.style.borderColor = c.borderStrong)}>
+                      <Paperclip className="w-3.5 h-3.5" style={{ color: c.muted }} />
+                      <span className="text-[12px]" style={{ color: attachName ? c.text : c.muted }}>
+                        {attachName ?? "Choose file or drop here"}
+                      </span>
+                      <input type="file" className="hidden"
+                        onChange={e => setAttachName(e.target.files?.[0]?.name ?? null)} />
+                    </label>
+                  </div>
+
+                  {/* Contact */}
+                  <div className="mb-4">
+                    <label style={labelStyle}>Your contact info <span style={{ color: RAZZ }}>*</span></label>
+                    <div className="grid grid-cols-2 gap-3 mb-3">
+                      <input value={firstName} onChange={e => setFirstName(e.target.value)}
+                        placeholder="First name" style={inputStyle} />
+                      <input value={lastName} onChange={e => setLastName(e.target.value)}
+                        placeholder="Last name" style={inputStyle} />
+                    </div>
+                    <input value={email} onChange={e => setEmail(e.target.value)}
+                      placeholder="you@company.com" style={inputStyle} />
+                  </div>
+
+                  {/* Priority */}
+                  <div className="mb-4">
+                    <label style={labelStyle}>Priority</label>
+                    <div className="relative" onClick={e => e.stopPropagation()}>
+                      <button onClick={() => setPriorityOpen(o => !o)}
+                        className="w-full flex items-center justify-between"
+                        style={{ ...inputStyle, cursor: "pointer", textAlign: "left" }}>
+                        <span>{priority}</span>
+                        <ChevronDown className="w-4 h-4 transition-transform" style={{ color: c.muted, transform: priorityOpen ? "rotate(180deg)" : "rotate(0)" }} />
+                      </button>
+                      {priorityOpen && (
+                        <div className="absolute z-30 left-0 right-0 mt-1 rounded-lg shadow-xl overflow-hidden py-1"
+                          style={{ background: c.cardBg, border: `1px solid ${c.border}` }}>
+                          {PRIORITY_OPTIONS.map(opt => (
+                            <button key={opt} onClick={() => { setPriority(opt); setPriorityOpen(false); }}
+                              className="w-full text-left px-3 py-2 text-[13px] transition-colors"
+                              style={{ color: opt === priority ? RAZZ : c.text, fontWeight: opt === priority ? 600 : 500, background: "transparent" }}
+                              onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Consent */}
+                  <label className="flex items-start gap-2 mb-1 cursor-pointer">
+                    <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)}
+                      className="mt-0.5 flex-shrink-0"
+                      style={{ accentColor: RAZZ, width: 14, height: 14, cursor: "pointer" }} />
+                    <span className="text-[11.5px]" style={{ color: c.muted, lineHeight: 1.5 }}>
+                      I understand that my contact info may be used by BTIS / Amynta to respond to this
+                      ticket and share related updates. Review our{" "}
+                      <span style={{ color: RAZZ, fontWeight: 600 }}>privacy policy</span>.
+                    </span>
+                  </label>
+                </div>
+
+                <div className="px-6 py-4 flex items-center justify-between gap-3 flex-shrink-0"
+                  style={{ borderTop: `1px solid ${c.border}`, background: c.subtleBg }}>
+                  <div className="text-[11.5px]" style={{ color: c.muted }}>
+                    Routed to <span style={{ color: c.text, fontWeight: 600 }}>{department}</span>
+                  </div>
+                  <button
+                    onClick={submitTicket}
+                    disabled={!subject.trim() || !description.trim() || !consent}
+                    className="flex items-center gap-1.5 text-[13px] font-semibold text-white outline-none focus:outline-none"
+                    style={{
+                      fontFamily: FONT,
+                      background: RAZZ_GRAD,
+                      padding: "9px 20px",
+                      borderRadius: 8,
+                      border: "none",
+                      opacity: !subject.trim() || !description.trim() || !consent ? 0.5 : 1,
+                      cursor: !subject.trim() || !description.trim() || !consent ? "not-allowed" : "pointer",
+                      boxShadow: "0 2px 10px rgba(166,20,195,0.20)",
+                      transition: "filter 0.15s",
+                    }}
+                    onMouseEnter={e => { if (subject.trim() && description.trim() && consent) e.currentTarget.style.filter = "brightness(1.08)"; }}
+                    onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
+                    <Send className="w-3.5 h-3.5" />
+                    Send ticket
+                  </button>
+                </div>
+              </>
+            ) : (
+              <div className="px-6 py-7 text-center">
+                <div className="rounded-full flex items-center justify-center mx-auto mb-4"
+                  style={{ width: 52, height: 52, background: "rgba(16,185,129,0.12)" }}>
+                  <Check className="w-6 h-6" style={{ color: "#10B981" }} strokeWidth={2.5} />
+                </div>
+                <h3 className="text-[16px] font-bold mb-2" style={{ color: c.text }}>Ticket submitted.</h3>
+                <p className="text-[12.5px] mb-5" style={{ color: c.muted, lineHeight: 1.55 }}>{ticketSubmitted}</p>
+                <button
+                  onClick={closeTicket}
+                  className="text-[13px] font-semibold text-white outline-none focus:outline-none"
+                  style={{
+                    fontFamily: FONT,
+                    background: RAZZ_GRAD,
+                    padding: "9px 24px",
+                    borderRadius: 8,
+                    border: "none",
+                    cursor: "pointer",
+                    boxShadow: "0 2px 10px rgba(166,20,195,0.20)",
+                  }}>
+                  Done
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Schedule-a-call modal */}
+      {scheduleOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4"
+          style={{ background: "rgba(10,12,28,0.55)", backdropFilter: "blur(2px)" }}
+          onClick={closeSchedule}>
+          <div
+            className="rounded-2xl w-full max-w-[600px] overflow-hidden"
+            style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: "0 20px 60px rgba(10,12,28,0.35)" }}
+            onClick={e => e.stopPropagation()}>
+            {!scheduleBooked ? (
+              <div className="px-6 py-5">
+                <div className="flex items-start justify-between mb-1 gap-3">
+                  <div className="flex items-center gap-2">
+                    <CalendarDays className="w-4 h-4" style={{ color: RAZZ }} />
+                    <h3 className="text-[15px] font-semibold" style={{ color: c.text }}>Schedule a call with support</h3>
+                  </div>
+                  <button type="button" onClick={closeSchedule} aria-label="Close"
+                    className="p-1 rounded-md cursor-pointer outline-none focus:outline-none"
+                    style={{ background: "transparent", border: "none", color: c.muted }}>
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <p className="text-[12px] mb-4" style={{ color: c.muted }}>
+                  Pick a time that works — someone from our team will dial in.
+                </p>
+
+                <div className="mb-4" onClick={e => e.stopPropagation()}>
+                  <label style={labelStyle}>What&apos;s it about?</label>
+                  <div className="relative">
+                    <button onClick={() => setScheduleTopicOpen(o => !o)}
+                      className="w-full flex items-center justify-between"
+                      style={{ ...inputStyle, cursor: "pointer", textAlign: "left" }}>
+                      <span>{scheduleTopic}</span>
+                      <ChevronDown className="w-4 h-4 transition-transform" style={{ color: c.muted, transform: scheduleTopicOpen ? "rotate(180deg)" : "rotate(0)" }} />
+                    </button>
+                    {scheduleTopicOpen && (
+                      <div className="absolute z-30 left-0 right-0 mt-1 rounded-lg shadow-xl overflow-hidden py-1 max-h-[220px] overflow-y-auto"
+                        style={{ background: c.cardBg, border: `1px solid ${c.border}` }}>
+                        {TOPIC_PICKER_OPTIONS.map(opt => (
+                          <button key={opt} onClick={() => { setScheduleTopic(opt); setScheduleTopicOpen(false); }}
+                            className="w-full text-left px-3 py-2 text-[13px] transition-colors"
+                            style={{ color: opt === scheduleTopic ? RAZZ : c.text, fontWeight: opt === scheduleTopic ? 600 : 500, background: "transparent" }}
+                            onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                            onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="mb-5">
+                  <div className="flex items-center justify-between mb-2">
+                    <label style={{ ...labelStyle, marginBottom: 0 }}>
+                      Pick a time <span style={{ color: c.muted, fontWeight: 400 }}>(Pacific)</span>
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <button type="button"
+                        onClick={() => setWeekOffset(o => Math.max(0, o - 1))}
+                        disabled={weekOffset === 0}
+                        aria-label="Previous week"
+                        className="rounded-md outline-none focus:outline-none flex items-center justify-center"
+                        style={{
+                          background: "transparent",
+                          border: `1px solid ${c.border}`,
+                          color: weekOffset === 0 ? c.border : c.muted,
+                          padding: 4,
+                          cursor: weekOffset === 0 ? "not-allowed" : "pointer",
+                        }}>
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="text-[11.5px] font-semibold text-center" style={{ color: c.text, minWidth: 116 }}>
+                        Week of {CALL_WEEKS[weekOffset][0].date}
+                      </span>
+                      <button type="button"
+                        onClick={() => setWeekOffset(o => Math.min(CALL_WEEKS.length - 1, o + 1))}
+                        disabled={weekOffset === CALL_WEEKS.length - 1}
+                        aria-label="Next week"
+                        className="rounded-md outline-none focus:outline-none flex items-center justify-center"
+                        style={{
+                          background: "transparent",
+                          border: `1px solid ${c.border}`,
+                          color: weekOffset === CALL_WEEKS.length - 1 ? c.border : c.muted,
+                          padding: 4,
+                          cursor: weekOffset === CALL_WEEKS.length - 1 ? "not-allowed" : "pointer",
+                        }}>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-5 gap-2">
+                    {CALL_WEEKS[weekOffset].map(({ day, date, times }) => (
+                      <div key={date} className="rounded-xl p-2 flex flex-col gap-1.5"
+                        style={{ background: c.subtleBg, border: `1px solid ${c.border}` }}>
+                        <div className="text-center">
+                          <div className="text-[10.5px] font-semibold" style={{ color: c.muted }}>{day}</div>
+                          <div className="text-[12px] font-bold" style={{ color: c.text }}>{date}</div>
+                        </div>
+                        {times.length ? times.map(t => {
+                          const picked = scheduleSlot?.date === date && scheduleSlot.time === t;
+                          return (
+                            <button key={t} type="button"
+                              onClick={() => setScheduleSlot({ day, date, time: t })}
+                              className="rounded-md py-1 text-[11px] font-semibold cursor-pointer transition-colors"
+                              style={{
+                                background: picked ? RAZZ_GRAD : c.cardBg,
+                                color:      picked ? "#ffffff" : c.text,
+                                border:     `1px solid ${picked ? "transparent" : c.border}`,
+                              }}
+                              onMouseEnter={e => { if (!picked) e.currentTarget.style.borderColor = RAZZ; }}
+                              onMouseLeave={e => { if (!picked) e.currentTarget.style.borderColor = c.border; }}>
+                              {t}
+                            </button>
+                          );
+                        }) : (
+                          <div className="text-[10.5px] text-center py-1" style={{ color: c.muted }}>—</div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
+                  <div className="text-[11.5px]" style={{ color: c.muted }}>
+                    {scheduleSlot
+                      ? <>Selected: <span style={{ color: c.text, fontWeight: 600 }}>{scheduleSlot.day} {scheduleSlot.date}, {scheduleSlot.time}</span></>
+                      : "Pick a slot to continue."}
+                  </div>
+                  <button
+                    onClick={confirmBooking}
+                    disabled={!scheduleSlot}
+                    className="flex items-center gap-1.5 text-[13px] font-semibold text-white outline-none focus:outline-none"
+                    style={{
+                      fontFamily: FONT,
+                      background: RAZZ_GRAD,
+                      padding: "9px 18px",
+                      borderRadius: 8,
+                      border: "none",
+                      opacity: scheduleSlot ? 1 : 0.5,
+                      cursor: scheduleSlot ? "pointer" : "not-allowed",
+                      boxShadow: "0 2px 10px rgba(166,20,195,0.20)",
+                      transition: "filter 0.15s",
+                    }}
+                    onMouseEnter={e => { if (scheduleSlot) e.currentTarget.style.filter = "brightness(1.08)"; }}
+                    onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
+                    Confirm booking
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="px-6 py-7 text-center">
+                <div className="rounded-full flex items-center justify-center mx-auto mb-4"
+                  style={{ width: 52, height: 52, background: "rgba(16,185,129,0.12)" }}>
+                  <Check className="w-6 h-6" style={{ color: "#10B981" }} strokeWidth={2.5} />
+                </div>
+                <h3 className="text-[16px] font-bold mb-1" style={{ color: c.text }}>You&apos;re booked.</h3>
+                <p className="text-[12.5px] mb-1" style={{ color: c.muted }}>
+                  <span style={{ color: c.text, fontWeight: 600 }}>{scheduleBooked.day} {scheduleBooked.date} at {scheduleBooked.time}</span>
+                </p>
+                <p className="text-[12.5px] mb-5" style={{ color: c.muted }}>
+                  Topic: <span style={{ color: c.text, fontWeight: 600 }}>{scheduleBooked.topic}</span>
+                </p>
+                <p className="text-[11.5px] mb-5" style={{ color: c.muted }}>
+                  We&apos;ll call the number on file at the time you picked.
+                </p>
+                <button
+                  onClick={closeSchedule}
+                  className="text-[13px] font-semibold text-white outline-none focus:outline-none"
+                  style={{
+                    fontFamily: FONT,
+                    background: RAZZ_GRAD,
+                    padding: "9px 24px",
+                    borderRadius: 8,
+                    border: "none",
+                    cursor: "pointer",
+                    boxShadow: "0 2px 10px rgba(166,20,195,0.20)",
+                    transition: "filter 0.15s",
+                  }}
+                  onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.08)")}
+                  onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
+                  Done
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
