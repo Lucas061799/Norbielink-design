@@ -37,7 +37,7 @@ const USERS: Record<Cohort, { cur: UserSnap; prev: UserSnap }> = {
   w3:  { cur: { invited: 174, activated: 76, active30: 23, active7: 10, single: 7 }, prev: { invited: 139, activated: 54, active30: 14, active7: 6, single: 7 } },
 };
 
-const pct = (n: number, base: number) => Math.round((n / base) * 100);
+const pct = (n: number, base: number) => base > 0 ? Math.round((n / base) * 100) : 0;
 
 // ── Activity & traffic (range-driven, sample) ─────────────────────────────
 type RangeId = "7d" | "30d" | "90d" | "12m" | "ytd";
@@ -602,15 +602,54 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
         ? { fg: isDark ? "#FCD34D" : "#92400E", bg: isDark ? "rgba(245,158,11,0.16)" : "#FEF3C7" }
         : { fg: isDark ? "#C4C8D0" : "#374151", bg: isDark ? "rgba(255,255,255,0.08)" : "#F3F4F6" };
     const box: React.CSSProperties = { background: c.box, border: `1px solid ${c.line}` };
+
+    // Health 0–100: login recency (40) + user activation (30) + 30-day
+    // engagement (30). Buckets: ≥80 Healthy · 50–79 Watch · <50 At risk.
+    const hLogin = never ? 0 : lapsed ? 12 : 40;
+    const hActivation = users ? Math.round((activated / users) * 30) : 0;
+    const hActivity = activated ? Math.round((act30 / activated) * 30) : 0;
+    const health = hLogin + hActivation + hActivity;
+    const healthLabel = health >= 80 ? "Healthy" : health >= 50 ? "Watch" : "At risk";
+    const healthColor = health >= 80
+      ? { fg: isDark ? "#6EE7B7" : "#047857", bg: isDark ? "rgba(16,185,129,0.14)" : "#D1FAE5" }
+      : health >= 50
+        ? { fg: isDark ? "#FCD34D" : "#92400E", bg: isDark ? "rgba(245,158,11,0.14)" : "#FEF3C7" }
+        : { fg: isDark ? "#FCA5A5" : "#B91C1C", bg: isDark ? "rgba(239,68,68,0.14)" : "#FEE2E2" };
+    // Period-over-period health proxy — move 4 points in the direction
+    // bound-premium moved, minus a hit if the agency is lapsed this period.
+    const healthPrev = Math.max(0, Math.min(100,
+      health - Math.sign(stats[3].cur - stats[3].prev) * 4 - (lapsed ? 15 : 0)));
+
+    // Monthly $ value: ProSuite MRR (~$200/member/mo) + 15% commission on
+    // bound premium annualised, divided by 12. Scaled to current period.
+    const mrr = pro ? 200 : 0;
+    const scaledPremiumM = d.premium[0] * k; // in $M for the period
+    const commissionMo = Math.round((scaledPremiumM * 1_000_000 * 0.15) / 12);
+    const monthlyValue = mrr + commissionMo;
+    const arrK = Math.round((monthlyValue * 12) / 1000);
+    const fmtDollar = (n: number) =>
+      n >= 1000 ? `$${(n / 1000).toFixed(1)}K` : `$${n.toLocaleString()}`;
+
+    // Share of portal-bound premium.
+    const portalShare = d.premium[0] > 0 ? (scaledPremiumM / d.premium[0]) * 100 : 0;
+
+    // Tenure from AGENCY_SINCE[i] (e.g. "Jan 2025") to AS_OF ("Nov 11, 2026").
+    const [sinceM, sinceY] = AGENCY_SINCE[i].split(" ");
+    const [asM, , asY] = AS_OF.split(" ");
+    const monthsTenure = Math.max(0,
+      (Number(asY) - Number(sinceY)) * 12 + (MONTHS_SHORT.indexOf(asM) - MONTHS_SHORT.indexOf(sinceM)));
+    const tenureLabel = monthsTenure >= 12
+      ? `${Math.floor(monthsTenure / 12)}y ${monthsTenure % 12}mo`
+      : `${monthsTenure}mo`;
     return (
       <>
         <button type="button" onClick={() => openAgency(null)} className="flex items-center gap-1 text-[12.5px] font-semibold mb-4 cursor-pointer" style={{ fontFamily: FONT, color: "#A614C3", background: "transparent", border: "none", padding: 0 }}>
           ← All agencies
         </button>
 
-        {/* Agency header */}
-        <div className="rounded-xl px-6 py-5 mb-6 flex flex-wrap items-start justify-between gap-4" style={box}>
-          <div className="min-w-0">
+        {/* Agency header — identity on top, Health & Value KPIs below */}
+        <div className="rounded-xl mb-6 overflow-hidden" style={box}>
+          <div className="px-6 py-5">
             <div className="flex items-center gap-2.5 flex-wrap">
               <h2 className="text-[20px] font-bold" style={{ color: c.heading }}>{a.name}</h2>
               <span className="text-[11.5px] font-semibold px-2.5 py-0.5 rounded-full" style={{ color: statusColor.fg, background: statusColor.bg }}>{status}</span>
@@ -618,9 +657,47 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
             </div>
             <div className="text-[12.5px] mt-1" style={{ color: c.muted }}>{a.contact} · {a.email} · {a.phone}</div>
           </div>
-          <div className="flex gap-8 text-[12px]" style={{ color: c.muted }}>
-            <div>Member since<div className="text-[14px] font-semibold mt-0.5" style={{ color: c.heading }}>{AGENCY_SINCE[i]}</div></div>
-            <div>Last login<div className="text-[14px] font-semibold mt-0.5" style={{ color: c.heading }}>{never ? "Never" : lapsed ? (AGENCY_LAST_LOGIN[i].includes("week") ? AGENCY_LAST_LOGIN[i] : "6 weeks ago") : AGENCY_LAST_LOGIN[i]}</div></div>
+          {/* Health & Value — one strip of four KPIs. Replaces the old
+              "Member since / Last login" cluster so internal users can see
+              risk and dollar contribution at a glance. */}
+          <div className="grid grid-cols-2 lg:grid-cols-4" style={{ borderTop: `1px solid ${c.line}` }}>
+            {/* Health */}
+            <div className="px-6 py-4">
+              <div className="text-[11px] font-bold uppercase" style={{ letterSpacing: "0.06em", color: c.muted }}>Health</div>
+              <div className="flex items-baseline gap-2.5 mt-1.5">
+                <span className="text-[26px] font-extrabold leading-none tracking-tight" style={{ color: c.heading }}>{health}</span>
+                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ color: healthColor.fg, background: healthColor.bg }}>{healthLabel}</span>
+              </div>
+              <div className="text-[11.5px] mt-1.5 flex items-center gap-1.5" style={{ color: c.muted }}>
+                <DeltaPill cur={health} prev={healthPrev} unit="" isDark={isDark} />
+                <span>vs prior</span>
+              </div>
+            </div>
+            {/* Monthly value */}
+            <div className="px-6 py-4" style={{ borderLeft: `1px solid ${c.line}` }}>
+              <div className="text-[11px] font-bold uppercase" style={{ letterSpacing: "0.06em", color: c.muted }}>Monthly value</div>
+              <div className="flex items-baseline gap-1.5 mt-1.5">
+                <span className="text-[26px] font-extrabold leading-none tracking-tight" style={{ color: c.heading }}>{fmtDollar(monthlyValue)}</span>
+                <span className="text-[12px]" style={{ color: c.muted }}>/mo</span>
+              </div>
+              <div className="text-[11.5px] mt-1.5" style={{ color: c.muted }}>
+                ${arrK}K ARR {pro && <span>· incl. ProSuite MRR</span>}
+              </div>
+            </div>
+            {/* Tenure */}
+            <div className="px-6 py-4" style={{ borderLeft: `1px solid ${c.line}`, borderTop: `1px solid ${c.line}`, ...({} as React.CSSProperties) }}>
+              <div className="text-[11px] font-bold uppercase" style={{ letterSpacing: "0.06em", color: c.muted }}>Tenure</div>
+              <div className="text-[26px] font-extrabold leading-none tracking-tight mt-1.5" style={{ color: c.heading }}>{tenureLabel}</div>
+              <div className="text-[11.5px] mt-1.5" style={{ color: c.muted }}>
+                Member since {AGENCY_SINCE[i]} · last login {never ? "never" : lapsed ? (AGENCY_LAST_LOGIN[i].includes("week") ? AGENCY_LAST_LOGIN[i] : "6 weeks ago") : AGENCY_LAST_LOGIN[i]}
+              </div>
+            </div>
+            {/* Portal share */}
+            <div className="px-6 py-4" style={{ borderLeft: `1px solid ${c.line}` }}>
+              <div className="text-[11px] font-bold uppercase" style={{ letterSpacing: "0.06em", color: c.muted }}>Portal share</div>
+              <div className="text-[26px] font-extrabold leading-none tracking-tight mt-1.5" style={{ color: c.heading }}>{portalShare.toFixed(1)}%</div>
+              <div className="text-[11.5px] mt-1.5" style={{ color: c.muted }}>of bound premium · {periodLabel}</div>
+            </div>
           </div>
         </div>
 
@@ -729,6 +806,155 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
             </div>
           )}
         </div>
+
+        {/* Quote funnel — this agency's own Marketplace → Bind pipeline, with
+            overall bind rate compared against the portal average so internal
+            users can tell at a glance whether the agency needs help. */}
+        {(() => {
+          const funnel = QUOTE_FUNNEL[rangeId].map(step => ({
+            ...step,
+            value: sc(step.value),
+            prev: sc(step.prev),
+          }));
+          const top = funnel[0].value || 1;
+          const agencyBind = funnel[0].value > 0 ? (funnel[4].value / funnel[0].value) * 100 : 0;
+          const portalBind = QUOTE_FUNNEL[rangeId][0].value > 0
+            ? (QUOTE_FUNNEL[rangeId][4].value / QUOTE_FUNNEL[rangeId][0].value) * 100
+            : 0;
+          const vsPortal = agencyBind - portalBind;
+          return (
+            <>
+              <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-4 rounded-full flex-shrink-0" style={{ background: RAZZ }} />
+                  <h3 className="text-[13px] font-bold uppercase" style={{ letterSpacing: "0.06em", color: c.heading }}>Quote funnel</h3>
+                  <SampleTag />
+                </div>
+                <span className="text-[12px]" style={{ color: c.muted }}>{b(periodLabel)} · bind rate <strong style={{ color: c.heading }}>{agencyBind.toFixed(1)}%</strong> vs portal avg <strong style={{ color: c.heading }}>{portalBind.toFixed(1)}%</strong> <span style={{ color: vsPortal >= 0 ? (isDark ? "#34D399" : "#059669") : (isDark ? "#F87171" : "#DC2626") }}>({vsPortal >= 0 ? "+" : ""}{vsPortal.toFixed(1)}pp)</span></span>
+              </div>
+              <div className="p-5 mb-10" style={panel}>
+                {never || lapsed ? (
+                  <div className="text-[12.5px] py-6 text-center" style={{ color: c.muted }}>{never ? "No funnel activity — the agency hasn't logged in." : "No funnel activity in this period."}</div>
+                ) : (
+                  <div className="flex flex-col gap-3">
+                    {funnel.map((f, idx) => {
+                      const share = Math.round((f.value / top) * 100);
+                      const stepConv = idx === 0 ? null : funnel[idx - 1].value > 0 ? Math.round((f.value / funnel[idx - 1].value) * 100) : 0;
+                      return (
+                        <div key={f.step} className="grid items-center gap-4" style={{ gridTemplateColumns: "minmax(160px,1fr) 2.4fr 140px" }}>
+                          <div className="min-w-0">
+                            <div className="text-[13px] font-semibold" style={{ color: c.heading }}>{f.step}</div>
+                            <div className="text-[11.5px] truncate" style={{ color: c.muted }}>{f.sub}</div>
+                          </div>
+                          <div className="h-[20px] rounded relative" style={{ background: c.track }}>
+                            <div className="h-full rounded flex items-center justify-end pr-2" style={{ width: `${Math.max(share, 6)}%`, background: RAZZ }}>
+                              <span className="text-[10.5px] font-bold text-white">{share}%</span>
+                            </div>
+                          </div>
+                          <div className="text-right text-[12.5px] whitespace-nowrap" style={{ color: c.text }}>
+                            <span className="font-semibold" style={{ color: c.heading }}>{f.value.toLocaleString()}</span>
+                            {stepConv !== null && <div className="text-[11px]" style={{ color: c.muted }}>{stepConv}% from prior step</div>}
+                            {stepConv === null && <div className="text-[11px]" style={{ color: c.muted }}>Entry point</div>}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </>
+          );
+        })()}
+
+        {/* Feature footprint — which Norbielink features this agency actually
+            touches, and which they don't (the "not used" column is the
+            upsell / onboarding shortlist). */}
+        {(() => {
+          // Deterministic per-agency pick. Popular features (higher share of
+          // logged-in agencies) are more likely to be in this agency's
+          // footprint; never-logged-in agencies have none; lapsed have a few.
+          const footprint = FEATURE_ADOPTION.map((f, fi) => {
+            let used: boolean;
+            if (never) used = false;
+            else if (lapsed) used = fi < 3;
+            else if (f.feature === "ProSuite") used = !!pro;
+            else {
+              const popularity = Math.round((f.agencies[0] / LOGGED_IN) * 10);
+              used = ((fi + i) * 7 % 10) < popularity;
+            }
+            const sessions = used ? Math.max(1, Math.round((users * 0.6) * ((5 - (fi % 5)) / 5))) : 0;
+            const lastUsed = used ? ["Today", "Yesterday", "3 days ago", "1 week ago", "2 weeks ago", "4 days ago"][(fi + i) % 6] : null;
+            return { ...f, used, sessions, lastUsed };
+          });
+          const inUse = footprint.filter(f => f.used);
+          const notUsed = footprint.filter(f => !f.used);
+          return (
+            <>
+              <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-1 h-4 rounded-full flex-shrink-0" style={{ background: RAZZ }} />
+                  <h3 className="text-[13px] font-bold uppercase" style={{ letterSpacing: "0.06em", color: c.heading }}>Feature footprint</h3>
+                  <SampleTag />
+                </div>
+                <span className="text-[12px]" style={{ color: c.muted }}><strong style={{ color: c.heading }}>{inUse.length} of {FEATURE_ADOPTION.length}</strong> features in use · <strong style={{ color: c.heading }}>{notUsed.length}</strong> onboarding {notUsed.length === 1 ? "opportunity" : "opportunities"}</span>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+                {/* In use */}
+                <div className="rounded-xl overflow-hidden" style={box}>
+                  <div className="px-5 py-3 text-[11px] font-bold uppercase flex items-center justify-between" style={{ letterSpacing: "0.08em", color: c.muted, background: isDark ? "#1E2240" : "#F7F8FA", borderBottom: `1px solid ${c.line}` }}>
+                    <span>In use ({inUse.length})</span>
+                    <span>Sessions / Last used</span>
+                  </div>
+                  {inUse.length === 0 ? (
+                    <div className="px-5 py-6 text-[12.5px] text-center" style={{ color: c.muted }}>No features in use.</div>
+                  ) : inUse.map((f, idx) => (
+                    <div key={f.feature} role="button" tabIndex={0}
+                      onClick={() => setFeatureDrill(f.feature)}
+                      onKeyDown={(e) => { if (e.key === "Enter") setFeatureDrill(f.feature); }}
+                      onMouseEnter={e => hoverOn(e.currentTarget)}
+                      onMouseLeave={e => hoverOff(e.currentTarget)}
+                      className="flex items-center justify-between gap-3 px-5 py-2.5 cursor-pointer transition-colors"
+                      style={{ borderTop: idx ? `1px solid ${c.line}` : undefined }}>
+                      <div className="min-w-0">
+                        <div className="text-[13px] font-semibold truncate" style={{ color: c.heading }}>{f.feature}</div>
+                      </div>
+                      <div className="text-right text-[11.5px] whitespace-nowrap" style={{ color: c.muted }}>
+                        <span className="font-semibold" style={{ color: c.heading }}>{f.sessions}</span>/mo · {f.lastUsed}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {/* Not used */}
+                <div className="rounded-xl overflow-hidden" style={box}>
+                  <div className="px-5 py-3 text-[11px] font-bold uppercase flex items-center justify-between" style={{ letterSpacing: "0.08em", color: c.muted, background: isDark ? "#1E2240" : "#F7F8FA", borderBottom: `1px solid ${c.line}` }}>
+                    <span>Not used ({notUsed.length})</span>
+                    <span>Onboarding opportunity</span>
+                  </div>
+                  {notUsed.length === 0 ? (
+                    <div className="px-5 py-6 text-[12.5px] text-center" style={{ color: c.muted }}>Agency uses every feature.</div>
+                  ) : notUsed.map((f, idx) => {
+                    const portalShareOf = pct(f.agencies[0], LOGGED_IN);
+                    return (
+                      <div key={f.feature} role="button" tabIndex={0}
+                        onClick={() => setFeatureDrill(f.feature)}
+                        onKeyDown={(e) => { if (e.key === "Enter") setFeatureDrill(f.feature); }}
+                        onMouseEnter={e => hoverOn(e.currentTarget)}
+                        onMouseLeave={e => hoverOff(e.currentTarget)}
+                        className="flex items-center justify-between gap-3 px-5 py-2.5 cursor-pointer transition-colors"
+                        style={{ borderTop: idx ? `1px solid ${c.line}` : undefined }}>
+                        <div className="min-w-0">
+                          <div className="text-[13px] font-semibold truncate" style={{ color: c.heading }}>{f.feature}</div>
+                          <div className="text-[11px]" style={{ color: c.faint }}>{portalShareOf}% of agencies use this</div>
+                        </div>
+                        <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" style={{ color: c.faint }} />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          );
+        })()}
 
         {/* ProSuite */}
         <div className="rounded-xl px-6 py-5 mb-10" style={box}>
