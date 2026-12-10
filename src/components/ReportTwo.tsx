@@ -1765,6 +1765,7 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
           font: "Montserrat,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif",
         };
         const LOGO_URL = "https://portal.norbielink.com/norbielink-logo.svg";
+        const BTIS_LOGO_URL = "https://portal.norbielink.com/btis-logo.png";
 
         // Generate the exportable email HTML (inline styles so it works in any
         // client — Gmail, Outlook, Apple Mail).
@@ -1955,12 +1956,15 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
   <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:620px;max-width:94%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid ${EM.line};">
     <!-- Razz accent strip -->
     <tr><td style="height:3px;line-height:3px;background:linear-gradient(90deg,${EM.razzDark} 0%,${EM.razz} 100%);">&nbsp;</td></tr>
-    <!-- Logo + period -->
+    <!-- Logo + powered by -->
     <tr><td style="padding:22px 28px 12px 28px;">
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
         <tr>
-          <td style="vertical-align:middle;"><img src="${LOGO_URL}" alt="Norbielink" height="76" style="display:block;height:76px;width:auto;" /></td>
-          <td align="right" style="vertical-align:middle;font-size:12px;font-weight:600;color:${EM.muted};letter-spacing:0.06em;text-transform:uppercase;">${perAgency ? "Agency report" : "Portal report"} · ${periodLabel}</td>
+          <td style="vertical-align:middle;line-height:0;"><img src="${LOGO_URL}" alt="Norbielink" height="76" style="display:block;height:76px;width:auto;" /></td>
+          <td align="right" style="vertical-align:middle;white-space:nowrap;">
+            <span style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;font-weight:500;color:${EM.faint};vertical-align:middle;">POWERED BY</span>
+            <img src="${BTIS_LOGO_URL}" alt="btis" height="20" style="height:20px;width:auto;vertical-align:middle;margin-left:8px;" />
+          </td>
         </tr>
       </table>
     </td></tr>
@@ -1987,7 +1991,6 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
         ${perAgency ? `Sent to ${a!.contact} at ${a!.email}.<br/>` : "Sent to the BTIS internal distribution list.<br/>"}
         Period ${periodLabel}. Figures update daily; final numbers reconcile at month end.
       </div>
-      <div style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:${EM.faint};margin-top:14px;font-weight:700;">Powered by BTIS</div>
     </td></tr>
   </table>
 </body>
@@ -2098,7 +2101,11 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
                       <div style={{ padding: "22px 28px 12px 28px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src="/norbielink-logo.svg" alt="Norbielink" style={{ display: "block", height: 76, width: "auto" }} />
-                        <div style={{ fontSize: 12, fontWeight: 600, color: EM.muted, letterSpacing: "0.06em", textTransform: "uppercase" }}>{perAgency ? "Agency report" : "Portal report"} · {periodLabel}</div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <span style={{ fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 500, color: EM.faint }}>POWERED BY</span>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src="/btis-logo.png" alt="btis" style={{ display: "block", height: 20, width: "auto" }} />
+                        </div>
                       </div>
                       {/* Greeting */}
                       <div style={{ padding: "12px 28px 4px 28px" }}>
@@ -2232,7 +2239,6 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
                           {perAgency ? <>Sent to {a!.contact} at {a!.email}.<br /></> : <>Sent to the BTIS internal distribution list.<br /></>}
                           Period {periodLabel}. Figures update daily; final numbers reconcile at month end.
                         </div>
-                        <div style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: EM.faint, marginTop: 14, fontWeight: 700 }}>Powered by BTIS</div>
                       </div>
                     </div>
                   </div>
