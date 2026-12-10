@@ -1764,7 +1764,10 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
           bg: "#F3F4F6",
           font: "Montserrat,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif",
         };
-        const LOGO_URL = "https://portal.norbielink.com/norbielink-logo.svg";
+        // PNG (420x66, tight crop) instead of the SVG (612x237, lots of
+        // whitespace padding inside the viewBox that made the header feel
+        // bloated).
+        const LOGO_URL = "https://portal.norbielink.com/norbielink-logo.png";
         const BTIS_LOGO_URL = "https://portal.norbielink.com/btis-logo.png";
 
         // Generate the exportable email HTML (inline styles so it works in any
@@ -1957,13 +1960,13 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
     <!-- Razz accent strip -->
     <tr><td style="height:3px;line-height:3px;background:linear-gradient(90deg,${EM.razzDark} 0%,${EM.razz} 100%);">&nbsp;</td></tr>
     <!-- Logo + powered by -->
-    <tr><td style="padding:22px 28px 12px 28px;">
+    <tr><td style="padding:24px 28px 20px 28px;border-bottom:1px solid ${EM.line};">
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
         <tr>
-          <td style="vertical-align:middle;line-height:0;"><img src="${LOGO_URL}" alt="Norbielink" height="76" style="display:block;height:76px;width:auto;" /></td>
-          <td align="right" style="vertical-align:middle;white-space:nowrap;">
-            <span style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;font-weight:500;color:${EM.faint};vertical-align:middle;">POWERED BY</span>
-            <img src="${BTIS_LOGO_URL}" alt="btis" height="20" style="height:20px;width:auto;vertical-align:middle;margin-left:8px;" />
+          <td style="vertical-align:middle;line-height:0;"><img src="${LOGO_URL}" alt="Norbielink" height="28" style="display:block;height:28px;width:auto;" /></td>
+          <td align="right" style="vertical-align:middle;white-space:nowrap;line-height:0;">
+            <span style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;font-weight:500;color:${EM.faint};vertical-align:middle;line-height:1;">POWERED BY</span>
+            <img src="${BTIS_LOGO_URL}" alt="btis" height="18" style="height:18px;width:auto;vertical-align:middle;margin-left:8px;" />
           </td>
         </tr>
       </table>
@@ -2098,13 +2101,13 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
                       {/* Razz accent */}
                       <div style={{ height: 3, background: RAZZ }} />
                       {/* Logo + period */}
-                      <div style={{ padding: "22px 28px 12px 28px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <div style={{ padding: "24px 28px 20px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: `1px solid ${EM.line}` }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src="/norbielink-logo.svg" alt="Norbielink" style={{ display: "block", height: 76, width: "auto" }} />
+                        <img src="/norbielink-logo.png" alt="Norbielink" style={{ display: "block", height: 28, width: "auto" }} />
                         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <span style={{ fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 500, color: EM.faint }}>POWERED BY</span>
+                          <span style={{ fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 500, color: EM.faint, lineHeight: 1 }}>POWERED BY</span>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src="/btis-logo.png" alt="btis" style={{ display: "block", height: 20, width: "auto" }} />
+                          <img src="/btis-logo.png" alt="btis" style={{ display: "block", height: 18, width: "auto" }} />
                         </div>
                       </div>
                       {/* Greeting */}
