@@ -1959,7 +1959,7 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
     <tr><td style="padding:22px 28px 12px 28px;">
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
         <tr>
-          <td style="vertical-align:middle;"><img src="${LOGO_URL}" alt="Norbielink" height="104" style="display:block;height:104px;width:auto;" /></td>
+          <td style="vertical-align:middle;"><img src="${LOGO_URL}" alt="Norbielink" height="76" style="display:block;height:76px;width:auto;" /></td>
           <td align="right" style="vertical-align:middle;font-size:12px;font-weight:600;color:${EM.muted};letter-spacing:0.06em;text-transform:uppercase;">${perAgency ? "Agency report" : "Portal report"} · ${periodLabel}</td>
         </tr>
       </table>
@@ -2097,7 +2097,7 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
                       {/* Logo + period */}
                       <div style={{ padding: "22px 28px 12px 28px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src="/norbielink-logo.svg" alt="Norbielink" style={{ display: "block", height: 104, width: "auto" }} />
+                        <img src="/norbielink-logo.svg" alt="Norbielink" style={{ display: "block", height: 76, width: "auto" }} />
                         <div style={{ fontSize: 12, fontWeight: 600, color: EM.muted, letterSpacing: "0.06em", textTransform: "uppercase" }}>{perAgency ? "Agency report" : "Portal report"} · {periodLabel}</div>
                       </div>
                       {/* Greeting */}
