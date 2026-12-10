@@ -1965,8 +1965,8 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
         <tr>
           <td style="vertical-align:middle;line-height:0;"><img src="${LOGO_URL}" alt="Norbielink" height="28" style="display:block;height:28px;width:auto;" /></td>
           <td align="right" style="vertical-align:middle;white-space:nowrap;line-height:0;">
-            <span style="font-size:10px;letter-spacing:0.18em;text-transform:uppercase;font-weight:500;color:${EM.faint};vertical-align:middle;line-height:1;">POWERED BY</span>
-            <img src="${BTIS_LOGO_URL}" alt="btis" height="18" style="height:18px;width:auto;vertical-align:middle;margin-left:8px;" />
+            <span style="font-size:12px;letter-spacing:0.18em;text-transform:uppercase;font-weight:500;color:${EM.faint};vertical-align:middle;line-height:1;">POWERED BY</span>
+            <img src="${BTIS_LOGO_URL}" alt="btis" height="24" style="height:24px;width:auto;vertical-align:middle;margin-left:10px;" />
           </td>
         </tr>
       </table>
@@ -2104,10 +2104,10 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
                       <div style={{ padding: "24px 28px 20px 28px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: `1px solid ${EM.line}` }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src="/norbielink-logo.png" alt="Norbielink" style={{ display: "block", height: 28, width: "auto" }} />
-                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                          <span style={{ fontSize: 10, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 500, color: EM.faint, lineHeight: 1 }}>POWERED BY</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                          <span style={{ fontSize: 12, letterSpacing: "0.18em", textTransform: "uppercase", fontWeight: 500, color: EM.faint, lineHeight: 1 }}>POWERED BY</span>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src="/btis-logo.png" alt="btis" style={{ display: "block", height: 18, width: "auto" }} />
+                          <img src="/btis-logo.png" alt="btis" style={{ display: "block", height: 24, width: "auto" }} />
                         </div>
                       </div>
                       {/* Greeting */}
