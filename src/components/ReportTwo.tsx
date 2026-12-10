@@ -1655,22 +1655,80 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
         const aNever = agencyStatus === "Never logged in";
         const aLapsed = agencyStatus === "Lapsed";
         const scA = (n: number) => aNever || aLapsed ? 0 : Math.round(n * agencyK);
+        const proA = perAgency && a ? PRO_MEMBERS.find(m => m.agency === a.name) : null;
 
-        // Email data model. Everything here is computed, not hard-coded, so
-        // the preview tracks the current period / cohort / agency selection.
+        // Per-agency user & health counts — mirror agencyView() so the email
+        // tells the same story as the single-agency screen.
+        const activatedA = perAgency ? (aNever ? 0 : Math.max(1, agencyUsers - (ai % 4))) : 0;
+        const act30A = perAgency && !aNever && !aLapsed ? Math.max(1, Math.round(activatedA * 0.85)) : 0;
+        const pendingA = perAgency ? agencyUsers - activatedA : 0;
+        const hLogin = aNever ? 0 : aLapsed ? 12 : 40;
+        const hActivation = agencyUsers ? Math.round((activatedA / agencyUsers) * 30) : 0;
+        const hActivity = activatedA ? Math.round((act30A / activatedA) * 30) : 0;
+        const healthA = hLogin + hActivation + hActivity;
+        const healthLabelA = healthA >= 80 ? "Healthy" : healthA >= 50 ? "Watch" : "At risk";
+        const healthFg = healthA >= 80 ? "#047857" : healthA >= 50 ? "#92400E" : "#B91C1C";
+        const healthBg = healthA >= 80 ? "#D1FAE5" : healthA >= 50 ? "#FEF3C7" : "#FEE2E2";
+
+        const mrrA = proA ? 200 : 0;
+        const scaledPremM = d.premium[0] * agencyK;
+        const commissionMoA = Math.round((scaledPremM * 1_000_000 * 0.15) / 12);
+        const monthlyValueA = mrrA + commissionMoA;
+        const arrKA = Math.round((monthlyValueA * 12) / 1000);
+        const portalShareA = d.premium[0] > 0 ? (scaledPremM / d.premium[0]) * 100 : 0;
+        const fmtDollarA = (n: number) => n >= 1000 ? `$${(n / 1000).toFixed(1)}K` : `$${n.toLocaleString()}`;
+
+        let tenureA = "—";
+        if (perAgency && ai >= 0) {
+          const [sinceM, sinceY] = since.split(" ");
+          const [asM, , asY] = AS_OF.split(" ");
+          const months = Math.max(0,
+            (Number(asY) - Number(sinceY)) * 12 +
+            (MONTHS_SHORT.indexOf(asM) - MONTHS_SHORT.indexOf(sinceM)));
+          tenureA = months >= 12 ? `${Math.floor(months / 12)}y ${months % 12}mo` : `${months}mo`;
+        }
+
+        // Feature footprint for per-agency — same logic as agencyView.
+        const footprintData = perAgency && ai >= 0 ? FEATURE_ADOPTION.map((f, fi) => {
+          let used: boolean;
+          if (aNever) used = false;
+          else if (aLapsed) used = fi < 3;
+          else if (f.feature === "ProSuite") used = !!proA;
+          else {
+            const popularity = Math.round((f.agencies[0] / LOGGED_IN) * 10);
+            used = ((fi + ai) * 7 % 10) < popularity;
+          }
+          return { ...f, used };
+        }) : [];
+        const inUseA = footprintData.filter(f => f.used);
+        const notUsedA = footprintData.filter(f => !f.used)
+          .sort((x, y) => y.agencies[0] - x.agencies[0]).slice(0, 4);
+
+        // Portal-wide ProSuite subscription + top features (for portal mode).
+        const totalCancelsP = PRO_SUBS.cancelsVol[0] + PRO_SUBS.cancelsInv[0];
+        const netSubsP = PRO_SUBS.newSubs[0] - totalCancelsP;
+        const churnRateP = PRO_STATS.members[0] > 0 ? ((totalCancelsP / PRO_STATS.members[0]) * 100).toFixed(1) : "0.0";
+        const topFeaturesP = FEATURE_ADOPTION.slice().sort((x, y) => y.agencies[0] - x.agencies[0]).slice(0, 6);
+
+        // Portal quote funnel for the current range.
+        const funnelA = QUOTE_FUNNEL[rangeId].map(s => ({ ...s, value: perAgency ? scA(s.value) : s.value, prev: perAgency ? scA(s.prev) : s.prev }));
+        const bindRateA = funnelA[0].value > 0 ? (funnelA[4].value / funnelA[0].value) * 100 : 0;
+        const portalBindRate = QUOTE_FUNNEL[rangeId][0].value > 0 ? (QUOTE_FUNNEL[rangeId][4].value / QUOTE_FUNNEL[rangeId][0].value) * 100 : 0;
+        const funnelTop = funnelA[0].value || 1;
+
         const subject = perAgency
-          ? `Your Norbielink report — ${a!.name}, ${periodLabel}`
+          ? `Your Norbielink activity — ${a!.name}, ${periodLabel}`
           : `Norbielink portal summary — ${periodLabel}`;
         const greeting = perAgency ? `Hi ${a!.contact.split(" ")[0]},` : "Hi team,";
         const intro = perAgency
-          ? `Here is a quick snapshot of ${a!.name}'s activity on Norbielink for ${periodLabel.toLowerCase()}. You are a member since ${since}.`
+          ? `Here is a snapshot of ${a!.name}'s activity on Norbielink for ${periodLabel.toLowerCase()} — member since ${since}.`
           : `Here is the portal summary for ${periodLabel.toLowerCase()} across ${TOTAL.toLocaleString()} tracked agencies.`;
 
         type EStat = { label: string; value: string; sub?: string };
-        const stats: EStat[] = perAgency ? [
+        const atGlance: EStat[] = perAgency ? [
           { label: "Quotes bound", value: scA(d.bound[0]).toLocaleString(), sub: `${scA(d.submitted[0]).toLocaleString()} submitted` },
           { label: "Written premium", value: `$${Math.round(d.premium[0] * agencyK * 1000).toLocaleString()}K` },
-          { label: "Active users", value: aNever ? "0" : `${Math.max(1, agencyUsers - (ai % 4))}`, sub: `of ${agencyUsers} seats` },
+          { label: "Active users", value: aNever ? "0" : `${act30A}`, sub: `of ${agencyUsers} seats` },
           { label: "Last login", value: aNever ? "Never" : aLapsed ? "6+ weeks ago" : AGENCY_LAST_LOGIN[ai] },
         ] : [
           { label: "Agencies active", value: d.active[0].toLocaleString(), sub: `of ${TOTAL.toLocaleString()} tracked` },
@@ -1679,79 +1737,257 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
           { label: "New agencies", value: d.onboarded[0].toLocaleString(), sub: periodLabel },
         ];
 
-        // Narrative lines — small list of observations that'd read naturally
-        // in an email. Keep each one short.
-        const funnelA = QUOTE_FUNNEL[rangeId].map(s => ({ ...s, value: perAgency ? scA(s.value) : s.value }));
-        const bindRate = funnelA[0].value > 0 ? (funnelA[4].value / funnelA[0].value) * 100 : 0;
         const bullets: string[] = perAgency ? [
-          `Your bind rate is ${bindRate.toFixed(1)}% — the portal average is ${(QUOTE_FUNNEL[rangeId][0].value > 0 ? (QUOTE_FUNNEL[rangeId][4].value / QUOTE_FUNNEL[rangeId][0].value) * 100 : 0).toFixed(1)}%.`,
-          `You ran ${funnelA[2].value.toLocaleString()} submissions and got ${funnelA[3].value.toLocaleString()} quotes back.`,
-          aNever ? "You have not yet logged in — your account is ready whenever you are." : aLapsed ? "No activity recorded this period. Reach out if you'd like a quick refresher." : `Your Marketplace browse volume was ${funnelA[0].value.toLocaleString()} — a healthy top of funnel.`,
+          `Your bind rate is ${bindRateA.toFixed(1)}% — the portal average is ${portalBindRate.toFixed(1)}%.`,
+          `${inUseA.length} of ${FEATURE_ADOPTION.length} features are in use. ${notUsedA.length > 0 ? `${notUsedA[0].feature} is used by ${pct(notUsedA[0].agencies[0], LOGGED_IN)}% of agencies — worth a look.` : ""}`,
+          aNever ? "You have not yet logged in — your account is ready whenever you are."
+            : aLapsed ? "No activity recorded this period. Reach out if you'd like a quick refresher."
+            : proA ? `You are on ProSuite with ${proA.tools.length} tool${proA.tools.length === 1 ? "" : "s"} in use.`
+            : `Your Marketplace browse volume was ${funnelA[0].value.toLocaleString()} — a healthy top of funnel.`,
         ] : [
           `${d.onboarded[0].toLocaleString()} agencies onboarded this period (prior: ${d.onboarded[1].toLocaleString()}).`,
-          `Overall bind rate is ${bindRate.toFixed(1)}% across ${funnelA[2].value.toLocaleString()} submissions.`,
-          `${PRO_STATS.members[0]} agencies are on ProSuite, ${PRO_STATS.newMembers[0]} new this period.`,
+          `Overall bind rate is ${bindRateA.toFixed(1)}% across ${funnelA[2].value.toLocaleString()} submissions.`,
+          `ProSuite: ${PRO_SUBS.newSubs[0]} new · ${totalCancelsP} cancelled · ${netSubsP >= 0 ? "+" : ""}${netSubsP} net · ${churnRateP}% churn.`,
         ];
 
-        // Generate the email HTML (inline styles so it works in any client).
+        // Palette for the email — Norbielink stroke style: white cards, thin
+        // #EBECF0 borders, razz accent for section bars and CTA only.
+        const EM = {
+          razz: "#A614C3",
+          razzDark: "#5C2ED4",
+          text: "#1F2937",
+          heading: "#1C2030",
+          muted: "#6B7280",
+          faint: "#9CA3AF",
+          line: "#EBECF0",
+          track: "#F3F4F6",
+          bg: "#F3F4F6",
+          font: "Montserrat,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif",
+        };
+        const LOGO_URL = "https://portal.norbielink.com/norbielink-logo.svg";
+
+        // Generate the exportable email HTML (inline styles so it works in any
+        // client — Gmail, Outlook, Apple Mail).
         const buildEmailHtml = () => {
-          const brandRazz = "#A614C3";
-          const brandRazzDark = "#5C2ED4";
-          const text = "#1F2937";
-          const muted = "#6B7280";
-          const line = "#E5E7EB";
-          const bg = "#F3F4F6";
-          const statCells = stats.map(s => `
-            <td width="50%" style="padding:12px 14px;vertical-align:top;border:1px solid ${line};">
-              <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${muted};">${s.label}</div>
-              <div style="font-size:24px;font-weight:800;color:${text};margin-top:4px;">${s.value}</div>
-              ${s.sub ? `<div style="font-size:11px;color:${muted};margin-top:2px;">${s.sub}</div>` : ""}
-            </td>`).join("");
-          const statRows: string[] = [];
-          for (let k = 0; k < stats.length; k += 2) {
-            statRows.push(`<tr>${statCells.split("</td>").slice(k, k + 2).map(x => x + "</td>").join("")}</tr>`);
-          }
+          // --- helpers ---
+          const sectionHeader = (title: string, note?: string) => `
+            <tr><td style="padding:22px 28px 10px 28px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+                <tr>
+                  <td style="width:4px;padding-right:10px;vertical-align:middle;"><div style="width:4px;height:14px;border-radius:2px;background:linear-gradient(180deg,${EM.razzDark} 0%,${EM.razz} 100%);"></div></td>
+                  <td style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${EM.heading};">${title}</td>
+                  ${note ? `<td align="right" style="font-size:11px;color:${EM.muted};">${note}</td>` : ""}
+                </tr>
+              </table>
+            </td></tr>`;
+          const kpiGrid = (items: EStat[]) => {
+            const rows: string[] = [];
+            for (let k = 0; k < items.length; k += 2) {
+              const cells = items.slice(k, k + 2).map((s, ci) => `
+                <td width="50%" style="padding:14px 16px;vertical-align:top;${ci === 1 ? `border-left:1px solid ${EM.line};` : ""}${k >= 2 ? `border-top:1px solid ${EM.line};` : ""}">
+                  <div style="font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${EM.muted};">${s.label}</div>
+                  <div style="font-size:22px;font-weight:800;color:${EM.heading};margin-top:6px;line-height:1.1;">${s.value}</div>
+                  ${s.sub ? `<div style="font-size:11px;color:${EM.muted};margin-top:4px;">${s.sub}</div>` : ""}
+                </td>`).join("");
+              rows.push(`<tr>${cells}</tr>`);
+            }
+            return `<tr><td style="padding:0 28px 6px 28px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;border:1px solid ${EM.line};border-radius:8px;overflow:hidden;">
+                ${rows.join("")}
+              </table>
+            </td></tr>`;
+          };
+          const funnelBlock = (title: string, rightNote: string, rows: { step: string; sub: string; value: number }[]) => {
+            const top = rows[0].value || 1;
+            const body = rows.map((r, idx) => {
+              const share = Math.round((r.value / top) * 100);
+              const stepConv = idx === 0 ? "Entry point" : `${Math.round((r.value / (rows[idx - 1].value || 1)) * 100)}% from prior`;
+              return `<tr>
+                <td style="padding:8px 0;vertical-align:top;width:40%;">
+                  <div style="font-size:13px;font-weight:600;color:${EM.heading};">${r.step}</div>
+                  <div style="font-size:11px;color:${EM.muted};">${r.sub}</div>
+                </td>
+                <td style="padding:8px 10px;vertical-align:middle;">
+                  <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:${EM.track};border-radius:4px;height:18px;">
+                    <tr><td style="width:${Math.max(share, 6)}%;background:linear-gradient(90deg,${EM.razzDark} 0%,${EM.razz} 100%);border-radius:4px;color:#fff;font-size:10px;font-weight:700;text-align:right;padding-right:6px;line-height:18px;">${share}%</td><td></td></tr>
+                  </table>
+                </td>
+                <td align="right" style="padding:8px 0;vertical-align:top;white-space:nowrap;">
+                  <div style="font-size:13px;font-weight:700;color:${EM.heading};">${r.value.toLocaleString()}</div>
+                  <div style="font-size:11px;color:${EM.muted};">${stepConv}</div>
+                </td>
+              </tr>`;
+            }).join("");
+            return `${sectionHeader(title, rightNote)}
+              <tr><td style="padding:0 28px 6px 28px;">
+                <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;border:1px solid ${EM.line};border-radius:8px;padding:6px 14px;">
+                  ${body}
+                </table>
+              </td></tr>`;
+          };
           const bulletHtml = bullets.map(l => `
             <tr><td style="padding:6px 0;vertical-align:top;">
               <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
                 <tr>
-                  <td width="12" style="vertical-align:top;padding-top:6px;"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${brandRazz};"></span></td>
-                  <td style="font-size:14px;line-height:1.55;color:${text};padding-left:8px;">${l}</td>
+                  <td width="12" style="vertical-align:top;padding-top:7px;"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${EM.razz};"></span></td>
+                  <td style="font-size:14px;line-height:1.55;color:${EM.text};padding-left:8px;">${l}</td>
                 </tr>
               </table>
             </td></tr>`).join("");
+
+          // --- per-agency sections ---
+          const agencyBadges = perAgency ? `
+            <tr><td style="padding:4px 28px 0 28px;">
+              <span style="display:inline-block;padding:3px 10px;border-radius:999px;background:${healthBg};color:${healthFg};font-size:11px;font-weight:700;margin-right:6px;">${agencyStatus}</span>
+              ${proA ? `<span style="display:inline-block;padding:3px 10px;border-radius:999px;background:#F5E1F9;color:${EM.razz};font-size:10px;font-weight:700;letter-spacing:0.08em;">PROSUITE</span>` : ""}
+            </td></tr>` : "";
+
+          const healthValueGrid = perAgency ? kpiGrid([
+            { label: "Health", value: `${healthA} · ${healthLabelA}`, sub: aNever ? "Never logged in" : aLapsed ? "No activity this period" : "Login, activation and engagement" },
+            { label: "Monthly value", value: fmtDollarA(monthlyValueA), sub: `$${arrKA}K ARR${proA ? " · incl. ProSuite MRR" : ""}` },
+            { label: "Tenure", value: tenureA, sub: `Member since ${since}` },
+            { label: "Portal share", value: `${portalShareA.toFixed(1)}%`, sub: "of bound premium" },
+          ]) : "";
+
+          const featureFootprintHtml = perAgency ? `
+            ${sectionHeader("Feature footprint", `${inUseA.length} of ${FEATURE_ADOPTION.length} in use`)}
+            <tr><td style="padding:0 28px 6px 28px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;border:1px solid ${EM.line};border-radius:8px;overflow:hidden;">
+                <tr>
+                  <td width="50%" style="vertical-align:top;padding:12px 14px;border-right:1px solid ${EM.line};">
+                    <div style="font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${EM.muted};margin-bottom:6px;">In use (${inUseA.length})</div>
+                    ${inUseA.length === 0 ? `<div style="font-size:12px;color:${EM.muted};">None yet.</div>`
+                      : inUseA.map(f => `<div style="font-size:13px;color:${EM.text};padding:3px 0;">${f.feature}</div>`).join("")}
+                  </td>
+                  <td width="50%" style="vertical-align:top;padding:12px 14px;">
+                    <div style="font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${EM.muted};margin-bottom:6px;">Top opportunities</div>
+                    ${notUsedA.length === 0 ? `<div style="font-size:12px;color:${EM.muted};">Agency uses every feature.</div>`
+                      : notUsedA.map(f => `<div style="font-size:13px;color:${EM.text};padding:3px 0;">${f.feature} <span style="color:${EM.faint};font-size:11px;">· ${pct(f.agencies[0], LOGGED_IN)}% of agencies use this</span></div>`).join("")}
+                  </td>
+                </tr>
+              </table>
+            </td></tr>` : "";
+
+          const proSuiteBlockHtml = perAgency && proA ? `
+            ${sectionHeader("ProSuite", `Member since ${proA.since}`)}
+            <tr><td style="padding:0 28px 6px 28px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;border:1px solid ${EM.line};border-radius:8px;padding:4px 14px;">
+                ${proA.tools.map((t, ti) => {
+                  const n = Math.max(1, Math.round(agencyUsers * [0.7, 0.55, 0.4, 0.3, 0.25][ti % 5]));
+                  return `<tr><td style="padding:7px 0;${ti ? `border-top:1px solid ${EM.line};` : ""}">
+                    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+                      <tr>
+                        <td style="font-size:13px;font-weight:600;color:${EM.heading};">${t}</td>
+                        <td align="right" style="font-size:12px;color:${EM.text};white-space:nowrap;"><strong style="color:${EM.heading};">${n}</strong> of ${agencyUsers} users</td>
+                      </tr>
+                    </table>
+                  </td></tr>`;
+                }).join("")}
+              </table>
+            </td></tr>` : "";
+
+          // --- portal sections ---
+          const adoptionStrip: EStat[] = [
+            { label: "Tracked", value: TOTAL.toLocaleString() },
+            { label: "Logged in", value: LOGGED_IN.toLocaleString(), sub: `${adoptNow}%` },
+            { label: "Active", value: ACTIVE_30.toLocaleString(), sub: `${pct(ACTIVE_30, LOGGED_IN)}% of logged-in` },
+            { label: "Never logged in", value: NO_LOGIN.toLocaleString(), sub: `${pct(NO_LOGIN, TOTAL)}%` },
+          ];
+          const userActivityStrip: EStat[] = [
+            { label: "Invited", value: us.invited.toLocaleString() },
+            { label: "Activated", value: us.activated.toLocaleString(), sub: `${pct(us.activated, us.invited)}%` },
+            { label: "Active", value: us.active30.toLocaleString(), sub: `${pct(us.active30, us.activated)}%` },
+            { label: "Pending", value: PENDING.toLocaleString() },
+          ];
+
+          const topFeaturesTable = !perAgency ? `
+            ${sectionHeader("Top features adopted", `Share of ${LOGGED_IN} logged-in`)}
+            <tr><td style="padding:0 28px 6px 28px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;border:1px solid ${EM.line};border-radius:8px;padding:4px 14px;">
+                ${topFeaturesP.map((f, fi) => {
+                  const share = pct(f.agencies[0], LOGGED_IN);
+                  return `<tr><td style="padding:7px 0;${fi ? `border-top:1px solid ${EM.line};` : ""}">
+                    <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+                      <tr>
+                        <td width="38%" style="font-size:13px;font-weight:600;color:${EM.heading};">${f.feature}</td>
+                        <td style="padding:0 10px;"><table cellpadding="0" cellspacing="0" style="width:100%;background:${EM.track};border-radius:3px;height:10px;"><tr><td style="width:${Math.max(share, 2)}%;background:linear-gradient(90deg,${EM.razzDark} 0%,${EM.razz} 100%);border-radius:3px;"></td><td></td></tr></table></td>
+                        <td align="right" style="font-size:12px;font-weight:700;color:${EM.heading};white-space:nowrap;width:48px;">${share}%</td>
+                      </tr>
+                    </table>
+                  </td></tr>`;
+                }).join("")}
+              </table>
+            </td></tr>` : "";
+
+          const proSuiteSubsStrip: EStat[] = [
+            { label: "New subs", value: PRO_SUBS.newSubs[0].toString() },
+            { label: "Cancelled", value: totalCancelsP.toString(), sub: `${PRO_SUBS.cancelsVol[0]} voluntary · ${PRO_SUBS.cancelsInv[0]} payment failed` },
+            { label: "Net new", value: `${netSubsP >= 0 ? "+" : ""}${netSubsP}` },
+            { label: "Churn rate", value: `${churnRateP}%`, sub: `of ${PRO_STATS.members[0]} members` },
+          ];
+
+          // --- main body composition ---
+          const sections: string[] = perAgency ? [
+            agencyBadges,
+            sectionHeader("Health & value"),
+            healthValueGrid,
+            sectionHeader("At a glance", periodLabel),
+            kpiGrid(atGlance),
+            funnelBlock("Quote funnel", `Bind rate ${bindRateA.toFixed(1)}% vs portal ${portalBindRate.toFixed(1)}%`, funnelA),
+            featureFootprintHtml,
+            proSuiteBlockHtml,
+          ] : [
+            sectionHeader("At a glance", periodLabel),
+            kpiGrid(atGlance),
+            sectionHeader("Agency adoption"),
+            kpiGrid(adoptionStrip),
+            sectionHeader("User activity"),
+            kpiGrid(userActivityStrip),
+            funnelBlock("Quote funnel", `Overall bind rate ${bindRateA.toFixed(1)}%`, funnelA),
+            topFeaturesTable,
+            sectionHeader("ProSuite subscription"),
+            kpiGrid(proSuiteSubsStrip),
+          ];
+
           return `<!DOCTYPE html>
 <html>
-<body style="margin:0;padding:24px 0;background:${bg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Montserrat,Arial,sans-serif;color:${text};">
-  <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:600px;max-width:94%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid ${line};">
-    <tr><td style="padding:20px 28px;background:linear-gradient(90deg,${brandRazzDark} 0%,${brandRazz} 100%);">
-      <div style="color:#ffffff;font-size:18px;font-weight:800;letter-spacing:0.02em;">NORBIELINK</div>
-      <div style="color:rgba(255,255,255,0.86);font-size:12px;margin-top:2px;">${perAgency ? "Your activity summary" : "Portal summary"} · ${periodLabel}</div>
-    </td></tr>
-    <tr><td style="padding:24px 28px 8px 28px;">
-      <div style="font-size:14px;color:${text};">${greeting}</div>
-      <div style="font-size:14px;line-height:1.55;color:${text};margin-top:8px;">${intro}</div>
-    </td></tr>
-    <tr><td style="padding:16px 28px 4px 28px;">
+<body style="margin:0;padding:24px 0;background:${EM.bg};font-family:${EM.font};color:${EM.text};">
+  <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:620px;max-width:94%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid ${EM.line};">
+    <!-- Razz accent strip -->
+    <tr><td style="height:3px;line-height:3px;background:linear-gradient(90deg,${EM.razzDark} 0%,${EM.razz} 100%);">&nbsp;</td></tr>
+    <!-- Logo + period -->
+    <tr><td style="padding:22px 28px 12px 28px;">
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
-        ${statRows.join("")}
+        <tr>
+          <td style="vertical-align:middle;"><img src="${LOGO_URL}" alt="Norbielink" height="28" style="display:block;height:28px;width:auto;" /></td>
+          <td align="right" style="vertical-align:middle;font-size:11px;font-weight:600;color:${EM.muted};letter-spacing:0.04em;text-transform:uppercase;">${perAgency ? "Agency report" : "Portal report"} · ${periodLabel}</td>
+        </tr>
       </table>
     </td></tr>
-    <tr><td style="padding:20px 28px 4px 28px;">
-      <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${muted};margin-bottom:6px;">Highlights</div>
+    <!-- Greeting -->
+    <tr><td style="padding:12px 28px 4px 28px;">
+      ${perAgency ? `<div style="font-size:18px;font-weight:800;color:${EM.heading};margin-bottom:2px;">${a!.name}</div><div style="font-size:12px;color:${EM.muted};margin-bottom:12px;">${a!.contact} · ${a!.email}</div>` : ""}
+      <div style="font-size:14px;color:${EM.text};">${greeting}</div>
+      <div style="font-size:14px;line-height:1.55;color:${EM.text};margin-top:8px;">${intro}</div>
+    </td></tr>
+    ${sections.join("")}
+    ${sectionHeader("Highlights")}
+    <tr><td style="padding:0 28px 6px 28px;">
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
         ${bulletHtml}
       </table>
     </td></tr>
-    <tr><td align="center" style="padding:24px 28px 8px 28px;">
-      <a href="https://portal.norbielink.com" style="display:inline-block;padding:12px 22px;background:linear-gradient(90deg,${brandRazzDark} 0%,${brandRazz} 100%);color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;border-radius:8px;letter-spacing:0.02em;">${perAgency ? "Open your dashboard" : "Open Norbielink"}</a>
+    <!-- CTA -->
+    <tr><td align="center" style="padding:24px 28px 10px 28px;">
+      <a href="https://portal.norbielink.com" style="display:inline-block;padding:12px 24px;background:linear-gradient(90deg,${EM.razzDark} 0%,${EM.razz} 100%);color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;border-radius:8px;letter-spacing:0.02em;">${perAgency ? "Open your dashboard" : "Open Norbielink"}</a>
     </td></tr>
-    <tr><td style="padding:24px 28px 20px 28px;border-top:1px solid ${line};">
-      <div style="font-size:11px;color:${muted};line-height:1.55;">
-        ${perAgency ? `Sent to ${a!.contact} at ${a!.email}.` : "Sent to the BTIS internal team."}<br/>
+    <!-- Footer -->
+    <tr><td style="padding:22px 28px 22px 28px;border-top:1px solid ${EM.line};">
+      <div style="font-size:11px;color:${EM.muted};line-height:1.55;">
+        ${perAgency ? `Sent to ${a!.contact} at ${a!.email}.` : "Sent to the BTIS internal distribution list."}<br/>
         Period ${periodLabel}. Figures update daily; final numbers reconcile at month end.
       </div>
-      <div style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:${muted};margin-top:14px;">Powered by BTIS</div>
+      <div style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:${EM.faint};margin-top:14px;font-weight:700;">Powered by BTIS</div>
     </td></tr>
   </table>
 </body>
@@ -1800,51 +2036,208 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
                 <button type="button" onClick={() => setEmailOpen(false)} aria-label="Close" className="p-1.5 rounded-md cursor-pointer flex-shrink-0" style={{ color: c.faint, border: "none", background: "transparent" }}><X className="w-4 h-4" /></button>
               </div>
 
-              {/* Preview — iframe-style white card on grey, like a real inbox */}
-              <div className="overflow-y-auto" style={{ background: isDark ? "#0F1120" : "#F3F4F6", padding: "28px 0" }}>
-                <div style={{ width: 600, maxWidth: "94%", margin: "0 auto", background: "#FFFFFF", borderRadius: 12, overflow: "hidden", border: "1px solid #E5E7EB", color: "#1F2937", fontFamily: "-apple-system,BlinkMacSystemFont,'Segoe UI',Montserrat,Arial,sans-serif" }}>
-                  <div style={{ padding: "20px 28px", background: RAZZ }}>
-                    <div style={{ color: "#ffffff", fontSize: 18, fontWeight: 800, letterSpacing: "0.02em" }}>NORBIELINK</div>
-                    <div style={{ color: "rgba(255,255,255,0.86)", fontSize: 12, marginTop: 2 }}>{perAgency ? "Your activity summary" : "Portal summary"} · {periodLabel}</div>
+              {/* Preview — inbox-style white card on grey. Renders the same
+                  structure buildEmailHtml() produces so what you see is
+                  what the recipient gets. */}
+              {(() => {
+                const SectionHeader = ({ title, note }: { title: string; note?: string }) => (
+                  <div style={{ padding: "22px 28px 10px 28px", display: "flex", alignItems: "center", gap: 10 }}>
+                    <div style={{ width: 4, height: 14, borderRadius: 2, background: RAZZ, flexShrink: 0 }} />
+                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: EM.heading, flex: 1 }}>{title}</div>
+                    {note && <div style={{ fontSize: 11, color: EM.muted }}>{note}</div>}
                   </div>
-                  <div style={{ padding: "24px 28px 8px 28px" }}>
-                    <div style={{ fontSize: 14, color: "#1F2937" }}>{greeting}</div>
-                    <div style={{ fontSize: 14, lineHeight: 1.55, color: "#1F2937", marginTop: 8 }}>{intro}</div>
-                  </div>
-                  <div style={{ padding: "16px 28px 4px 28px" }}>
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", border: "1px solid #E5E7EB", borderRadius: 8, overflow: "hidden" }}>
-                      {stats.map((s, idx) => (
-                        <div key={s.label} style={{ padding: "12px 14px", borderLeft: idx % 2 ? "1px solid #E5E7EB" : undefined, borderTop: idx >= 2 ? "1px solid #E5E7EB" : undefined }}>
-                          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "#6B7280" }}>{s.label}</div>
-                          <div style={{ fontSize: 24, fontWeight: 800, color: "#1F2937", marginTop: 4 }}>{s.value}</div>
-                          {s.sub && <div style={{ fontSize: 11, color: "#6B7280", marginTop: 2 }}>{s.sub}</div>}
+                );
+                const KpiGrid = ({ items }: { items: EStat[] }) => (
+                  <div style={{ padding: "0 28px 6px 28px" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", border: `1px solid ${EM.line}`, borderRadius: 8, overflow: "hidden" }}>
+                      {items.map((s, idx) => (
+                        <div key={s.label + idx} style={{ padding: "14px 16px", borderLeft: idx % 2 ? `1px solid ${EM.line}` : undefined, borderTop: idx >= 2 ? `1px solid ${EM.line}` : undefined }}>
+                          <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: EM.muted }}>{s.label}</div>
+                          <div style={{ fontSize: 22, fontWeight: 800, color: EM.heading, marginTop: 6, lineHeight: 1.1 }}>{s.value}</div>
+                          {s.sub && <div style={{ fontSize: 11, color: EM.muted, marginTop: 4 }}>{s.sub}</div>}
                         </div>
                       ))}
                     </div>
                   </div>
-                  <div style={{ padding: "20px 28px 4px 28px" }}>
-                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "#6B7280", marginBottom: 6 }}>Highlights</div>
-                    {bullets.map((l, idx) => (
-                      <div key={idx} style={{ display: "flex", gap: 10, padding: "6px 0" }}>
-                        <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: "#A614C3", marginTop: 8, flexShrink: 0 }} />
-                        <span style={{ fontSize: 14, lineHeight: 1.55, color: "#1F2937" }}>{l}</span>
+                );
+                const FunnelBlock = ({ rows }: { rows: { step: string; sub: string; value: number }[] }) => {
+                  const top = rows[0].value || 1;
+                  return (
+                    <div style={{ padding: "0 28px 6px 28px" }}>
+                      <div style={{ border: `1px solid ${EM.line}`, borderRadius: 8, padding: "6px 14px" }}>
+                        {rows.map((r, idx) => {
+                          const share = Math.round((r.value / top) * 100);
+                          const stepConv = idx === 0 ? "Entry point" : `${Math.round((r.value / (rows[idx - 1].value || 1)) * 100)}% from prior`;
+                          return (
+                            <div key={r.step} style={{ display: "grid", gridTemplateColumns: "40% 1fr 120px", alignItems: "center", padding: "8px 0", gap: 10 }}>
+                              <div>
+                                <div style={{ fontSize: 13, fontWeight: 600, color: EM.heading }}>{r.step}</div>
+                                <div style={{ fontSize: 11, color: EM.muted }}>{r.sub}</div>
+                              </div>
+                              <div style={{ height: 18, background: EM.track, borderRadius: 4, position: "relative" }}>
+                                <div style={{ width: `${Math.max(share, 6)}%`, height: "100%", background: RAZZ, borderRadius: 4, display: "flex", alignItems: "center", justifyContent: "flex-end", paddingRight: 6, color: "#fff", fontSize: 10, fontWeight: 700 }}>{share}%</div>
+                              </div>
+                              <div style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+                                <div style={{ fontSize: 13, fontWeight: 700, color: EM.heading }}>{r.value.toLocaleString()}</div>
+                                <div style={{ fontSize: 11, color: EM.muted }}>{stepConv}</div>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
-                    ))}
-                  </div>
-                  <div style={{ padding: "24px 28px 8px 28px", textAlign: "center" }}>
-                    <span style={{ display: "inline-block", padding: "12px 22px", background: RAZZ, color: "#ffffff", fontWeight: 700, fontSize: 13, borderRadius: 8, letterSpacing: "0.02em" }}>
-                      {perAgency ? "Open your dashboard" : "Open Norbielink"}
-                    </span>
-                  </div>
-                  <div style={{ padding: "24px 28px 20px 28px", borderTop: "1px solid #E5E7EB" }}>
-                    <div style={{ fontSize: 11, color: "#6B7280", lineHeight: 1.55 }}>
-                      {perAgency ? <>Sent to {a!.contact} at {a!.email}.<br /></> : "Sent to the BTIS internal team.\n"}
-                      Period {periodLabel}. Figures update daily; final numbers reconcile at month end.
                     </div>
-                    <div style={{ fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: "#6B7280", marginTop: 14 }}>Powered by BTIS</div>
+                  );
+                };
+
+                return (
+                  <div className="overflow-y-auto" style={{ background: isDark ? "#0F1120" : "#F3F4F6", padding: "28px 0" }}>
+                    <div style={{ width: 620, maxWidth: "94%", margin: "0 auto", background: "#FFFFFF", borderRadius: 12, overflow: "hidden", border: `1px solid ${EM.line}`, color: EM.text, fontFamily: FONT }}>
+                      {/* Razz accent */}
+                      <div style={{ height: 3, background: RAZZ }} />
+                      {/* Logo + period */}
+                      <div style={{ padding: "22px 28px 12px 28px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/norbielink-logo.svg" alt="Norbielink" style={{ display: "block", height: 28, width: "auto" }} />
+                        <div style={{ fontSize: 11, fontWeight: 600, color: EM.muted, letterSpacing: "0.04em", textTransform: "uppercase" }}>{perAgency ? "Agency report" : "Portal report"} · {periodLabel}</div>
+                      </div>
+                      {/* Greeting */}
+                      <div style={{ padding: "12px 28px 4px 28px" }}>
+                        {perAgency && (
+                          <>
+                            <div style={{ fontSize: 18, fontWeight: 800, color: EM.heading }}>{a!.name}</div>
+                            <div style={{ fontSize: 12, color: EM.muted, marginBottom: 12 }}>{a!.contact} · {a!.email}</div>
+                          </>
+                        )}
+                        <div style={{ fontSize: 14, color: EM.text }}>{greeting}</div>
+                        <div style={{ fontSize: 14, lineHeight: 1.55, color: EM.text, marginTop: 8 }}>{intro}</div>
+                      </div>
+
+                      {perAgency ? (
+                        <>
+                          {/* Badges */}
+                          <div style={{ padding: "4px 28px 0 28px" }}>
+                            <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: 999, background: healthBg, color: healthFg, fontSize: 11, fontWeight: 700, marginRight: 6 }}>{agencyStatus}</span>
+                            {proA && <span style={{ display: "inline-block", padding: "3px 10px", borderRadius: 999, background: "#F5E1F9", color: EM.razz, fontSize: 10, fontWeight: 700, letterSpacing: "0.08em" }}>PROSUITE</span>}
+                          </div>
+                          <SectionHeader title="Health & value" />
+                          <KpiGrid items={[
+                            { label: "Health", value: `${healthA} · ${healthLabelA}`, sub: aNever ? "Never logged in" : aLapsed ? "No activity this period" : "Login, activation and engagement" },
+                            { label: "Monthly value", value: fmtDollarA(monthlyValueA), sub: `$${arrKA}K ARR${proA ? " · incl. ProSuite MRR" : ""}` },
+                            { label: "Tenure", value: tenureA, sub: `Member since ${since}` },
+                            { label: "Portal share", value: `${portalShareA.toFixed(1)}%`, sub: "of bound premium" },
+                          ]} />
+                          <SectionHeader title="At a glance" note={periodLabel} />
+                          <KpiGrid items={atGlance} />
+                          <SectionHeader title="Quote funnel" note={`Bind rate ${bindRateA.toFixed(1)}% vs portal ${portalBindRate.toFixed(1)}%`} />
+                          <FunnelBlock rows={funnelA} />
+                          <SectionHeader title="Feature footprint" note={`${inUseA.length} of ${FEATURE_ADOPTION.length} in use`} />
+                          <div style={{ padding: "0 28px 6px 28px" }}>
+                            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", border: `1px solid ${EM.line}`, borderRadius: 8, overflow: "hidden" }}>
+                              <div style={{ padding: "12px 14px", borderRight: `1px solid ${EM.line}` }}>
+                                <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: EM.muted, marginBottom: 6 }}>In use ({inUseA.length})</div>
+                                {inUseA.length === 0
+                                  ? <div style={{ fontSize: 12, color: EM.muted }}>None yet.</div>
+                                  : inUseA.map(f => <div key={f.feature} style={{ fontSize: 13, color: EM.text, padding: "3px 0" }}>{f.feature}</div>)}
+                              </div>
+                              <div style={{ padding: "12px 14px" }}>
+                                <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: "0.08em", textTransform: "uppercase", color: EM.muted, marginBottom: 6 }}>Top opportunities</div>
+                                {notUsedA.length === 0
+                                  ? <div style={{ fontSize: 12, color: EM.muted }}>Agency uses every feature.</div>
+                                  : notUsedA.map(f => <div key={f.feature} style={{ fontSize: 13, color: EM.text, padding: "3px 0" }}>{f.feature} <span style={{ color: EM.faint, fontSize: 11 }}>· {pct(f.agencies[0], LOGGED_IN)}% of agencies use this</span></div>)}
+                              </div>
+                            </div>
+                          </div>
+                          {proA && (
+                            <>
+                              <SectionHeader title="ProSuite" note={`Member since ${proA.since}`} />
+                              <div style={{ padding: "0 28px 6px 28px" }}>
+                                <div style={{ border: `1px solid ${EM.line}`, borderRadius: 8, padding: "4px 14px" }}>
+                                  {proA.tools.map((t, ti) => {
+                                    const n = Math.max(1, Math.round(agencyUsers * [0.7, 0.55, 0.4, 0.3, 0.25][ti % 5]));
+                                    return (
+                                      <div key={t} style={{ padding: "7px 0", borderTop: ti ? `1px solid ${EM.line}` : undefined, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                        <div style={{ fontSize: 13, fontWeight: 600, color: EM.heading }}>{t}</div>
+                                        <div style={{ fontSize: 12, color: EM.text, whiteSpace: "nowrap" }}><strong style={{ color: EM.heading }}>{n}</strong> of {agencyUsers} users</div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            </>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <SectionHeader title="At a glance" note={periodLabel} />
+                          <KpiGrid items={atGlance} />
+                          <SectionHeader title="Agency adoption" />
+                          <KpiGrid items={[
+                            { label: "Tracked", value: TOTAL.toLocaleString() },
+                            { label: "Logged in", value: LOGGED_IN.toLocaleString(), sub: `${adoptNow}%` },
+                            { label: "Active", value: ACTIVE_30.toLocaleString(), sub: `${pct(ACTIVE_30, LOGGED_IN)}% of logged-in` },
+                            { label: "Never logged in", value: NO_LOGIN.toLocaleString(), sub: `${pct(NO_LOGIN, TOTAL)}%` },
+                          ]} />
+                          <SectionHeader title="User activity" />
+                          <KpiGrid items={[
+                            { label: "Invited", value: us.invited.toLocaleString() },
+                            { label: "Activated", value: us.activated.toLocaleString(), sub: `${pct(us.activated, us.invited)}%` },
+                            { label: "Active", value: us.active30.toLocaleString(), sub: `${pct(us.active30, us.activated)}%` },
+                            { label: "Pending", value: PENDING.toLocaleString() },
+                          ]} />
+                          <SectionHeader title="Quote funnel" note={`Overall bind rate ${bindRateA.toFixed(1)}%`} />
+                          <FunnelBlock rows={funnelA} />
+                          <SectionHeader title="Top features adopted" note={`Share of ${LOGGED_IN} logged-in`} />
+                          <div style={{ padding: "0 28px 6px 28px" }}>
+                            <div style={{ border: `1px solid ${EM.line}`, borderRadius: 8, padding: "4px 14px" }}>
+                              {topFeaturesP.map((f, fi) => {
+                                const share = pct(f.agencies[0], LOGGED_IN);
+                                return (
+                                  <div key={f.feature} style={{ padding: "7px 0", borderTop: fi ? `1px solid ${EM.line}` : undefined, display: "grid", gridTemplateColumns: "38% 1fr 48px", alignItems: "center", gap: 10 }}>
+                                    <div style={{ fontSize: 13, fontWeight: 600, color: EM.heading }}>{f.feature}</div>
+                                    <div style={{ height: 10, background: EM.track, borderRadius: 3 }}>
+                                      <div style={{ width: `${Math.max(share, 2)}%`, height: "100%", background: RAZZ, borderRadius: 3 }} />
+                                    </div>
+                                    <div style={{ textAlign: "right", fontSize: 12, fontWeight: 700, color: EM.heading }}>{share}%</div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                          <SectionHeader title="ProSuite subscription" />
+                          <KpiGrid items={[
+                            { label: "New subs", value: PRO_SUBS.newSubs[0].toString() },
+                            { label: "Cancelled", value: totalCancelsP.toString(), sub: `${PRO_SUBS.cancelsVol[0]} vol · ${PRO_SUBS.cancelsInv[0]} payment` },
+                            { label: "Net new", value: `${netSubsP >= 0 ? "+" : ""}${netSubsP}` },
+                            { label: "Churn rate", value: `${churnRateP}%`, sub: `of ${PRO_STATS.members[0]} members` },
+                          ]} />
+                        </>
+                      )}
+
+                      <SectionHeader title="Highlights" />
+                      <div style={{ padding: "0 28px 6px 28px" }}>
+                        {bullets.map((l, idx) => (
+                          <div key={idx} style={{ display: "flex", gap: 10, padding: "6px 0" }}>
+                            <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: EM.razz, marginTop: 8, flexShrink: 0 }} />
+                            <span style={{ fontSize: 14, lineHeight: 1.55, color: EM.text }}>{l}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <div style={{ padding: "24px 28px 10px 28px", textAlign: "center" }}>
+                        <span style={{ display: "inline-block", padding: "12px 24px", background: RAZZ, color: "#ffffff", fontWeight: 700, fontSize: 13, borderRadius: 8, letterSpacing: "0.02em" }}>
+                          {perAgency ? "Open your dashboard" : "Open Norbielink"}
+                        </span>
+                      </div>
+                      <div style={{ padding: "22px 28px 22px 28px", borderTop: `1px solid ${EM.line}` }}>
+                        <div style={{ fontSize: 11, color: EM.muted, lineHeight: 1.55 }}>
+                          {perAgency ? <>Sent to {a!.contact} at {a!.email}.<br /></> : "Sent to the BTIS internal distribution list."}
+                          Period {periodLabel}. Figures update daily; final numbers reconcile at month end.
+                        </div>
+                        <div style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: EM.faint, marginTop: 14, fontWeight: 700 }}>Powered by BTIS</div>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                );
+              })()}
 
               {/* Modal footer actions */}
               <div className="flex items-center justify-between gap-3 px-6 py-4" style={{ borderTop: `1px solid ${c.line}` }}>
