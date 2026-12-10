@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, X, ChevronDown, ChevronRight, Check, ArrowUpRight, ArrowDownRight, UserPlus, RefreshCw } from "lucide-react";
+import { Download, X, ChevronDown, ChevronRight, Check, ArrowUpRight, ArrowDownRight, UserPlus, RefreshCw, Mail, Copy, Send } from "lucide-react";
 
 interface ReportsProps {
   isDark?: boolean;
@@ -379,6 +379,16 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
   // Feature adoption drill-down: which agencies actually use the feature,
   // when they last used it, how heavy they are. Opens a modal with a list.
   const [featureDrill, setFeatureDrill] = useState<string | null>(null);
+  // Email report preview — opens a modal with an email-formatted version
+  // of the current view (portal-wide when no agency is selected, per-agency
+  // otherwise). Internal users can copy/download the HTML or send it.
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailToast, setEmailToast] = useState<string | null>(null);
+  useEffect(() => {
+    if (!emailToast) return;
+    const t = setTimeout(() => setEmailToast(null), 2400);
+    return () => clearTimeout(t);
+  }, [emailToast]);
   const [rangeId, setRangeId] = useState<RangeId>("30d");
   const [periodOpen, setPeriodOpen] = useState(false);
   const [customMode, setCustomMode] = useState(false);
@@ -1056,7 +1066,12 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
           </div>
           <button type="button" onClick={() => downloadCsv(`norbielink-adoption-${cohort}.csv`, [["Metric", "Value", `vs ${adoptPrevLabel}`], ["Cohort", ds.label, ""], ["Period", periodLabel, ""], ["Agencies tracked", TOTAL, TOTAL - pr.total], ["Have logged in", LOGGED_IN, LOGGED_IN - pr.loggedin], ["Active", ACTIVE_30, ACTIVE_30 - pr.active30], ["No recorded login", NO_LOGIN, NO_LOGIN - pNO]])}
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[12.5px] font-semibold cursor-pointer" style={{ fontFamily: FONT, border: `1px solid ${c.line}`, color: c.text }}>
-            <Download className="w-3.5 h-3.5" style={{ color: c.faint }} /> Export
+            <Download className="w-3.5 h-3.5" style={{ color: c.faint }} /> Export CSV
+          </button>
+          <button type="button" onClick={() => setEmailOpen(true)}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-[12.5px] font-semibold text-white cursor-pointer"
+            style={{ fontFamily: FONT, background: RAZZ, border: "none" }}>
+            <Mail className="w-3.5 h-3.5" /> Email report
           </button>
         </div>
       </div>
@@ -1624,6 +1639,255 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
           </div>
         );
       })()}
+
+      {/* Email report preview — WYSIWYG of the email that would go out. Uses
+          a narrow white card on a muted backdrop to mirror how it would
+          land in an inbox. Per-agency when an agency is selected, portal-
+          wide otherwise. Actions: copy HTML, download .html, send (mock). */}
+      {emailOpen && (() => {
+        const perAgency = !!agencySel;
+        const a = perAgency ? AGENCY_POOL[Math.max(0, AGENCY_POOL.findIndex(x => x.name === agencySel!.name))] : null;
+        const ai = perAgency && a ? AGENCY_POOL.findIndex(x => x.name === a.name) : -1;
+        const since = perAgency && ai >= 0 ? AGENCY_SINCE[ai] : "";
+        const agencyUsers = perAgency && ai >= 0 ? POOL_USERS[ai] : 0;
+        const agencyK = perAgency && ai >= 0 ? agencyUsers / 1200 : 0;
+        const agencyStatus: AgencyStatus | null = perAgency && ai >= 0 ? (agencySel!.status ?? AGENCY_STATUS[ai]) : null;
+        const aNever = agencyStatus === "Never logged in";
+        const aLapsed = agencyStatus === "Lapsed";
+        const scA = (n: number) => aNever || aLapsed ? 0 : Math.round(n * agencyK);
+
+        // Email data model. Everything here is computed, not hard-coded, so
+        // the preview tracks the current period / cohort / agency selection.
+        const subject = perAgency
+          ? `Your Norbielink report — ${a!.name}, ${periodLabel}`
+          : `Norbielink portal summary — ${periodLabel}`;
+        const greeting = perAgency ? `Hi ${a!.contact.split(" ")[0]},` : "Hi team,";
+        const intro = perAgency
+          ? `Here is a quick snapshot of ${a!.name}'s activity on Norbielink for ${periodLabel.toLowerCase()}. You are a member since ${since}.`
+          : `Here is the portal summary for ${periodLabel.toLowerCase()} across ${TOTAL.toLocaleString()} tracked agencies.`;
+
+        type EStat = { label: string; value: string; sub?: string };
+        const stats: EStat[] = perAgency ? [
+          { label: "Quotes bound", value: scA(d.bound[0]).toLocaleString(), sub: `${scA(d.submitted[0]).toLocaleString()} submitted` },
+          { label: "Written premium", value: `$${Math.round(d.premium[0] * agencyK * 1000).toLocaleString()}K` },
+          { label: "Active users", value: aNever ? "0" : `${Math.max(1, agencyUsers - (ai % 4))}`, sub: `of ${agencyUsers} seats` },
+          { label: "Last login", value: aNever ? "Never" : aLapsed ? "6+ weeks ago" : AGENCY_LAST_LOGIN[ai] },
+        ] : [
+          { label: "Agencies active", value: d.active[0].toLocaleString(), sub: `of ${TOTAL.toLocaleString()} tracked` },
+          { label: "Quotes bound", value: d.bound[0].toLocaleString(), sub: `${d.submitted[0].toLocaleString()} submitted` },
+          { label: "Written premium", value: fmtM(d.premium[0]) },
+          { label: "New agencies", value: d.onboarded[0].toLocaleString(), sub: periodLabel },
+        ];
+
+        // Narrative lines — small list of observations that'd read naturally
+        // in an email. Keep each one short.
+        const funnelA = QUOTE_FUNNEL[rangeId].map(s => ({ ...s, value: perAgency ? scA(s.value) : s.value }));
+        const bindRate = funnelA[0].value > 0 ? (funnelA[4].value / funnelA[0].value) * 100 : 0;
+        const bullets: string[] = perAgency ? [
+          `Your bind rate is ${bindRate.toFixed(1)}% — the portal average is ${(QUOTE_FUNNEL[rangeId][0].value > 0 ? (QUOTE_FUNNEL[rangeId][4].value / QUOTE_FUNNEL[rangeId][0].value) * 100 : 0).toFixed(1)}%.`,
+          `You ran ${funnelA[2].value.toLocaleString()} submissions and got ${funnelA[3].value.toLocaleString()} quotes back.`,
+          aNever ? "You have not yet logged in — your account is ready whenever you are." : aLapsed ? "No activity recorded this period. Reach out if you'd like a quick refresher." : `Your Marketplace browse volume was ${funnelA[0].value.toLocaleString()} — a healthy top of funnel.`,
+        ] : [
+          `${d.onboarded[0].toLocaleString()} agencies onboarded this period (prior: ${d.onboarded[1].toLocaleString()}).`,
+          `Overall bind rate is ${bindRate.toFixed(1)}% across ${funnelA[2].value.toLocaleString()} submissions.`,
+          `${PRO_STATS.members[0]} agencies are on ProSuite, ${PRO_STATS.newMembers[0]} new this period.`,
+        ];
+
+        // Generate the email HTML (inline styles so it works in any client).
+        const buildEmailHtml = () => {
+          const brandRazz = "#A614C3";
+          const brandRazzDark = "#5C2ED4";
+          const text = "#1F2937";
+          const muted = "#6B7280";
+          const line = "#E5E7EB";
+          const bg = "#F3F4F6";
+          const statCells = stats.map(s => `
+            <td width="50%" style="padding:12px 14px;vertical-align:top;border:1px solid ${line};">
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${muted};">${s.label}</div>
+              <div style="font-size:24px;font-weight:800;color:${text};margin-top:4px;">${s.value}</div>
+              ${s.sub ? `<div style="font-size:11px;color:${muted};margin-top:2px;">${s.sub}</div>` : ""}
+            </td>`).join("");
+          const statRows: string[] = [];
+          for (let k = 0; k < stats.length; k += 2) {
+            statRows.push(`<tr>${statCells.split("</td>").slice(k, k + 2).map(x => x + "</td>").join("")}</tr>`);
+          }
+          const bulletHtml = bullets.map(l => `
+            <tr><td style="padding:6px 0;vertical-align:top;">
+              <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+                <tr>
+                  <td width="12" style="vertical-align:top;padding-top:6px;"><span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:${brandRazz};"></span></td>
+                  <td style="font-size:14px;line-height:1.55;color:${text};padding-left:8px;">${l}</td>
+                </tr>
+              </table>
+            </td></tr>`).join("");
+          return `<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px 0;background:${bg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Montserrat,Arial,sans-serif;color:${text};">
+  <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:600px;max-width:94%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid ${line};">
+    <tr><td style="padding:20px 28px;background:linear-gradient(90deg,${brandRazzDark} 0%,${brandRazz} 100%);">
+      <div style="color:#ffffff;font-size:18px;font-weight:800;letter-spacing:0.02em;">NORBIELINK</div>
+      <div style="color:rgba(255,255,255,0.86);font-size:12px;margin-top:2px;">${perAgency ? "Your activity summary" : "Portal summary"} · ${periodLabel}</div>
+    </td></tr>
+    <tr><td style="padding:24px 28px 8px 28px;">
+      <div style="font-size:14px;color:${text};">${greeting}</div>
+      <div style="font-size:14px;line-height:1.55;color:${text};margin-top:8px;">${intro}</div>
+    </td></tr>
+    <tr><td style="padding:16px 28px 4px 28px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+        ${statRows.join("")}
+      </table>
+    </td></tr>
+    <tr><td style="padding:20px 28px 4px 28px;">
+      <div style="font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${muted};margin-bottom:6px;">Highlights</div>
+      <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+        ${bulletHtml}
+      </table>
+    </td></tr>
+    <tr><td align="center" style="padding:24px 28px 8px 28px;">
+      <a href="https://portal.norbielink.com" style="display:inline-block;padding:12px 22px;background:linear-gradient(90deg,${brandRazzDark} 0%,${brandRazz} 100%);color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;border-radius:8px;letter-spacing:0.02em;">${perAgency ? "Open your dashboard" : "Open Norbielink"}</a>
+    </td></tr>
+    <tr><td style="padding:24px 28px 20px 28px;border-top:1px solid ${line};">
+      <div style="font-size:11px;color:${muted};line-height:1.55;">
+        ${perAgency ? `Sent to ${a!.contact} at ${a!.email}.` : "Sent to the BTIS internal team."}<br/>
+        Period ${periodLabel}. Figures update daily; final numbers reconcile at month end.
+      </div>
+      <div style="font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:${muted};margin-top:14px;">Powered by BTIS</div>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+        };
+
+        const html = buildEmailHtml();
+
+        const copyHtml = async () => {
+          try {
+            await navigator.clipboard.writeText(html);
+            setEmailToast("Email HTML copied to clipboard.");
+          } catch {
+            setEmailToast("Copy blocked — use Download instead.");
+          }
+        };
+        const downloadHtml = () => {
+          try {
+            const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `norbielink-${perAgency ? a!.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : "portal"}-${rangeId}.html`;
+            document.body.appendChild(link); link.click(); link.remove();
+            URL.revokeObjectURL(url);
+            setEmailToast("Downloaded the HTML email.");
+          } catch { /* no-op */ }
+        };
+        const mockSend = () => setEmailToast(perAgency ? `Queued to send to ${a!.contact} · ${a!.email}` : "Queued to send to the BTIS internal list");
+
+        return (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center" style={{ background: "rgba(0,0,0,0.55)" }} onClick={() => setEmailOpen(false)}>
+            <div className="rounded-2xl w-[860px] max-w-[96vw] max-h-[92vh] flex flex-col" style={{ background: c.panel, boxShadow: "0 20px 60px rgba(0,0,0,0.28)", fontFamily: FONT }} onClick={e => e.stopPropagation()}>
+              {/* Modal header */}
+              <div className="flex items-start justify-between gap-3 px-6 pt-5 pb-4" style={{ borderBottom: `1px solid ${c.line}` }}>
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-[18px] font-bold" style={{ color: c.heading }}>Email report</span>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ color: "#A614C3", background: "rgba(166,20,195,0.10)" }}>Preview</span>
+                  </div>
+                  <div className="text-[12px] mt-1" style={{ color: c.muted }}>
+                    <span className="font-semibold" style={{ color: c.heading }}>To:</span> {perAgency ? `${a!.contact} <${a!.email}>` : "BTIS internal team"}
+                    <span className="mx-2" style={{ color: c.line }}>·</span>
+                    <span className="font-semibold" style={{ color: c.heading }}>Subject:</span> {subject}
+                  </div>
+                </div>
+                <button type="button" onClick={() => setEmailOpen(false)} aria-label="Close" className="p-1.5 rounded-md cursor-pointer flex-shrink-0" style={{ color: c.faint, border: "none", background: "transparent" }}><X className="w-4 h-4" /></button>
+              </div>
+
+              {/* Preview — iframe-style white card on grey, like a real inbox */}
+              <div className="overflow-y-auto" style={{ background: isDark ? "#0F1120" : "#F3F4F6", padding: "28px 0" }}>
+                <div style={{ width: 600, maxWidth: "94%", margin: "0 auto", background: "#FFFFFF", borderRadius: 12, overflow: "hidden", border: "1px solid #E5E7EB", color: "#1F2937", fontFamily: "-apple-system,BlinkMacSystemFont,'Segoe UI',Montserrat,Arial,sans-serif" }}>
+                  <div style={{ padding: "20px 28px", background: RAZZ }}>
+                    <div style={{ color: "#ffffff", fontSize: 18, fontWeight: 800, letterSpacing: "0.02em" }}>NORBIELINK</div>
+                    <div style={{ color: "rgba(255,255,255,0.86)", fontSize: 12, marginTop: 2 }}>{perAgency ? "Your activity summary" : "Portal summary"} · {periodLabel}</div>
+                  </div>
+                  <div style={{ padding: "24px 28px 8px 28px" }}>
+                    <div style={{ fontSize: 14, color: "#1F2937" }}>{greeting}</div>
+                    <div style={{ fontSize: 14, lineHeight: 1.55, color: "#1F2937", marginTop: 8 }}>{intro}</div>
+                  </div>
+                  <div style={{ padding: "16px 28px 4px 28px" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", border: "1px solid #E5E7EB", borderRadius: 8, overflow: "hidden" }}>
+                      {stats.map((s, idx) => (
+                        <div key={s.label} style={{ padding: "12px 14px", borderLeft: idx % 2 ? "1px solid #E5E7EB" : undefined, borderTop: idx >= 2 ? "1px solid #E5E7EB" : undefined }}>
+                          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "#6B7280" }}>{s.label}</div>
+                          <div style={{ fontSize: 24, fontWeight: 800, color: "#1F2937", marginTop: 4 }}>{s.value}</div>
+                          {s.sub && <div style={{ fontSize: 11, color: "#6B7280", marginTop: 2 }}>{s.sub}</div>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ padding: "20px 28px 4px 28px" }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.06em", textTransform: "uppercase", color: "#6B7280", marginBottom: 6 }}>Highlights</div>
+                    {bullets.map((l, idx) => (
+                      <div key={idx} style={{ display: "flex", gap: 10, padding: "6px 0" }}>
+                        <span style={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", background: "#A614C3", marginTop: 8, flexShrink: 0 }} />
+                        <span style={{ fontSize: 14, lineHeight: 1.55, color: "#1F2937" }}>{l}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ padding: "24px 28px 8px 28px", textAlign: "center" }}>
+                    <span style={{ display: "inline-block", padding: "12px 22px", background: RAZZ, color: "#ffffff", fontWeight: 700, fontSize: 13, borderRadius: 8, letterSpacing: "0.02em" }}>
+                      {perAgency ? "Open your dashboard" : "Open Norbielink"}
+                    </span>
+                  </div>
+                  <div style={{ padding: "24px 28px 20px 28px", borderTop: "1px solid #E5E7EB" }}>
+                    <div style={{ fontSize: 11, color: "#6B7280", lineHeight: 1.55 }}>
+                      {perAgency ? <>Sent to {a!.contact} at {a!.email}.<br /></> : "Sent to the BTIS internal team.\n"}
+                      Period {periodLabel}. Figures update daily; final numbers reconcile at month end.
+                    </div>
+                    <div style={{ fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: "#6B7280", marginTop: 14 }}>Powered by BTIS</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Modal footer actions */}
+              <div className="flex items-center justify-between gap-3 px-6 py-4" style={{ borderTop: `1px solid ${c.line}` }}>
+                <span className="text-[11.5px]" style={{ color: c.faint }}>
+                  {perAgency ? "This report will be addressed to the agency's primary contact." : "This digest will go to the internal BTIS distribution list."}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={copyHtml} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-semibold cursor-pointer" style={{ fontFamily: FONT, border: `1px solid ${c.line}`, color: c.text, background: c.panel }}>
+                    <Copy className="w-3.5 h-3.5" style={{ color: c.faint }} /> Copy HTML
+                  </button>
+                  <button type="button" onClick={downloadHtml} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-semibold cursor-pointer" style={{ fontFamily: FONT, border: `1px solid ${c.line}`, color: c.text, background: c.panel }}>
+                    <Download className="w-3.5 h-3.5" style={{ color: c.faint }} /> Download .html
+                  </button>
+                  <button type="button" onClick={mockSend} className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[12.5px] font-semibold text-white cursor-pointer" style={{ fontFamily: FONT, background: RAZZ, border: "none" }}>
+                    <Send className="w-3.5 h-3.5" /> {perAgency ? "Send to agency" : "Send to team"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* Email toast — matches the app's success toast pattern. */}
+      {emailToast && (
+        <div className="fixed top-[68px] right-6 z-[100] flex items-center gap-3" style={{
+          fontFamily: FONT,
+          background: isDark ? "#1E2240" : "#fff",
+          border: `1px solid ${c.line}`,
+          borderRadius: 12,
+          boxShadow: "0 4px 16px rgba(0,0,0,0.10)",
+          padding: "12px 14px",
+          minWidth: 280, maxWidth: 420,
+        }}>
+          <span className="flex items-center justify-center flex-shrink-0" style={{
+            width: 26, height: 26, borderRadius: 9999,
+            background: isDark ? "rgba(168,85,247,0.22)" : "rgba(166,20,195,0.10)",
+          }}>
+            <Check className="w-3.5 h-3.5" style={{ color: isDark ? "#D946EF" : "#A614C3" }} strokeWidth={2.75} />
+          </span>
+          <div className="flex-1 text-[12.5px]" style={{ color: isDark ? "#F9FAFB" : "#1F2937" }}>{emailToast}</div>
+        </div>
+      )}
     </div>
   );
 }
