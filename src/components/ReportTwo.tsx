@@ -1959,7 +1959,7 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
     <tr><td style="padding:22px 28px 12px 28px;">
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
         <tr>
-          <td style="vertical-align:middle;"><img src="${LOGO_URL}" alt="Norbielink" height="28" style="display:block;height:28px;width:auto;" /></td>
+          <td style="vertical-align:middle;"><img src="${LOGO_URL}" alt="Norbielink" height="40" style="display:block;height:40px;width:auto;" /></td>
           <td align="right" style="vertical-align:middle;font-size:11px;font-weight:600;color:${EM.muted};letter-spacing:0.04em;text-transform:uppercase;">${perAgency ? "Agency report" : "Portal report"} · ${periodLabel}</td>
         </tr>
       </table>
@@ -1978,13 +1978,13 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
       </table>
     </td></tr>
     <!-- CTA -->
-    <tr><td align="center" style="padding:24px 28px 10px 28px;">
-      <a href="https://portal.norbielink.com" style="display:inline-block;padding:12px 24px;background:linear-gradient(90deg,${EM.razzDark} 0%,${EM.razz} 100%);color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;border-radius:8px;letter-spacing:0.02em;">${perAgency ? "Open your dashboard" : "Open Norbielink"}</a>
+    <tr><td align="center" style="padding:32px 28px 32px 28px;">
+      <a href="https://portal.norbielink.com" style="display:inline-block;padding:13px 26px;background:linear-gradient(90deg,${EM.razzDark} 0%,${EM.razz} 100%);color:#ffffff;text-decoration:none;font-weight:700;font-size:13px;border-radius:8px;letter-spacing:0.02em;">${perAgency ? "Open your dashboard" : "Open Norbielink"}</a>
     </td></tr>
     <!-- Footer -->
     <tr><td style="padding:22px 28px 22px 28px;border-top:1px solid ${EM.line};">
       <div style="font-size:11px;color:${EM.muted};line-height:1.55;">
-        ${perAgency ? `Sent to ${a!.contact} at ${a!.email}.` : "Sent to the BTIS internal distribution list."}<br/>
+        ${perAgency ? `Sent to ${a!.contact} at ${a!.email}.<br/>` : "Sent to the BTIS internal distribution list.<br/>"}
         Period ${periodLabel}. Figures update daily; final numbers reconcile at month end.
       </div>
       <div style="font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:${EM.faint};margin-top:14px;font-weight:700;">Powered by BTIS</div>
@@ -2097,7 +2097,7 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
                       {/* Logo + period */}
                       <div style={{ padding: "22px 28px 12px 28px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src="/norbielink-logo.svg" alt="Norbielink" style={{ display: "block", height: 28, width: "auto" }} />
+                        <img src="/norbielink-logo.svg" alt="Norbielink" style={{ display: "block", height: 40, width: "auto" }} />
                         <div style={{ fontSize: 11, fontWeight: 600, color: EM.muted, letterSpacing: "0.04em", textTransform: "uppercase" }}>{perAgency ? "Agency report" : "Portal report"} · {periodLabel}</div>
                       </div>
                       {/* Greeting */}
@@ -2222,14 +2222,14 @@ export default function ReportTwo({ isDark = false, onNavigate }: ReportsProps) 
                           </div>
                         ))}
                       </div>
-                      <div style={{ padding: "24px 28px 10px 28px", textAlign: "center" }}>
-                        <span style={{ display: "inline-block", padding: "12px 24px", background: RAZZ, color: "#ffffff", fontWeight: 700, fontSize: 13, borderRadius: 8, letterSpacing: "0.02em" }}>
+                      <div style={{ padding: "32px 28px 32px 28px", textAlign: "center" }}>
+                        <span style={{ display: "inline-block", padding: "13px 26px", background: RAZZ, color: "#ffffff", fontWeight: 700, fontSize: 13, borderRadius: 8, letterSpacing: "0.02em" }}>
                           {perAgency ? "Open your dashboard" : "Open Norbielink"}
                         </span>
                       </div>
                       <div style={{ padding: "22px 28px 22px 28px", borderTop: `1px solid ${EM.line}` }}>
                         <div style={{ fontSize: 11, color: EM.muted, lineHeight: 1.55 }}>
-                          {perAgency ? <>Sent to {a!.contact} at {a!.email}.<br /></> : "Sent to the BTIS internal distribution list."}
+                          {perAgency ? <>Sent to {a!.contact} at {a!.email}.<br /></> : <>Sent to the BTIS internal distribution list.<br /></>}
                           Period {periodLabel}. Figures update daily; final numbers reconcile at month end.
                         </div>
                         <div style={{ fontSize: 10, letterSpacing: "0.14em", textTransform: "uppercase", color: EM.faint, marginTop: 14, fontWeight: 700 }}>Powered by BTIS</div>
