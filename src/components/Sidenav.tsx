@@ -199,6 +199,8 @@ export default function Sidenav({ isDark = false, onToggleDark, activeItem = "Ma
     { label: "Reports",           icon: <BarChart3  className="w-[18px] h-[18px]" />, hasChevron: true, children: [
       { label: "report01" },
       { label: "report02" },
+      { label: "report03" },
+      { label: "report04" },
     ] },
     { label: "Website",           icon: <Globe      className="w-[18px] h-[18px]" /> },
     { label: "Pricing",           icon: <Rocket     className="w-[18px] h-[18px]" />, hasChevron: true, children: [

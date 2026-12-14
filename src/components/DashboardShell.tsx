@@ -14,6 +14,8 @@ import Pricing from "@/components/Pricing";
 import Reports from "@/components/Reports";
 import ReportOne from "@/components/ReportOne";
 import ReportTwo from "@/components/ReportTwo";
+import ReportThree from "@/components/ReportThree";
+import ReportFour from "@/components/ReportFour";
 import Support from "@/components/Support";
 import FAQs from "@/components/FAQs";
 import LearningCenter from "@/components/LearningCenter";
@@ -315,6 +317,10 @@ export default function DashboardShell({ children, pageTitle }: DashboardShellPr
         return <ReportOne isDark={darkMode} onNavigate={setActivePage} />;
       case "Reports · report02":
         return <ReportTwo isDark={darkMode} onNavigate={setActivePage} />;
+      case "Reports · report03":
+        return <ReportThree isDark={darkMode} onNavigate={setActivePage} />;
+      case "Reports · report04":
+        return <ReportFour isDark={darkMode} onNavigate={setActivePage} />;
       case "Support":
         return <Support isDark={darkMode} onNavigate={setActivePage} />;
       case "Tools & Resources · FAQs":
@@ -369,7 +375,7 @@ export default function DashboardShell({ children, pageTitle }: DashboardShellPr
         />
         <main
           className="flex-1 overflow-hidden transition-colors duration-300 px-12"
-          style={(() => { const fullHeightPages = ["Clients", "Agencies", "Admin", "Quotes", "Policies", "Endorsements", "Accounting · Statements", "Support", "Tools & Resources · FAQs", "Tools & Resources · Learning Center"]; const isFullHeight = fullHeightPages.includes(activePage); return { background: darkMode ? "#0F1120" : (activePage === "Reports" || activePage === "Reports · report01" || activePage === "Reports · report02") ? "#F3F4F6" : "#ffffff", paddingTop: isFullHeight ? 0 : 24, paddingBottom: isFullHeight ? 48 : 24, display: isFullHeight ? "flex" : "block", flexDirection: "column" as const, overflowY: isFullHeight ? "hidden" : "auto", height: isFullHeight ? "100%" : "auto" }; })()}
+          style={(() => { const fullHeightPages = ["Clients", "Agencies", "Admin", "Quotes", "Policies", "Endorsements", "Accounting · Statements", "Support", "Tools & Resources · FAQs", "Tools & Resources · Learning Center"]; const isFullHeight = fullHeightPages.includes(activePage); return { background: darkMode ? "#0F1120" : (activePage === "Reports" || activePage === "Reports · report01" || activePage === "Reports · report02" || activePage === "Reports · report03" || activePage === "Reports · report04") ? "#F3F4F6" : "#ffffff", paddingTop: isFullHeight ? 0 : 24, paddingBottom: isFullHeight ? 48 : 24, display: isFullHeight ? "flex" : "block", flexDirection: "column" as const, overflowY: isFullHeight ? "hidden" : "auto", height: isFullHeight ? "100%" : "auto" }; })()}
         >
           {renderPage()}
         </main>
