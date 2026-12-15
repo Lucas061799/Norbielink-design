@@ -2311,29 +2311,183 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
   const pickScope = (s: Scope) => { setScope(s); setScopeOpen(false); setQuery(""); };
   const sameScope = (s: Scope) => JSON.stringify(s) === JSON.stringify(scope);
 
-  // Export: CSV of the current tab's tiles, or the browser's print dialog
-  // for a PDF (users pick "Save as PDF" in the dialog).
+  // Export: both CSV and PDF export ONLY the current report's data (current
+  // tab + scope + range), never the surrounding portal chrome.
   const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  // CSV: metadata header, summary table of the current tab's tiles, then one
+  // detail block per tile that has an exportRows() payload.
   const exportCsv = () => {
-    const header = ["Metric", "Current", "Previous", "Change %"];
-    const rows = tiles.map(t => {
+    const esc = (x: unknown) => `"${String(x ?? "").replace(/"/g, '""')}"`;
+    const row = (cells: (string | number)[]) => cells.map(esc).join(",");
+    const lines: string[] = [];
+    lines.push(row(["Norbielink portal report"]));
+    lines.push(row(["Scope", scopeLabel]));
+    lines.push(row(["Section", curTab]));
+    lines.push(row(["Period", rangeInfo.label]));
+    lines.push(row(["Generated", new Date().toLocaleString()]));
+    lines.push("");
+    lines.push(row(["SUMMARY"]));
+    lines.push(row(["Metric", "Current", "Previous", "Change %", "Note"]));
+    tiles.forEach(t => {
       const cur = t.text ?? (t.v ? (t.fmt ?? n)(t.v[0]) : "");
       const prev = t.v && t.v[1] > 0 ? (t.fmt ?? n)(t.v[1]) : "";
       const ch = t.v && t.v[1] > 0 ? `${delta(t.v).toFixed(1)}%` : "";
-      return [t.label, cur, prev, ch];
+      lines.push(row([t.label, cur, prev, ch, t.detailNote ?? ""]));
     });
-    const escape = (x: string) => `"${String(x).replace(/"/g, '""')}"`;
-    const csv = [header, ...rows].map(r => r.map(escape).join(",")).join("\n");
+    tiles.forEach(t => {
+      if (!t.exportRows) return;
+      const rows = t.exportRows();
+      if (rows.length === 0) return;
+      lines.push("");
+      lines.push(row([`DETAIL — ${t.label}`]));
+      rows.forEach(r => lines.push(row(r)));
+    });
+    const csv = lines.join("\n");
     const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `${slug(scopeLabel)}_${slug(curTab)}_${range}.csv`;
+    a.download = `norbielink_${slug(scopeLabel)}_${slug(curTab)}_${range}.csv`;
     document.body.appendChild(a); a.click(); a.remove();
     URL.revokeObjectURL(url);
     setExportOpen(false);
   };
-  const exportPdf = () => { setExportOpen(false); setTimeout(() => window.print(), 50); };
+
+  // PDF: pop a new window with a branded, print-optimized HTML of just the
+  // current report's data (matching the ReportTwo email-digest style), then
+  // trigger the browser print dialog. User picks "Save as PDF".
+  const exportPdf = () => {
+    setExportOpen(false);
+    const EM = {
+      razz: "#A614C3", razzDark: "#5C2ED4",
+      text: "#1F2937", heading: "#1C2030", muted: "#6B7280", faint: "#9CA3AF",
+      line: "#EBECF0", track: "#F3F4F6", bg: "#F3F4F6",
+      font: "Montserrat,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif",
+    };
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const LOGO_URL = `${origin}/norbielink-logo.png`;
+    const BTIS_LOGO_URL = `${origin}/btis-logo.png`;
+
+    const sectionHeader = (title: string, note?: string) => `
+      <tr><td style="padding:22px 28px 10px 28px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+          <tr>
+            <td style="width:4px;padding-right:10px;vertical-align:middle;"><div style="width:4px;height:14px;border-radius:2px;background:linear-gradient(180deg,${EM.razzDark} 0%,${EM.razz} 100%);"></div></td>
+            <td style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${EM.heading};">${title}</td>
+            ${note ? `<td align="right" style="font-size:11px;color:${EM.muted};">${note}</td>` : ""}
+          </tr>
+        </table>
+      </td></tr>`;
+
+    const kpiGrid = (items: { label: string; value: string; sub?: string }[]) => {
+      const groups: string[] = [];
+      for (let k = 0; k < items.length; k += 2) {
+        const cells = items.slice(k, k + 2).map((s, ci) => `
+          <td width="50%" style="padding:14px 16px;vertical-align:top;${ci === 1 ? `border-left:1px solid ${EM.line};` : ""}${k >= 2 ? `border-top:1px solid ${EM.line};` : ""}">
+            <div style="font-size:10.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${EM.muted};">${s.label}</div>
+            <div style="font-size:22px;font-weight:800;color:${EM.heading};margin-top:6px;line-height:1.1;">${s.value}</div>
+            ${s.sub ? `<div style="font-size:11px;color:${EM.muted};margin-top:4px;">${s.sub}</div>` : ""}
+          </td>`).join("");
+        groups.push(`<tr>${cells}</tr>`);
+      }
+      return `<tr><td style="padding:0 28px 6px 28px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;border:1px solid ${EM.line};border-radius:8px;overflow:hidden;">
+          ${groups.join("")}
+        </table>
+      </td></tr>`;
+    };
+
+    const kpiItems = tiles.map(t => {
+      const value = t.text ?? (t.v ? (t.fmt ?? n)(t.v[0]) : "—");
+      let sub: string | undefined;
+      if (t.sub) sub = t.sub;
+      else if (t.v && t.v[1] > 0) {
+        const d = delta(t.v);
+        const arrow = d >= 0 ? "▲" : "▼";
+        sub = `${arrow} ${Math.abs(d).toFixed(1)}% vs prev`;
+      }
+      return { label: t.label, value, sub };
+    });
+
+    const detailTables = tiles.filter(t => t.exportRows).map(t => {
+      const rows = t.exportRows!();
+      if (rows.length === 0) return "";
+      const [header, ...data] = rows;
+      const shown = data.slice(0, 15);
+      const headCells = header.map(h => `<th style="font-size:10.5px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:${EM.muted};text-align:left;padding:8px 10px;border-bottom:1px solid ${EM.line};">${h}</th>`).join("");
+      const rowCells = shown.map((r, i) => {
+        const cells = r.map((v, ci) => `<td style="font-size:12px;color:${EM.text};padding:7px 10px;${ci === 0 ? `font-weight:600;color:${EM.heading};` : ""}${i < shown.length - 1 ? `border-bottom:1px solid ${EM.line};` : ""}">${v}</td>`).join("");
+        return `<tr>${cells}</tr>`;
+      }).join("");
+      const more = data.length > shown.length
+        ? `<tr><td colspan="${header.length}" style="font-size:11px;color:${EM.faint};padding:8px 10px;text-align:center;border-top:1px solid ${EM.line};">+ ${data.length - shown.length} more rows — full list in the CSV export.</td></tr>`
+        : "";
+      return `${sectionHeader(t.label, `${data.length} ${data.length === 1 ? "row" : "rows"}`)}
+        <tr><td style="padding:0 28px 6px 28px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;border:1px solid ${EM.line};border-radius:8px;overflow:hidden;">
+            <thead><tr>${headCells}</tr></thead>
+            <tbody>${rowCells}${more}</tbody>
+          </table>
+        </td></tr>`;
+    }).join("");
+
+    const generated = new Date().toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Norbielink — ${scopeLabel} — ${curTab} — ${rangeInfo.label}</title>
+  <style>
+    @page { margin: 10mm; size: letter; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @media print { body { background:#ffffff !important; padding:0 !important; } .no-print { display:none !important; } }
+  </style>
+</head>
+<body style="margin:0;padding:24px 0;background:${EM.bg};font-family:${EM.font};color:${EM.text};">
+  <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:720px;max-width:94%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid ${EM.line};">
+    <tr><td style="height:3px;line-height:3px;background:linear-gradient(90deg,${EM.razzDark} 0%,${EM.razz} 100%);">&nbsp;</td></tr>
+    <tr><td style="padding:24px 28px 20px 28px;border-bottom:1px solid ${EM.line};">
+      <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+        <tr>
+          <td style="vertical-align:middle;line-height:0;"><img src="${LOGO_URL}" alt="Norbielink" height="28" style="display:block;height:28px;width:auto;" /></td>
+          <td align="right" style="vertical-align:middle;white-space:nowrap;line-height:0;">
+            <span style="font-size:12px;letter-spacing:0.18em;text-transform:uppercase;font-weight:500;color:${EM.faint};">POWERED BY</span>
+            <img src="${BTIS_LOGO_URL}" alt="btis" height="24" style="height:24px;width:auto;vertical-align:middle;margin-left:10px;" />
+          </td>
+        </tr>
+      </table>
+    </td></tr>
+    <tr><td style="padding:16px 28px 4px 28px;">
+      <div style="font-size:18px;font-weight:800;color:${EM.heading};margin-bottom:2px;">${scopeLabel}</div>
+      <div style="font-size:12px;color:${EM.muted};margin-bottom:12px;">${curTab} report · ${rangeInfo.label} · Generated ${generated}</div>
+    </td></tr>
+    ${sectionHeader(curTab, rangeInfo.label)}
+    ${kpiGrid(kpiItems)}
+    ${detailTables}
+    <tr><td style="padding:22px 28px 22px 28px;border-top:1px solid ${EM.line};">
+      <div style="font-size:11px;color:${EM.muted};line-height:1.55;">
+        Norbielink portal — ${scopeLabel} · ${rangeInfo.label}.<br/>
+        Figures update daily; final numbers reconcile at month end.
+      </div>
+    </td></tr>
+  </table>
+  <div class="no-print" style="text-align:center;margin:20px 0 32px;">
+    <button onclick="window.print()" style="padding:10px 22px;background:${EM.razz};color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">Print or save as PDF</button>
+  </div>
+  <script>window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 350); });</script>
+</body>
+</html>`;
+
+    const w = window.open("", "_blank", "width=820,height=1000");
+    if (!w) {
+      alert("Please allow pop-ups to export the PDF.");
+      return;
+    }
+    w.document.open();
+    w.document.write(html);
+    w.document.close();
+  };
 
   // Helper to open the drill-down drawer for a non-tile card (Attention or
   // breakdown Card). Synthesizes a Tile so TileDetail can render it.
@@ -2465,14 +2619,14 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <FileSpreadsheet className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px]" style={{ color: c.text, fontWeight: 500 }}>Export as CSV</span>
-                <span className="block text-[12px]" style={{ color: c.faint }}>Current tab&apos;s metrics</span>
+                <span className="block text-[12px]" style={{ color: c.faint }}>Summary + detail rows</span>
               </span>
             </button>
             <button type="button" onClick={exportPdf} className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left cursor-pointer" style={{ fontFamily: FONT, background: "transparent" }}>
               <FileText className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px]" style={{ color: c.text, fontWeight: 500 }}>Export as PDF</span>
-                <span className="block text-[12px]" style={{ color: c.faint }}>Opens print dialog</span>
+                <span className="block text-[12px]" style={{ color: c.faint }}>Branded, print-ready</span>
               </span>
             </button>
           </Dropdown>
