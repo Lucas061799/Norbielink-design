@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import {
   ArrowUp, ArrowDown, TrendingUp, TrendingDown, AlertCircle, UserX, RefreshCw, ChevronDown, Check, Search,
-  Building2, CalendarDays, Minus, X, Download, FileText, FileSpreadsheet, Eye,
+  Building2, CalendarDays, Minus, X, Download, FileText, FileSpreadsheet, Table as TableIcon, Eye,
 } from "lucide-react";
 
 interface ReportsProps {
@@ -2354,6 +2354,92 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
     setExportOpen(false);
   };
 
+  // Excel: a branded HTML-table document saved as .xls. Excel/Numbers/Sheets
+  // all open it natively, with real cell borders, bold headers, and the same
+  // razz accents as the PDF — no library dependency required.
+  const exportExcel = () => {
+    setExportOpen(false);
+    const E = { razz: "#A614C3", razzDark: "#5C2ED4", heading: "#1C2030", text: "#1F2937", muted: "#6B7280", line: "#EBECF0", stripe: "#FAFBFC", header: "#F3F4F6" };
+    const esc = (v: unknown) => String(v ?? "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const summaryRows = tiles.map(t => {
+      const cur = t.text ?? (t.v ? (t.fmt ?? n)(t.v[0]) : "");
+      const prev = t.v && t.v[1] > 0 ? (t.fmt ?? n)(t.v[1]) : "";
+      const ch = t.v && t.v[1] > 0 ? `${delta(t.v).toFixed(1)}%` : "";
+      return [t.label, cur, prev, ch, t.detailNote ?? ""];
+    });
+
+    const sectionTitle = (title: string, note?: string) => `
+      <tr><td colspan="8" style="padding:14px 10px 6px 10px;background:#ffffff;border:0;">
+        <span style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${E.heading};border-left:3px solid ${E.razz};padding-left:8px;">${esc(title)}</span>
+        ${note ? `<span style="font-size:11px;color:${E.muted};margin-left:10px;">${esc(note)}</span>` : ""}
+      </td></tr>`;
+    const spacer = `<tr><td colspan="8" style="height:10px;background:#ffffff;border:0;">&nbsp;</td></tr>`;
+    const tableHead = (headers: string[]) => `
+      <tr>${headers.map(h => `<th style="font-size:11px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:${E.muted};background:${E.header};border:1px solid ${E.line};padding:8px 10px;text-align:left;">${esc(h)}</th>`).join("")}</tr>`;
+    const tableRow = (cells: string[], i: number) =>
+      `<tr>${cells.map((c, ci) => `<td style="font-size:12px;color:${ci === 0 ? E.heading : E.text};font-weight:${ci === 0 ? 600 : 400};background:${i % 2 ? E.stripe : "#ffffff"};border:1px solid ${E.line};padding:6px 10px;">${esc(c)}</td>`).join("")}</tr>`;
+
+    const summaryBlock = `
+      ${sectionTitle("Summary", `${curTab} · ${rangeInfo.label}`)}
+      <tr><td colspan="8" style="padding:0 10px;border:0;">
+        <table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;">
+          ${tableHead(["Metric", "Current", "Previous", "Change %", "Note"])}
+          ${summaryRows.map((r, i) => tableRow(r, i)).join("")}
+        </table>
+      </td></tr>`;
+
+    const detailBlocks = tiles.filter(t => t.exportRows).map(t => {
+      const rows = t.exportRows!();
+      if (rows.length === 0) return "";
+      const [header, ...data] = rows;
+      return `
+        ${spacer}
+        ${sectionTitle(`Detail — ${t.label}`, `${data.length} ${data.length === 1 ? "row" : "rows"}`)}
+        <tr><td colspan="8" style="padding:0 10px;border:0;">
+          <table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;">
+            ${tableHead(header)}
+            ${data.map((r, i) => tableRow(r, i)).join("")}
+          </table>
+        </td></tr>`;
+    }).join("");
+
+    const generated = new Date().toLocaleString();
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="UTF-8" />
+  <!--[if gte mso 9]><xml>
+    <x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+      <x:Name>${esc(curTab)}</x:Name>
+      <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+    </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook>
+  </xml><![endif]-->
+</head>
+<body>
+  <table border="0" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-family:Arial,sans-serif;">
+    <tr><td colspan="8" style="padding:14px 10px 4px 10px;border:0;">
+      <div style="font-size:16px;font-weight:700;color:${E.heading};">Norbielink portal report</div>
+    </td></tr>
+    <tr><td colspan="2" style="padding:2px 10px;font-size:11px;color:${E.muted};border:0;">Scope</td><td colspan="6" style="padding:2px 10px;font-size:12px;color:${E.text};font-weight:600;border:0;">${esc(scopeLabel)}</td></tr>
+    <tr><td colspan="2" style="padding:2px 10px;font-size:11px;color:${E.muted};border:0;">Section</td><td colspan="6" style="padding:2px 10px;font-size:12px;color:${E.text};font-weight:600;border:0;">${esc(curTab)}</td></tr>
+    <tr><td colspan="2" style="padding:2px 10px;font-size:11px;color:${E.muted};border:0;">Period</td><td colspan="6" style="padding:2px 10px;font-size:12px;color:${E.text};font-weight:600;border:0;">${esc(rangeInfo.label)}</td></tr>
+    <tr><td colspan="2" style="padding:2px 10px;font-size:11px;color:${E.muted};border:0;">Generated</td><td colspan="6" style="padding:2px 10px;font-size:12px;color:${E.text};border:0;">${esc(generated)}</td></tr>
+    ${spacer}
+    ${summaryBlock}
+    ${detailBlocks}
+  </table>
+</body>
+</html>`;
+
+    const blob = new Blob([`﻿${html}`], { type: "application/vnd.ms-excel;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `norbielink_${slug(scopeLabel)}_${slug(curTab)}_${range}.xls`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  };
+
   // PDF: pop a new window with a branded, print-optimized HTML of just the
   // current report's data (matching the ReportTwo email-digest style), then
   // trigger the browser print dialog. User picks "Save as PDF".
@@ -2632,10 +2718,17 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           </Dropdown>
           <Dropdown icon={Download} label="Export" open={exportOpen} setOpen={o => { setExportOpen(o); setScopeOpen(false); setRangeOpen(false); }} width={220} c={c}>
             <button type="button" onClick={exportCsv} className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left cursor-pointer" style={{ fontFamily: FONT, background: "transparent" }}>
-              <FileSpreadsheet className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
+              <TableIcon className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px]" style={{ color: c.text, fontWeight: 500 }}>Export as CSV</span>
-                <span className="block text-[12px]" style={{ color: c.faint }}>Summary + detail rows</span>
+                <span className="block text-[12px]" style={{ color: c.faint }}>Raw data, universal format</span>
+              </span>
+            </button>
+            <button type="button" onClick={exportExcel} className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left cursor-pointer" style={{ fontFamily: FONT, background: "transparent" }}>
+              <FileSpreadsheet className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px]" style={{ color: c.text, fontWeight: 500 }}>Export as Excel</span>
+                <span className="block text-[12px]" style={{ color: c.faint }}>Styled tables, opens in Excel</span>
               </span>
             </button>
             <button type="button" onClick={exportPdf} className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left cursor-pointer" style={{ fontFamily: FONT, background: "transparent" }}>
