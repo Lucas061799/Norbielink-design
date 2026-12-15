@@ -2440,12 +2440,11 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
   <title>Norbielink — ${scopeLabel} — ${curTab} — ${rangeInfo.label}</title>
   <style>
     @page { margin: 10mm; size: letter; }
-    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    @media print { body { background:#ffffff !important; padding:0 !important; } .no-print { display:none !important; } }
+    html, body { margin:0; padding:0; -webkit-print-color-adjust:exact; print-color-adjust:exact; background:#ffffff; }
   </style>
 </head>
-<body style="margin:0;padding:24px 0;background:${EM.bg};font-family:${EM.font};color:${EM.text};">
-  <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:720px;max-width:94%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid ${EM.line};">
+<body style="font-family:${EM.font};color:${EM.text};">
+  <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="width:720px;max-width:100%;background:#ffffff;border-radius:12px;overflow:hidden;border:1px solid ${EM.line};margin:0 auto;">
     <tr><td style="height:3px;line-height:3px;background:linear-gradient(90deg,${EM.razzDark} 0%,${EM.razz} 100%);">&nbsp;</td></tr>
     <tr><td style="padding:24px 28px 20px 28px;border-bottom:1px solid ${EM.line};">
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
@@ -2472,21 +2471,38 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       </div>
     </td></tr>
   </table>
-  <div class="no-print" style="text-align:center;margin:20px 0 32px;">
-    <button onclick="window.print()" style="padding:10px 22px;background:${EM.razz};color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;">Print or save as PDF</button>
-  </div>
-  <script>window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 350); });</script>
 </body>
 </html>`;
 
-    const w = window.open("", "_blank", "width=820,height=1000");
-    if (!w) {
-      alert("Please allow pop-ups to export the PDF.");
-      return;
-    }
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
+    // Hidden iframe for printing — more reliable than window.open (which
+    // Chrome's popup blocker often eats), and iframe.print() only prints the
+    // iframe's own document, so the portal chrome stays out.
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("aria-hidden", "true");
+    iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+    document.body.appendChild(iframe);
+    const idoc = iframe.contentWindow?.document;
+    if (!idoc) { document.body.removeChild(iframe); return; }
+    idoc.open();
+    idoc.write(html);
+    idoc.close();
+    const triggerPrint = () => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch { /* ignore */ }
+      setTimeout(() => iframe.parentNode?.removeChild(iframe), 2000);
+    };
+    // Wait for images (logos) to load before printing, with a safety timeout.
+    const imgs = Array.from(idoc.images);
+    if (imgs.length === 0) { setTimeout(triggerPrint, 200); return; }
+    let pending = imgs.length;
+    const done = () => { if (--pending <= 0) triggerPrint(); };
+    imgs.forEach(img => {
+      if (img.complete) done();
+      else { img.addEventListener("load", done); img.addEventListener("error", done); }
+    });
+    setTimeout(triggerPrint, 1500); // safety: fire anyway if images stall
   };
 
   // Helper to open the drill-down drawer for a non-tile card (Attention or
