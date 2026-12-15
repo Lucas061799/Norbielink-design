@@ -197,7 +197,7 @@ function Card({ title, note, c, children, onClick }: { title: string; note?: str
   if (interactive) {
     return (
       <button type="button" onClick={onClick}
-        className="rounded-xl px-5 sm:px-6 py-5 text-left w-full cursor-pointer transition-colors"
+        className="rounded-xl px-5 sm:px-6 py-5 text-left w-full cursor-pointer transition-colors flex flex-col items-stretch"
         style={{ background: c.card, border: `1px solid ${c.line}` }}
         onMouseEnter={e => (e.currentTarget.style.borderColor = c.razz)}
         onMouseLeave={e => (e.currentTarget.style.borderColor = c.line)}>
@@ -206,7 +206,7 @@ function Card({ title, note, c, children, onClick }: { title: string; note?: str
     );
   }
   return (
-    <div className="rounded-xl px-5 sm:px-6 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+    <div className="rounded-xl px-5 sm:px-6 py-5 flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
       {content}
     </div>
   );
@@ -1072,7 +1072,10 @@ function QuoteFunnelDetail({ steps, c, periodLabel, bindRate }: { steps: number[
             <div key={r.name} className="grid items-center gap-3 px-4 py-2.5 text-[13px]" style={{ gridTemplateColumns: "minmax(9rem,12rem) minmax(0,1fr) 5rem 5rem 5rem", borderBottom: `1px solid ${c.line}`, color: c.text, background: isWorst ? "rgba(220,38,38,0.05)" : "transparent" }}>
               <span className="truncate font-medium flex items-center gap-2" style={{ color: c.heading }}>
                 {isWorst && <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" style={{ color: c.down }} />}
-                {r.name}
+                <span className="flex flex-col min-w-0">
+                  <span className="truncate">{r.name}</span>
+                  {isWorst && <span className="text-[11px] font-normal" style={{ color: c.down }}>worst drop-off — fix first</span>}
+                </span>
               </span>
               <span className="flex items-center gap-2 min-w-0">
                 <span className="h-2 rounded flex-1" style={{ background: c.track }}>
