@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import {
   ArrowUp, ArrowDown, TrendingUp, TrendingDown, AlertCircle, UserX, RefreshCw, ChevronDown, Check, Search,
-  Building2, CalendarDays, Minus,
+  Building2, CalendarDays, Minus, X, Download, FileText, FileSpreadsheet,
 } from "lucide-react";
 
 interface ReportsProps {
@@ -21,7 +21,9 @@ const FONT = "var(--font-montserrat), Montserrat, sans-serif";
 type Pair = [number, number];
 type RangeId = "7d" | "30d" | "90d" | "12m" | "ytd";
 type Scope = { kind: "all" } | { kind: "wave"; w: number } | { kind: "agency"; i: number };
-type Tile = { label: string; v?: Pair; text?: string; sub?: string; fmt?: (x: number) => string; lowerIsBetter?: boolean };
+type SeriesPoint = { l: string; v: number };
+type CompareBundle = { current: SeriesPoint[]; prev?: SeriesPoint[]; lastYear?: SeriesPoint[]; fmt?: (x: number) => string };
+type Tile = { label: string; v?: Pair; text?: string; sub?: string; fmt?: (x: number) => string; lowerIsBetter?: boolean; detail?: ReactNode; detailNote?: string; exportRows?: () => string[][]; compare?: CompareBundle };
 type Change = { tone: "up" | "down" | "warn"; text: string };
 type Item = { name: string; value: number; sub?: string };
 
@@ -42,10 +44,32 @@ const RANGES: { id: RangeId; label: string; prev: string }[] = [
 ];
 
 // ── Portal data by range (from report02) ─────────────────────────────────
-const RANGE_DATA: Record<RangeId, { active: Pair; onboarded: Pair; premium: Pair; series: { l: string; c: number }[] }> = {
-  "7d": { active: [46, 42], onboarded: [5, 6], premium: [3.1, 2.9], series: [{ l: "Mon", c: 3 }, { l: "Tue", c: 2 }, { l: "Wed", c: 4 }, { l: "Thu", c: 4 }, { l: "Fri", c: 3 }, { l: "Sat", c: 1 }, { l: "Sun", c: 2 }] },
-  "30d": { active: [97, 88], onboarded: [16, 22], premium: [13.4, 12.6], series: [{ l: "Week 1", c: 15 }, { l: "Week 2", c: 17 }, { l: "Week 3", c: 18 }, { l: "Week 4", c: 13 }] },
-  "90d": { active: [130, 121], onboarded: [56, 50], premium: [39.6, 36.4], series: [{ l: "Sep", c: 74 }, { l: "Oct", c: 88 }, { l: "Nov", c: 63 }] },
+const RANGE_DATA: Record<RangeId, { active: Pair; onboarded: Pair; premium: Pair; series: { l: string; c: number }[]; seriesPrev?: number[]; seriesLastYear?: number[] }> = {
+  "7d": { active: [46, 42], onboarded: [5, 6], premium: [3.1, 2.9], series: [{ l: "Mon", c: 3 }, { l: "Tue", c: 2 }, { l: "Wed", c: 4 }, { l: "Thu", c: 4 }, { l: "Fri", c: 3 }, { l: "Sat", c: 1 }, { l: "Sun", c: 2 }],
+    seriesPrev: [2, 2, 3, 3, 2, 1, 1], seriesLastYear: [1, 2, 2, 3, 2, 1, 1] },
+  "30d": { active: [97, 88], onboarded: [16, 22], premium: [13.4, 12.6], series: [
+    { l: "Nov 15", c: 0 }, { l: "Nov 16", c: 1 }, { l: "Nov 17", c: 2 }, { l: "Nov 18", c: 3 }, { l: "Nov 19", c: 2 }, { l: "Nov 20", c: 3 }, { l: "Nov 21", c: 2 },
+    { l: "Nov 22", c: 1 }, { l: "Nov 23", c: 1 }, { l: "Nov 24", c: 3 }, { l: "Nov 25", c: 3 }, { l: "Nov 26", c: 2 }, { l: "Nov 27", c: 3 }, { l: "Nov 28", c: 3 },
+    { l: "Nov 29", c: 0 }, { l: "Nov 30", c: 1 }, { l: "Dec 1", c: 2 }, { l: "Dec 2", c: 3 }, { l: "Dec 3", c: 3 }, { l: "Dec 4", c: 1 }, { l: "Dec 5", c: 2 },
+    { l: "Dec 6", c: 1 }, { l: "Dec 7", c: 0 }, { l: "Dec 8", c: 2 }, { l: "Dec 9", c: 2 }, { l: "Dec 10", c: 2 }, { l: "Dec 11", c: 2 }, { l: "Dec 12", c: 1 },
+    { l: "Dec 13", c: 0 }, { l: "Dec 14", c: 1 },
+  ],
+    seriesPrev: [
+      1, 0, 2, 2, 3, 2, 1,
+      0, 1, 2, 3, 2, 2, 1,
+      0, 1, 1, 2, 3, 2, 2,
+      1, 0, 1, 2, 2, 1, 2, 1, 1,
+    ],
+    seriesLastYear: [
+      1, 1, 1, 2, 2, 1, 0,
+      1, 0, 2, 2, 1, 2, 2,
+      0, 1, 1, 2, 2, 1, 1,
+      0, 0, 1, 2, 2, 1, 1, 0, 1,
+    ] },
+  "90d": { active: [130, 121], onboarded: [56, 50], premium: [39.6, 36.4], series: [
+    { l: "Sep 15", c: 16 }, { l: "Sep 22", c: 19 }, { l: "Sep 29", c: 14 }, { l: "Oct 6", c: 22 }, { l: "Oct 13", c: 18 }, { l: "Oct 20", c: 25 },
+    { l: "Oct 27", c: 21 }, { l: "Nov 3", c: 15 }, { l: "Nov 10", c: 20 }, { l: "Nov 17", c: 17 }, { l: "Nov 24", c: 13 }, { l: "Dec 1", c: 16 }, { l: "Dec 8", c: 14 },
+  ] },
   "12m": { active: [153, 140], onboarded: [177, 158], premium: [161, 142], series: [{ l: "Dec", c: 44 }, { l: "Jan", c: 49 }, { l: "Feb", c: 55 }, { l: "Mar", c: 58 }, { l: "Apr", c: 61 }, { l: "May", c: 66 }, { l: "Jun", c: 38 }, { l: "Jul", c: 52 }, { l: "Aug", c: 61 }, { l: "Sep", c: 74 }, { l: "Oct", c: 88 }, { l: "Nov", c: 63 }] },
   "ytd": { active: [151, 140], onboarded: [166, 148], premium: [148, 131], series: [{ l: "Jan", c: 49 }, { l: "Feb", c: 55 }, { l: "Mar", c: 58 }, { l: "Apr", c: 61 }, { l: "May", c: 66 }, { l: "Jun", c: 38 }, { l: "Jul", c: 52 }, { l: "Aug", c: 61 }, { l: "Sep", c: 74 }, { l: "Oct", c: 88 }, { l: "Nov", c: 63 }] },
 };
@@ -159,14 +183,31 @@ type Colors = {
 };
 
 // ── Building blocks ───────────────────────────────────────────────────────
-function Card({ title, note, c, children }: { title: string; note?: string; c: Colors; children: ReactNode }) {
-  return (
-    <div className="rounded-xl px-5 sm:px-6 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+function Card({ title, note, c, children, onClick }: { title: string; note?: string; c: Colors; children: ReactNode; onClick?: () => void }) {
+  const interactive = !!onClick;
+  const content = (
+    <>
       <div className="flex items-baseline justify-between gap-3 flex-wrap mb-4">
         <h3 className="text-[16px] font-bold" style={{ color: c.heading }}>{title}</h3>
         {note && <span className="text-[13px]" style={{ color: c.faint }}>{note}</span>}
       </div>
       {children}
+    </>
+  );
+  if (interactive) {
+    return (
+      <button type="button" onClick={onClick}
+        className="rounded-xl px-5 sm:px-6 py-5 text-left w-full cursor-pointer transition-colors"
+        style={{ background: c.card, border: `1px solid ${c.line}` }}
+        onMouseEnter={e => (e.currentTarget.style.borderColor = c.razz)}
+        onMouseLeave={e => (e.currentTarget.style.borderColor = c.line)}>
+        {content}
+      </button>
+    );
+  }
+  return (
+    <div className="rounded-xl px-5 sm:px-6 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+      {content}
     </div>
   );
 }
@@ -190,7 +231,7 @@ function WhatChanged({ items, c }: { items: Change[]; c: Colors }) {
   );
 }
 
-function Tiles({ items, c }: { items: Tile[]; c: Colors }) {
+function Tiles({ items, c, onPick }: { items: Tile[]; c: Colors; onPick: (t: Tile) => void }) {
   return (
     <div className={`grid grid-cols-2 ${items.length > 4 ? "lg:grid-cols-3 2xl:grid-cols-6" : "lg:grid-cols-4"} gap-3`}>
       {items.map(t => {
@@ -198,7 +239,11 @@ function Tiles({ items, c }: { items: Tile[]; c: Colors }) {
         const good = t.lowerIsBetter ? d <= 0 : d >= 0;
         const Arrow = d >= 0 ? ArrowUp : ArrowDown;
         return (
-          <div key={t.label} className="rounded-xl px-4 py-3.5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <button key={t.label} type="button" onClick={() => onPick(t)}
+            className="text-left rounded-xl px-4 py-3.5 cursor-pointer transition-colors"
+            style={{ background: c.card, border: `1px solid ${c.line}` }}
+            onMouseEnter={e => (e.currentTarget.style.borderColor = c.razz)}
+            onMouseLeave={e => (e.currentTarget.style.borderColor = c.line)}>
             <div className="text-[13px]" style={{ color: c.muted }}>{t.label}</div>
             <div className="text-[26px] font-bold leading-tight mt-0.5" style={{ color: c.heading }}>{t.text ?? (t.fmt ?? n)(t.v![0])}</div>
             {t.v && t.v[1] > 0 ? (
@@ -208,9 +253,1008 @@ function Tiles({ items, c }: { items: Tile[]; c: Colors }) {
             ) : (
               <div className="text-[13px] mt-0.5" style={{ color: c.faint }}>{t.sub ?? "—"}</div>
             )}
-          </div>
+          </button>
         );
       })}
+    </div>
+  );
+}
+
+// Compare-period picker used inside drill-downs. Dropdown + presets + custom date range.
+type CmpMode = "off" | "prev" | "prevQ" | "prev2Q" | "prev3Q" | "year" | "custom";
+type CmpState = { mode: CmpMode; customFrom?: string; customTo?: string };
+const CMP_PRESETS: { k: CmpMode; label: string; sub?: string }[] = [
+  { k: "off",    label: "No comparison" },
+  { k: "prevQ",  label: "Previous quarter", sub: "90 days earlier" },
+  { k: "year",   label: "Last year", sub: "same period, 12 months ago" },
+  { k: "custom", label: "Custom range…" },
+];
+// Factor applied to current value to estimate the compare baseline, in the
+// synthetic demo. Reasonable monotonic drop as we go further back.
+function cmpFactor(cmp: CmpState, delta: number, nameHash: number): number {
+  const noise = 0.9 + (nameHash % 100) / 500;
+  switch (cmp.mode) {
+    case "prev":   return 1 - delta / 100;
+    case "prevQ":  return 0.92 * noise;
+    case "prev2Q": return 0.86 * noise;
+    case "prev3Q": return 0.81 * noise;
+    case "year":   return 0.78 * noise;
+    case "custom": {
+      if (!cmp.customTo) return 0.9 * noise;
+      const end = new Date("2026-12-14").getTime();
+      const to = new Date(cmp.customTo).getTime();
+      if (isNaN(to)) return 0.9 * noise;
+      const daysAgo = Math.max(0, (end - to) / (1000 * 60 * 60 * 24));
+      const factor = Math.max(0.5, Math.min(1.0, 1 - (daysAgo / 365) * 0.25)) * noise;
+      return factor;
+    }
+    default: return 1;
+  }
+}
+function cmpLabel(cmp: CmpState): string {
+  if (cmp.mode === "custom" && cmp.customFrom && cmp.customTo) return `${cmp.customFrom} to ${cmp.customTo}`;
+  return CMP_PRESETS.find(p => p.k === cmp.mode)?.label ?? "No comparison";
+}
+function ComparePicker({ cmp, setCmp, c }: { cmp: CmpState; setCmp: (s: CmpState) => void; c: Colors }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      <span className="text-[12.5px]" style={{ color: c.muted }}>Compare to</span>
+      <div className="relative">
+        <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium cursor-pointer"
+          style={{ color: c.text, background: c.card, border: `1px solid ${c.line}` }}>
+          {cmpLabel(cmp)}
+          <ChevronDown className="w-3.5 h-3.5" style={{ color: c.faint }} />
+        </button>
+        {open && (
+          <>
+            <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
+            <div className="absolute left-0 mt-1 z-40 rounded-xl py-1.5 overflow-hidden" style={{ minWidth: 260, background: c.pop ?? c.card, border: `1px solid ${c.line}`, boxShadow: "0 8px 24px rgba(0,0,0,0.12)" }}>
+              {CMP_PRESETS.map(p => {
+                const sel = cmp.mode === p.k;
+                return (
+                  <button key={p.k} type="button" onClick={() => { setCmp({ ...cmp, mode: p.k }); if (p.k !== "custom") setOpen(false); }}
+                    className="w-full flex items-center gap-2 px-3.5 py-2 text-left cursor-pointer"
+                    style={{ background: sel ? c.tabBg : "transparent" }}>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[13.5px]" style={{ color: sel ? c.razz : c.text, fontWeight: sel ? 700 : 500 }}>{p.label}</span>
+                      {p.sub && <span className="block text-[11.5px]" style={{ color: c.faint }}>{p.sub}</span>}
+                    </span>
+                    {sel && <Check className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />}
+                  </button>
+                );
+              })}
+              {cmp.mode === "custom" && (
+                <div className="px-3.5 pt-2 pb-3 border-t" style={{ borderColor: c.line }}>
+                  <div className="text-[11px] uppercase font-semibold mb-1.5" style={{ color: c.faint, letterSpacing: "0.04em" }}>Custom range</div>
+                  <div className="flex items-center gap-2">
+                    <input type="date" value={cmp.customFrom ?? ""} onChange={e => setCmp({ ...cmp, customFrom: e.target.value })}
+                      className="flex-1 min-w-0 text-[13px] px-2 py-1.5 rounded-md outline-none"
+                      style={{ background: c.card, border: `1px solid ${c.line}`, color: c.text }} />
+                    <span className="text-[12px]" style={{ color: c.faint }}>to</span>
+                    <input type="date" value={cmp.customTo ?? ""} onChange={e => setCmp({ ...cmp, customTo: e.target.value })}
+                      className="flex-1 min-w-0 text-[13px] px-2 py-1.5 rounded-md outline-none"
+                      style={{ background: c.card, border: `1px solid ${c.line}`, color: c.text }} />
+                  </div>
+                  <button type="button" onClick={() => setOpen(false)}
+                    className="mt-2 w-full px-3 py-1.5 rounded-md text-[12.5px] font-semibold cursor-pointer"
+                    style={{ background: c.razz, color: "#fff" }}>Apply</button>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Compact inline sparkline — no dots, no axis, just a trend line.
+// Used inside dense tables where each row needs its own micro-trend.
+function MiniSparkline({ values, c, trend = "neutral", width = 100, height = 24 }: { values: number[]; c: Colors; trend?: "up" | "down" | "neutral"; width?: number; height?: number }) {
+  if (values.length === 0) return null;
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const range = Math.max(1, max - min);
+  const w = width, h = height;
+  const pad = 2;
+  const stroke = trend === "up" ? c.up : trend === "down" ? c.down : c.razz;
+  const step = values.length > 1 ? (w - pad * 2) / (values.length - 1) : 0;
+  const yFor = (v: number) => pad + (h - pad * 2) - ((v - min) / range) * (h - pad * 2);
+  const line = values.map((v, i) => `${i === 0 ? "M" : "L"} ${(pad + i * step).toFixed(1)} ${yFor(v).toFixed(1)}`).join(" ");
+  const area = line + ` L ${(pad + (values.length - 1) * step).toFixed(1)} ${(h - pad).toFixed(1)} L ${pad} ${(h - pad).toFixed(1)} Z`;
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} style={{ display: "block" }}>
+      <path d={area} fill={stroke} fillOpacity={0.12} />
+      <path d={line} fill="none" stroke={stroke} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// Deterministic pseudo-random for per-feature synthetic trends/agencies.
+function hash(s: string) { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+function featureSeries(featureName: string, base: number, len = 30, trendBias = 0): number[] {
+  const h0 = hash(featureName);
+  const out: number[] = [];
+  for (let i = 0; i < len; i++) {
+    const seed = ((h0 + i * 2654435761) >>> 0) / 0xffffffff;
+    const noise = (seed - 0.5) * 0.3;
+    const weekly = Math.sin((i / 7) * Math.PI) * 0.1;
+    const trend = (i / (len - 1)) * trendBias;
+    out.push(Math.max(0, base * (1 + noise + weekly + trend)));
+  }
+  return out;
+}
+
+// Inline agency panel — expands below a clicked top-agency row. Compact: no cover-the-screen
+// swap, no second Back button. Click the same row again (or the × here) to collapse.
+function AgencyInlinePanel({ agency, contextName, usageLabel, usageValue, c, periodLabel, onClose }: {
+  agency: typeof AGENCIES[number];
+  contextName: string; usageLabel: string; usageValue: number | string;
+  c: Colors; periodLabel: string; onClose: () => void;
+}) {
+  const h0 = hash(agency.name + "::" + contextName);
+  const userCount = Math.max(2, Math.min(agency.users, Math.round(3 + (h0 % 5))));
+  const userNames = [
+    "Dana Pruitt", "Marcus Reed", "Priya Nair", "Owen Clarke", "Hannah Boyd", "Grace Lin",
+    "Luis Ortega", "Trevor Shaw", "Nadia Khan", "Brian Foley", "Sofia Mendes", "Rhea Patel",
+  ];
+  const roles = ["Producer", "CSR", "Principal", "Admin", "Service"];
+  const usersList = Array.from({ length: userCount }, (_, i) => {
+    const seed = (((h0 + i * 2654435761) >>> 0) / 0xffffffff);
+    return {
+      name: i === 0 ? agency.contact : userNames[(h0 + i * 7) % userNames.length],
+      role: roles[(h0 + i * 11) % roles.length],
+      sessions: Math.max(1, Math.round(seed * 28)),
+      lastActive: seed > 0.8 ? "Today" : seed > 0.5 ? "This week" : seed > 0.25 ? "2 weeks ago" : "Over a month ago",
+    };
+  });
+  const totalSessions = usersList.reduce((a, b) => a + b.sessions, 0);
+  return (
+    <div className="ml-6 mt-2 mb-3 pl-4 py-3" style={{ borderLeft: `2px solid ${c.razz}` }}>
+      <div className="flex items-start justify-between gap-3 mb-3">
+        <div className="text-[12.5px] flex items-center gap-2 flex-wrap" style={{ color: c.muted }}>
+          <span><span className="tabular-nums" style={{ color: c.heading, fontWeight: 600 }}>{userCount}</span> users on {contextName}</span>
+          <span style={{ color: c.faint }}>·</span>
+          <span><span className="tabular-nums" style={{ color: c.heading, fontWeight: 600 }}>{totalSessions}</span> sessions</span>
+          <span style={{ color: c.faint }}>·</span>
+          <span>{usageLabel}: <span className="tabular-nums" style={{ color: c.heading, fontWeight: 600 }}>{typeof usageValue === "number" ? n(usageValue) : usageValue}</span></span>
+        </div>
+        <button type="button" onClick={onClose} aria-label="Collapse"
+          className="rounded p-0.5 cursor-pointer flex-shrink-0" style={{ color: c.faint, background: "transparent" }}>
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+      <div className="space-y-1">
+        {usersList.map((u, i) => (
+          <div key={u.name + i} className="grid items-center gap-3 text-[12.5px]" style={{ gridTemplateColumns: "minmax(0,1.6fr) 6rem 3rem 7rem" }}>
+            <span className="truncate" style={{ color: c.heading, fontWeight: 500 }} title={u.name}>{u.name}</span>
+            <span className="text-[11.5px]" style={{ color: c.faint }}>{u.role}</span>
+            <span className="text-right tabular-nums" style={{ color: c.text }}>{u.sessions}</span>
+            <span className="text-right text-[11.5px]" style={{ color: u.lastActive === "Today" ? c.up : u.lastActive === "Over a month ago" ? c.down : c.faint }}>{u.lastActive}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Third-level drill-down: a single agency's usage of a specific thing (feature/tool/LOB).
+// Shows agency contact, aggregate stats, synthetic per-user usage list, and a sessions sparkline.
+function AgencyFocus({ agency, contextName, contextKind, usageLabel, usageValue, c, periodLabel, onBack }: {
+  agency: typeof AGENCIES[number];
+  contextName: string; contextKind: "feature" | "tool" | "LOB";
+  usageLabel: string; usageValue: number | string;
+  c: Colors; periodLabel: string; onBack: () => void;
+}) {
+  const h0 = hash(agency.name + "::" + contextName);
+  const userCount = Math.max(2, Math.min(agency.users, Math.round(3 + (h0 % 5))));
+  const userNames = [
+    "Dana Pruitt", "Marcus Reed", "Priya Nair", "Owen Clarke", "Hannah Boyd", "Grace Lin",
+    "Luis Ortega", "Trevor Shaw", "Nadia Khan", "Brian Foley", "Sofia Mendes", "Rhea Patel",
+  ];
+  const roles = ["Producer", "CSR", "Principal", "Admin", "Service"];
+  const usersList = Array.from({ length: userCount }, (_, i) => {
+    const seed = (((h0 + i * 2654435761) >>> 0) / 0xffffffff);
+    return {
+      name: i === 0 ? agency.contact : userNames[(h0 + i * 7) % userNames.length],
+      role: roles[(h0 + i * 11) % roles.length],
+      sessions: Math.max(1, Math.round(seed * 28)),
+      lastActive: seed > 0.8 ? "Today" : seed > 0.5 ? "This week" : seed > 0.25 ? "2 weeks ago" : "Over a month ago",
+    };
+  });
+  const sessionsSeries = featureSeries(agency.name + contextName, Math.max(1, userCount), 30, 0).map((v, i) => ({ l: `Day ${i + 1}`, v }));
+  const totalSessions = usersList.reduce((a, b) => a + b.sessions, 0);
+  const kindLabel = contextKind === "feature" ? "Feature usage" : contextKind === "tool" ? "ProSuite tool usage" : "Line of business";
+  return (
+    <div className="space-y-6">
+      <button type="button" onClick={onBack} className="text-[13px] font-medium cursor-pointer flex items-center gap-1.5" style={{ color: c.razz }}>← Back to {contextName}</button>
+      <div>
+        <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.08em" }}>Agency · {kindLabel}: {contextName}</div>
+        <h3 className="text-[22px] font-bold mt-1" style={{ color: c.heading }}>{agency.name}</h3>
+        <div className="text-[13px] mt-1" style={{ color: c.muted }}>Primary contact: {agency.contact} · {agency.users} total users · Last sign-in {agency.lastLogin.toLowerCase()}</div>
+      </div>
+      <div className="grid grid-cols-4 gap-3">
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>Users on {contextName}</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{userCount}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>of {agency.users} at this agency</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>Sessions</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{n(totalSessions)}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>in {periodLabel}</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>{usageLabel}</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{typeof usageValue === "number" ? n(usageValue) : usageValue}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>recorded</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>Status</div>
+          <div className="text-[18px] font-bold mt-1" style={{ color: agency.status === "Active" ? c.up : agency.status === "Lapsed" ? c.down : c.faint }}>{agency.status}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>Since {agency.since}</div>
+        </div>
+      </div>
+      <div className="rounded-xl px-5 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+        <div className="flex items-baseline justify-between gap-3 mb-5">
+          <h4 className="text-[15px] font-bold" style={{ color: c.heading }}>Daily sessions on {contextName}</h4>
+          <span className="text-[12.5px]" style={{ color: c.faint }}>{periodLabel}</span>
+        </div>
+        <Sparkline points={sessionsSeries} c={c} height={120} />
+      </div>
+      <div className="rounded-xl" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+        <div className="flex items-baseline justify-between gap-3 px-5 py-4" style={{ borderBottom: `1px solid ${c.line}` }}>
+          <h4 className="text-[15px] font-bold" style={{ color: c.heading }}>Users at {agency.name} on {contextName}</h4>
+          <span className="text-[12.5px]" style={{ color: c.faint }}>{userCount} user{userCount === 1 ? "" : "s"}</span>
+        </div>
+        <div className="grid items-center gap-3 px-5 py-2 text-[11px] uppercase font-semibold" style={{ gridTemplateColumns: "minmax(0,1.6fr) 7rem 5rem 8rem", color: c.faint, letterSpacing: "0.04em", background: c.track }}>
+          <span>User</span>
+          <span>Role</span>
+          <span className="text-right">Sessions</span>
+          <span className="text-right">Last active</span>
+        </div>
+        {usersList.map((u, i) => (
+          <div key={u.name + i} className="grid items-center gap-3 px-5 py-2.5 text-[13px]" style={{ gridTemplateColumns: "minmax(0,1.6fr) 7rem 5rem 8rem", borderTop: `1px solid ${c.line}`, color: c.text }}>
+            <span className="truncate font-medium" style={{ color: c.heading }} title={u.name}>{u.name}</span>
+            <span className="text-[12.5px]" style={{ color: c.muted }}>{u.role}</span>
+            <span className="text-right tabular-nums" style={{ color: c.text }}>{u.sessions}</span>
+            <span className="text-right text-[12.5px]" style={{ color: u.lastActive === "Today" ? c.up : u.lastActive === "Over a month ago" ? c.down : c.muted }}>{u.lastActive}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Second-level drill-down for a single feature.
+function FeatureFocus({ row, waves, agencies, c, periodLabel, onBack }: {
+  row: { name: string; agencies: number; users: number; share: number; perMo: string; perUser: number; delta: number };
+  waves: typeof WAVES; agencies: typeof AGENCIES; c: Colors; periodLabel: string; onBack: () => void;
+}) {
+  const series = featureSeries(row.name, Math.max(2, row.agencies / 30), 30, row.delta / 100);
+  const seriesPoints = series.map((v, i) => ({ l: `Day ${i + 1}`, v }));
+  // Top using agencies: pick 8 from AGENCIES deterministically, weighted by feature hash
+  const h0 = hash(row.name);
+  const topAgencies = [...agencies]
+    .map((a, i) => ({ a, score: (((h0 + i * 2654435761) >>> 0) / 0xffffffff) * (a.users + 1) }))
+    .sort((x, y) => y.score - x.score)
+    .slice(0, 8)
+    .map(({ a }, i) => ({ name: a.name, contact: a.contact, uses: Math.max(1, Math.round(parseFloat(row.perMo + "") * (0.6 + ((h0 + i) % 5) * 0.2))) }));
+  // Wave adoption shares (synthetic)
+  const waveShares = waves.map((w, i) => {
+    const s = (((h0 + i * 7) >>> 0) / 0xffffffff) * 0.45 + 0.25 + (i === 0 ? 0.2 : 0);
+    return { name: w.long, pct: Math.min(0.98, s), count: Math.round(w.loggedIn[0] * Math.min(0.98, s)) };
+  });
+  const trendDir = row.delta > 1 ? "up" : row.delta < -1 ? "down" : "neutral";
+  const TrendArrow = row.delta >= 0 ? ArrowUp : ArrowDown;
+  const [agFocusName, setAgFocusName] = useState<string | null>(null);
+  return (
+    <div className="space-y-5">
+      <div>
+        <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.08em" }}>Feature</div>
+        <h3 className="text-[20px] font-bold mt-1" style={{ color: c.heading }}>{row.name}</h3>
+      </div>
+      <div className="grid grid-cols-4 gap-3">
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.04em" }}>Agencies</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{n(row.agencies)}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{pct(row.share)} of logged-in</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.04em" }}>Unique users</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{n(row.users)}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{(row.users / Math.max(1, row.agencies)).toFixed(1)} per agency</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.04em" }}>Uses</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{row.perMo}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>per active user</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.04em" }}>vs previous</div>
+          <div className="flex items-center gap-1 text-[22px] font-bold mt-1 tabular-nums" style={{ color: row.delta >= 0 ? c.up : c.down }}>
+            <TrendArrow className="w-5 h-5" strokeWidth={2.5} />{Math.abs(row.delta).toFixed(1)}%
+          </div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>vs. prior period</div>
+        </div>
+      </div>
+      <div className="rounded-xl px-5 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+        <div className="flex items-baseline justify-between gap-3 mb-5">
+          <h4 className="text-[15px] font-bold" style={{ color: c.heading }}>Daily active agencies</h4>
+          <span className="text-[12.5px]" style={{ color: c.faint }}>{periodLabel}</span>
+        </div>
+        <Sparkline points={seriesPoints} c={c} height={130} />
+      </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="rounded-xl px-5 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <h4 className="text-[15px] font-bold mb-4" style={{ color: c.heading }}>Top agencies using {row.name}</h4>
+          <div className="space-y-1">
+            {topAgencies.map(a => {
+              const full = agencies.find(x => x.name === a.name);
+              const expanded = agFocusName === a.name;
+              return (
+                <div key={a.name}>
+                  <button type="button" disabled={!full} onClick={() => setAgFocusName(expanded ? null : a.name)}
+                    aria-expanded={expanded}
+                    className="w-full flex items-center justify-between gap-3 px-2 py-2 -mx-2 rounded-md text-left cursor-pointer"
+                    style={{ background: "transparent" }}
+                    onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                    onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                    <div className="flex items-center gap-2 min-w-0">
+                      <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 transition-transform" style={{ color: c.faint, transform: expanded ? "rotate(0deg)" : "rotate(-90deg)" }} />
+                      <div className="min-w-0">
+                        <div className="text-[13.5px] font-medium truncate" style={{ color: c.heading }}>{a.name}</div>
+                        <div className="text-[11.5px]" style={{ color: c.faint }}>{a.contact}</div>
+                      </div>
+                    </div>
+                    <div className="text-[13px] font-semibold tabular-nums whitespace-nowrap" style={{ color: c.razz }}>{a.uses} uses / mo</div>
+                  </button>
+                  {expanded && full && (
+                    <AgencyInlinePanel agency={full} contextName={row.name} usageLabel="Uses / mo" usageValue={a.uses} c={c} periodLabel={periodLabel} onClose={() => setAgFocusName(null)} />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="rounded-xl px-5 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <h4 className="text-[15px] font-bold mb-4" style={{ color: c.heading }}>Adoption by wave</h4>
+          <div className="space-y-3.5">
+            {waveShares.map(w => (
+              <div key={w.name}>
+                <div className="flex justify-between text-[13px] mb-1.5">
+                  <span style={{ color: c.text }}>{w.name}</span>
+                  <span className="tabular-nums" style={{ color: c.muted }}>{w.count} · {pct(w.pct * 100)}</span>
+                </div>
+                <div className="h-2 rounded" style={{ background: c.track }}>
+                  <span className="block h-full rounded" style={{ width: `${w.pct * 100}%`, background: c.razz }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      {/* Suppress unused-trend warning in some color contexts */}
+      <span style={{ display: "none" }}>{trendDir}</span>
+    </div>
+  );
+}
+
+// First-level drill-down table for Most-used features.
+// Clickable rows open FeatureFocus; adds mini sparkline column + insight band + compare toggle.
+function MostUsedFeaturesDetail({ rows, c, periodLabel }: {
+  rows: { name: string; agencies: number; users: number; share: number; perMo: string; perUser: number; delta: number }[];
+  c: Colors; periodLabel: string;
+}) {
+  const [focused, setFocused] = useState<typeof rows[number] | null>(null);
+  const [cmp, setCmp] = useState<CmpState>({ mode: "off" });
+  const up = rows.filter(r => r.delta > 0.5).length;
+  const down = rows.filter(r => r.delta < -0.5).length;
+  const biggest = [...rows].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0];
+  const displayRows = rows.map(r => {
+    const factor = cmpFactor(cmp, r.delta, hash(r.name));
+    const altVal = cmp.mode === "off" ? r.agencies : r.agencies * factor;
+    const altDelta = cmp.mode === "off" ? r.delta : ((r.agencies - altVal) / Math.max(0.01, altVal)) * 100;
+    return { ...r, altVal: Math.round(altVal), altDelta };
+  });
+  const cols = "minmax(10rem,12rem) minmax(13rem,1fr) 6rem 3.5rem 3.5rem 4.5rem";
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl px-4 py-3 text-[13px]" style={{ background: c.track, border: `1px solid ${c.line}`, color: c.text }}>
+        <span style={{ color: c.text, fontWeight: 500 }}>{up} up</span>
+        <span style={{ color: c.faint }}> · </span>
+        <span style={{ color: c.text, fontWeight: 500 }}>{down} down</span>
+        <span style={{ color: c.faint }}> · Biggest mover </span>
+        <span style={{ color: c.heading, fontWeight: 600 }}>{biggest.name}</span>
+        <span style={{ color: biggest.delta >= 0 ? c.up : c.down, fontWeight: 600 }}> {biggest.delta >= 0 ? "+" : ""}{biggest.delta.toFixed(1)}%</span>
+      </div>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <ComparePicker cmp={cmp} setCmp={setCmp} c={c} />
+        <span className="text-[11.5px]" style={{ color: c.faint }}>Click any row for the feature detail</span>
+      </div>
+      <div className="rounded-xl" style={{ background: c.card, border: `1px solid ${c.line}`, overflowX: "auto" }}>
+        <div className="grid items-center gap-3 px-4 py-2.5 text-[11px] uppercase font-semibold" style={{ gridTemplateColumns: cols, color: c.faint, letterSpacing: "0.04em", background: c.track, borderBottom: `1px solid ${c.line}` }}>
+          <span>Feature</span>
+          <span>Adoption</span>
+          <span>Trend (30d)</span>
+          <span className="text-right">Users</span>
+          <span className="text-right">/ mo</span>
+          <span className="text-right">vs prev</span>
+        </div>
+        {displayRows.map(x => {
+          const trend = x.altDelta > 1 ? "up" : x.altDelta < -1 ? "down" : "neutral";
+          const series = featureSeries(x.name, Math.max(2, x.agencies / 30), 30, x.delta / 100);
+          const altLabel = `${x.altVal} · ${pct((x.altVal / Math.max(1, rows[0].agencies)) * 100)}`;
+          const expanded = focused?.name === x.name;
+          return (
+            <div key={x.name} style={{ borderBottom: `1px solid ${c.line}` }}>
+              <button type="button" onClick={() => setFocused(expanded ? null : x)} aria-expanded={expanded}
+                className="w-full grid items-center gap-3 px-4 py-2.5 text-left text-[13px] cursor-pointer"
+                style={{ gridTemplateColumns: cols, color: c.text, background: "transparent" }}
+                onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                <span className="truncate font-medium flex items-center gap-1.5" style={{ color: c.heading }} title={x.name}>
+                  <ChevronDown className="w-3 h-3 flex-shrink-0 transition-transform" style={{ color: c.faint, transform: expanded ? "rotate(0deg)" : "rotate(-90deg)" }} />
+                  {x.name}
+                </span>
+                <span className="flex items-center gap-2 min-w-0">
+                  <span className="h-2 rounded flex-1 min-w-[40px]" style={{ background: c.track }}>
+                    <span className="block h-full rounded" style={{ width: `${Math.max(2, (x.altVal / Math.max(1, rows[0].agencies)) * 100)}%`, background: c.razz }} />
+                  </span>
+                  <span className="text-[12px] tabular-nums whitespace-nowrap flex-shrink-0" style={{ color: c.muted, minWidth: 54, textAlign: "right" }}>{altLabel}</span>
+                </span>
+                <span><MiniSparkline values={series} c={c} trend={trend} /></span>
+                <span className="text-right tabular-nums" style={{ color: c.text }}>{n(x.users)}</span>
+                <span className="text-right tabular-nums" style={{ color: c.muted }}>{x.perMo}</span>
+                <span className="text-right text-[12.5px] font-semibold tabular-nums flex items-center justify-end gap-0.5" style={{ color: x.altDelta >= 0 ? c.up : c.down }}>
+                  {x.altDelta >= 0 ? <ArrowUp className="w-3 h-3" strokeWidth={2.5} /> : <ArrowDown className="w-3 h-3" strokeWidth={2.5} />}
+                  {Math.abs(x.altDelta).toFixed(1)}%
+                </span>
+              </button>
+              {expanded && (
+                <div className="ml-6 pl-4 py-4 pr-4" style={{ borderLeft: `2px solid ${c.razz}` }}>
+                  <FeatureFocus row={x} waves={WAVES} agencies={AGENCIES} c={c} periodLabel={periodLabel} onBack={() => setFocused(null)} />
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// Generic ranked-list drill-down table. Each row shows: name, bar+value, mini
+// sparkline, delta chip, and an optional extra numeric column. Rows are clickable
+// and open the caller-supplied focus view. Also shows an insight band and a
+// "rank by Current / Previous period / Last year" toggle.
+function RankedDetail<T extends { name: string; value: number; delta: number; extra?: number | string }>({
+  rows, c, periodLabel, valueHeader, valueFmt = n, extraHeader, upLabel = "up", downLabel = "down", unitSingular = "item", renderFocus,
+}: {
+  rows: T[]; c: Colors; periodLabel: string;
+  valueHeader: string; valueFmt?: (v: number) => string;
+  extraHeader?: string;
+  upLabel?: string; downLabel?: string; unitSingular?: string;
+  renderFocus: (row: T) => ReactNode;
+}) {
+  const [focused, setFocused] = useState<T | null>(null);
+  const [cmp, setCmp] = useState<CmpState>({ mode: "off" });
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    if (!wrapRef.current) return;
+    const el = wrapRef.current;
+    const ro = new ResizeObserver(entries => { for (const e of entries) setCompact(e.contentRect.width < 560); });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const up = rows.filter(r => r.delta > 0.5).length;
+  const down = rows.filter(r => r.delta < -0.5).length;
+  const biggest = [...rows].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0];
+  const topVal = Math.max(...rows.map(r => r.value), 1);
+  const displayRows = rows.map(r => {
+    const factor = cmpFactor(cmp, r.delta, hash(r.name));
+    const altVal = cmp.mode === "off" ? r.value : r.value * factor;
+    const altDelta = cmp.mode === "off" ? r.delta : ((r.value - altVal) / Math.max(0.01, altVal)) * 100;
+    return { ...r, altVal, altDelta };
+  });
+  const cols = compact
+    ? "minmax(0,1fr) 5rem 4.5rem"
+    : extraHeader
+      ? "minmax(10rem,12rem) minmax(13rem,1fr) 6rem 4rem 4.5rem"
+      : "minmax(10rem,12rem) minmax(13rem,1fr) 6rem 4.5rem";
+  return (
+    <div ref={wrapRef} className="space-y-4">
+      <div className="rounded-xl px-4 py-3 text-[13px]" style={{ background: c.track, border: `1px solid ${c.line}`, color: c.text }}>
+        <span style={{ color: c.text, fontWeight: 500 }}>{up} up</span>
+        <span style={{ color: c.faint }}> · </span>
+        <span style={{ color: c.text, fontWeight: 500 }}>{down} down</span>
+        <span style={{ color: c.faint }}> · Biggest mover </span>
+        <span style={{ color: c.heading, fontWeight: 600 }}>{biggest.name}</span>
+        <span style={{ color: biggest.delta >= 0 ? c.up : c.down, fontWeight: 600 }}> {biggest.delta >= 0 ? "+" : ""}{biggest.delta.toFixed(1)}%</span>
+      </div>
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <ComparePicker cmp={cmp} setCmp={setCmp} c={c} />
+        <span className="text-[11.5px]" style={{ color: c.faint }}>Click any row for the {unitSingular} detail</span>
+      </div>
+      <div className="rounded-xl" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+        <div className="grid items-center gap-3 px-4 py-2.5 text-[11px] uppercase font-semibold" style={{ gridTemplateColumns: cols, color: c.faint, letterSpacing: "0.04em", background: c.track, borderBottom: `1px solid ${c.line}` }}>
+          <span>Name</span>
+          {!compact && <span>{valueHeader}</span>}
+          <span className={compact ? "" : ""}>Trend</span>
+          {!compact && extraHeader && <span className="text-right">{extraHeader}</span>}
+          <span className="text-right">{cmp.mode === "off" ? "vs prev" : "vs cmp"}</span>
+        </div>
+        {displayRows.map(x => {
+          const trend = x.altDelta > 1 ? "up" : x.altDelta < -1 ? "down" : "neutral";
+          const series = featureSeries(x.name, Math.max(2, x.value / 30), 30, x.delta / 100);
+          const pctShare = (x.altVal / topVal) * 100;
+          const expanded = focused?.name === x.name;
+          return (
+            <div key={x.name} style={{ borderBottom: `1px solid ${c.line}` }}>
+              <button type="button" onClick={() => setFocused(expanded ? null : x)} aria-expanded={expanded}
+                className="w-full grid items-center gap-3 px-4 py-2.5 text-left text-[13px] cursor-pointer"
+                style={{ gridTemplateColumns: cols, color: c.text, background: "transparent" }}
+                onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                <span className="min-w-0 flex flex-col gap-0.5">
+                  <span className="truncate font-medium flex items-center gap-1.5" style={{ color: c.heading }} title={x.name}>
+                    <ChevronDown className="w-3 h-3 flex-shrink-0 transition-transform" style={{ color: c.faint, transform: expanded ? "rotate(0deg)" : "rotate(-90deg)" }} />
+                    {x.name}
+                  </span>
+                  {compact && (
+                    <span className="flex items-center gap-2 min-w-0 pl-4">
+                      <span className="h-1.5 rounded flex-1 min-w-[40px]" style={{ background: c.track }}>
+                        <span className="block h-full rounded" style={{ width: `${Math.max(2, pctShare)}%`, background: c.razz }} />
+                      </span>
+                      <span className="text-[11.5px] tabular-nums whitespace-nowrap flex-shrink-0" style={{ color: c.muted }}>{valueFmt(x.altVal)}{extraHeader && typeof x.extra !== "undefined" ? ` · ${x.extra} ${(extraHeader || "").toLowerCase()}` : ""}</span>
+                    </span>
+                  )}
+                </span>
+                {!compact && (
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="h-2 rounded flex-1 min-w-[40px]" style={{ background: c.track }}>
+                      <span className="block h-full rounded" style={{ width: `${Math.max(2, pctShare)}%`, background: c.razz }} />
+                    </span>
+                    <span className="text-[12px] tabular-nums whitespace-nowrap flex-shrink-0" style={{ color: c.muted, minWidth: 54, textAlign: "right" }}>{valueFmt(x.altVal)}</span>
+                  </span>
+                )}
+                <span><MiniSparkline values={series} c={c} trend={trend} width={compact ? 70 : 100} /></span>
+                {!compact && extraHeader && <span className="text-right tabular-nums" style={{ color: c.text }}>{x.extra ?? "—"}</span>}
+                <span className="text-right text-[12.5px] font-semibold tabular-nums flex items-center justify-end gap-0.5" style={{ color: x.altDelta >= 0 ? c.up : c.down }}>
+                  {x.altDelta >= 0 ? <ArrowUp className="w-3 h-3" strokeWidth={2.5} /> : <ArrowDown className="w-3 h-3" strokeWidth={2.5} />}
+                  {Math.abs(x.altDelta).toFixed(1)}%
+                </span>
+              </button>
+              {expanded && (
+                <div className="ml-6 pl-4 py-4 pr-4" style={{ borderLeft: `2px solid ${c.razz}` }}>
+                  {renderFocus(x)}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// Focus view for a single line of business (opened from Written premium drill-down).
+function LobFocus({ row, totalPremium, agencies, c, periodLabel }: {
+  row: { name: string; value: number; delta: number };
+  totalPremium: number; agencies: typeof AGENCIES; c: Colors; periodLabel: string;
+}) {
+  const series = featureSeries(row.name, Math.max(2, row.value / 30 / 1000), 30, row.delta / 100).map((v, i) => ({ l: `Day ${i + 1}`, v: v * 1000 }));
+  const h0 = hash(row.name);
+  const topAgencies = [...agencies]
+    .map((a, i) => ({ a, score: (((h0 + i * 2654435761) >>> 0) / 0xffffffff) * (a.users + 1) }))
+    .sort((x, y) => y.score - x.score).slice(0, 6)
+    .map(({ a }, i) => ({ name: a.name, contact: a.contact, premium: Math.round(row.value * (0.12 + ((h0 + i) % 6) * 0.015)) }));
+  const avgPolicy = Math.round(row.value / Math.max(1, Math.round(row.value / 12000)));
+  const policyCount = Math.round(row.value / avgPolicy);
+  const TrendArrow = row.delta >= 0 ? ArrowUp : ArrowDown;
+  const [agFocusName, setAgFocusName] = useState<string | null>(null);
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.08em" }}>Line of business</div>
+        <h3 className="text-[22px] font-bold mt-1" style={{ color: c.heading }}>{row.name}</h3>
+      </div>
+      <div className="grid grid-cols-4 gap-3">
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>Premium</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{prem(row.value)}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{pct((row.value / Math.max(1, totalPremium)) * 100)} of book</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>Policies</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{n(policyCount)}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>bound this range</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>Avg premium</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{prem(avgPolicy)}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>per policy</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>vs previous</div>
+          <div className="flex items-center gap-1 text-[22px] font-bold mt-1 tabular-nums" style={{ color: row.delta >= 0 ? c.up : c.down }}>
+            <TrendArrow className="w-5 h-5" strokeWidth={2.5} />{Math.abs(row.delta).toFixed(1)}%
+          </div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>vs. prior period</div>
+        </div>
+      </div>
+      <div className="rounded-xl px-5 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+        <div className="flex items-baseline justify-between gap-3 mb-5">
+          <h4 className="text-[15px] font-bold" style={{ color: c.heading }}>Bound premium</h4>
+          <span className="text-[12.5px]" style={{ color: c.faint }}>{periodLabel}</span>
+        </div>
+        <Sparkline points={series} c={c} fmt={prem} height={130} />
+      </div>
+      <div className="rounded-xl px-5 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+        <h4 className="text-[15px] font-bold mb-4" style={{ color: c.heading }}>Top agencies writing {row.name}</h4>
+        <div className="space-y-1">
+          {topAgencies.map(a => {
+            const full = agencies.find(x => x.name === a.name);
+            const expanded = agFocusName === a.name;
+            return (
+              <div key={a.name}>
+                <button type="button" disabled={!full} onClick={() => setAgFocusName(expanded ? null : a.name)}
+                  aria-expanded={expanded}
+                  className="w-full flex items-center justify-between gap-3 px-2 py-2 -mx-2 rounded-md text-left cursor-pointer"
+                  style={{ background: "transparent" }}
+                  onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 transition-transform" style={{ color: c.faint, transform: expanded ? "rotate(0deg)" : "rotate(-90deg)" }} />
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium truncate" style={{ color: c.heading }}>{a.name}</div>
+                      <div className="text-[11.5px]" style={{ color: c.faint }}>{a.contact}</div>
+                    </div>
+                  </div>
+                  <div className="text-[13px] font-semibold tabular-nums whitespace-nowrap" style={{ color: c.razz }}>{prem(a.premium)}</div>
+                </button>
+                {expanded && full && (
+                  <AgencyInlinePanel agency={full} contextName={row.name} usageLabel="Premium" usageValue={prem(a.premium)} c={c} periodLabel={periodLabel} onClose={() => setAgFocusName(null)} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Focus view for a single ProSuite tool.
+function ToolFocus({ row, c, periodLabel }: {
+  row: { name: string; value: number; delta: number; extra?: number | string };
+  c: Colors; periodLabel: string;
+}) {
+  const series = featureSeries(row.name, Math.max(2, row.value / 6), 30, row.delta / 100).map((v, i) => ({ l: `Day ${i + 1}`, v }));
+  const h0 = hash(row.name);
+  const topAgencies = [...AGENCIES]
+    .map((a, i) => ({ a, score: (((h0 + i * 2654435761) >>> 0) / 0xffffffff) * (a.users + 1) }))
+    .sort((x, y) => y.score - x.score).slice(0, 6)
+    .map(({ a }, i) => ({ name: a.name, contact: a.contact, sessions: Math.max(1, Math.round(row.value / 3 * (0.6 + ((h0 + i) % 5) * 0.2))) }));
+  const activeUsers = typeof row.extra === "number" ? row.extra : parseInt(String(row.extra || "0"));
+  const TrendArrow = row.delta >= 0 ? ArrowUp : ArrowDown;
+  const [agFocusName, setAgFocusName] = useState<string | null>(null);
+  return (
+    <div className="space-y-6">
+      <div>
+        <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.08em" }}>ProSuite tool</div>
+        <h3 className="text-[22px] font-bold mt-1" style={{ color: c.heading }}>{row.name}</h3>
+      </div>
+      <div className="grid grid-cols-4 gap-3">
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>Agencies</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{n(row.value)}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>have it enabled</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>Active users</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{n(activeUsers)}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>this {periodLabel}</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>Active rate</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{pct((activeUsers / Math.max(1, row.value * 3)) * 100)}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>of enabled users</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>vs previous</div>
+          <div className="flex items-center gap-1 text-[22px] font-bold mt-1 tabular-nums" style={{ color: row.delta >= 0 ? c.up : c.down }}>
+            <TrendArrow className="w-5 h-5" strokeWidth={2.5} />{Math.abs(row.delta).toFixed(1)}%
+          </div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>vs. prior period</div>
+        </div>
+      </div>
+      <div className="rounded-xl px-5 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+        <div className="flex items-baseline justify-between gap-3 mb-5">
+          <h4 className="text-[15px] font-bold" style={{ color: c.heading }}>Daily sessions</h4>
+          <span className="text-[12.5px]" style={{ color: c.faint }}>{periodLabel}</span>
+        </div>
+        <Sparkline points={series} c={c} height={130} />
+      </div>
+      <div className="rounded-xl px-5 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+        <h4 className="text-[15px] font-bold mb-4" style={{ color: c.heading }}>Top agencies using {row.name}</h4>
+        <div className="space-y-1">
+          {topAgencies.map(a => {
+            const full = AGENCIES.find(x => x.name === a.name);
+            const expanded = agFocusName === a.name;
+            return (
+              <div key={a.name}>
+                <button type="button" disabled={!full} onClick={() => setAgFocusName(expanded ? null : a.name)}
+                  aria-expanded={expanded}
+                  className="w-full flex items-center justify-between gap-3 px-2 py-2 -mx-2 rounded-md text-left cursor-pointer"
+                  style={{ background: "transparent" }}
+                  onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 transition-transform" style={{ color: c.faint, transform: expanded ? "rotate(0deg)" : "rotate(-90deg)" }} />
+                    <div className="min-w-0">
+                      <div className="text-[13.5px] font-medium truncate" style={{ color: c.heading }}>{a.name}</div>
+                      <div className="text-[11.5px]" style={{ color: c.faint }}>{a.contact}</div>
+                    </div>
+                  </div>
+                  <div className="text-[13px] font-semibold tabular-nums whitespace-nowrap" style={{ color: c.razz }}>{a.sessions} sessions / mo</div>
+                </button>
+                {expanded && full && (
+                  <AgencyInlinePanel agency={full} contextName={row.name} usageLabel="Sessions / mo" usageValue={a.sessions} c={c} periodLabel={periodLabel} onClose={() => setAgFocusName(null)} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Quote funnel drill-down: per-stage drop-off + bound-rate trend + insight band.
+// Shows absolute counts, step-over-step conversion, drop-count, and highlights
+// the worst stage.
+function QuoteFunnelDetail({ steps, c, periodLabel, bindRate }: { steps: number[]; c: Colors; periodLabel: string; bindRate: string }) {
+  const rows = FUNNEL_STEPS.map((name, i) => {
+    const prev = i > 0 ? steps[i - 1] : steps[0];
+    const conv = i === 0 ? 1 : (prev > 0 ? steps[i] / prev : 0);
+    const drop = i === 0 ? 0 : Math.max(0, prev - steps[i]);
+    return { name, count: steps[i], conv, drop };
+  });
+  const worst = [...rows.slice(1)].sort((a, b) => a.conv - b.conv)[0];
+  const trend = featureSeries("quote-bind-rate", 7.8, 30, 0.08).map((v, i) => ({ l: `Day ${i + 1}`, v }));
+  return (
+    <div className="space-y-5">
+      <div className="rounded-xl px-4 py-3 flex items-center gap-3" style={{ background: c.track, border: `1px solid ${c.line}` }}>
+        <AlertCircle className="w-4 h-4 flex-shrink-0" style={{ color: c.down }} strokeWidth={2.25} />
+        <div className="text-[13px]" style={{ color: c.text }}>
+          <span style={{ color: c.heading, fontWeight: 600 }}>Biggest drop-off: </span>
+          {rows.find(r => r.name === worst.name && rows.indexOf(r) > 0)
+            ? <>{FUNNEL_STEPS[rows.findIndex(r => r.name === worst.name) - 1]} → {worst.name.toLowerCase()}</>
+            : worst.name}
+          <span style={{ color: c.faint }}>. Only </span>
+          <span style={{ color: c.down, fontWeight: 600 }}>{pct(worst.conv * 100)}</span>
+          <span style={{ color: c.faint }}> continue. </span>
+          <span style={{ color: c.muted }}>Fix this stage first.</span>
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-3">
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>View to bind</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{bindRate}%</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>end-to-end conversion</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>Bound</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{n(steps[4])}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>of {n(steps[0])} views</div>
+        </div>
+        <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint }}>Drop volume</div>
+          <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{n(rows.reduce((a, b) => a + b.drop, 0))}</div>
+          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>lost across stages</div>
+        </div>
+      </div>
+      <div className="rounded-xl overflow-hidden" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+        <div className="grid items-center gap-3 px-4 py-2.5 text-[11px] uppercase font-semibold" style={{ gridTemplateColumns: "minmax(9rem,12rem) minmax(0,1fr) 5rem 5rem 5rem", color: c.faint, letterSpacing: "0.04em", background: c.track, borderBottom: `1px solid ${c.line}` }}>
+          <span>Stage</span>
+          <span>Volume</span>
+          <span className="text-right">Count</span>
+          <span className="text-right">Conv.</span>
+          <span className="text-right">Dropped</span>
+        </div>
+        {rows.map((r, i) => {
+          const isWorst = i > 0 && r === worst;
+          return (
+            <div key={r.name} className="grid items-center gap-3 px-4 py-2.5 text-[13px]" style={{ gridTemplateColumns: "minmax(9rem,12rem) minmax(0,1fr) 5rem 5rem 5rem", borderBottom: `1px solid ${c.line}`, color: c.text, background: isWorst ? "rgba(220,38,38,0.05)" : "transparent" }}>
+              <span className="truncate font-medium flex items-center gap-2" style={{ color: c.heading }}>
+                {isWorst && <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" style={{ color: c.down }} />}
+                {r.name}
+              </span>
+              <span className="flex items-center gap-2 min-w-0">
+                <span className="h-2 rounded flex-1" style={{ background: c.track }}>
+                  <span className="block h-full rounded" style={{ width: `${Math.max(2, (r.count / Math.max(1, steps[0])) * 100)}%`, background: c.razz }} />
+                </span>
+              </span>
+              <span className="text-right tabular-nums" style={{ color: c.heading, fontWeight: 500 }}>{n(r.count)}</span>
+              <span className="text-right tabular-nums" style={{ color: i === 0 ? c.faint : (r.conv < 0.5 ? c.down : c.muted) }}>{i === 0 ? "start" : pct(r.conv * 100)}</span>
+              <span className="text-right tabular-nums" style={{ color: r.drop > 0 ? c.down : c.faint }}>{i === 0 ? "—" : n(r.drop)}</span>
+            </div>
+          );
+        })}
+      </div>
+      <div className="rounded-xl px-5 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+        <div className="flex items-baseline justify-between gap-3 mb-5">
+          <h4 className="text-[15px] font-bold" style={{ color: c.heading }}>Bind rate trend</h4>
+          <span className="text-[12.5px]" style={{ color: c.faint }}>{periodLabel}</span>
+        </div>
+        <Sparkline points={trend} c={c} fmt={v => `${v.toFixed(1)}%`} height={130} />
+      </div>
+    </div>
+  );
+}
+
+// Drilldown drawer — slides in from the right with a backdrop. Shows the
+// metric's current value, change vs. the prior period, and a breakdown chart
+// supplied by the tile. Esc or backdrop click closes it.
+function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onClose }: { tile: Tile; periodLabel: string; prevLabel: string; scopeLabel: string; rangeId: string; c: Colors; onClose: () => void }) {
+  const [compareMode, setCompareMode] = useState<"off" | "prev" | "year">("off");
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [onClose]);
+  const v = tile.v;
+  const d = v ? delta(v) : 0;
+  const good = tile.lowerIsBetter ? d <= 0 : d >= 0;
+  const Arrow = d >= 0 ? ArrowUp : ArrowDown;
+  const fmt = tile.fmt ?? n;
+  const bigValue = tile.text ?? (v ? fmt(v[0]) : "—");
+  // Compare-mode derived values (only when tile.compare is provided).
+  const cmp = tile.compare;
+  const cmpFmt = cmp?.fmt ?? n;
+  const cmpGhost = cmp && compareMode === "prev" ? cmp.prev : cmp && compareMode === "year" ? cmp.lastYear : undefined;
+  const cmpGhostLabel = compareMode === "prev" ? "Previous period" : compareMode === "year" ? "Same period last year" : "";
+  const sum = (xs?: SeriesPoint[]) => xs ? xs.reduce((a, b) => a + b.v, 0) : 0;
+  const curSum = cmp ? sum(cmp.current) : 0;
+  const cmpSum = sum(cmpGhost);
+  const cmpDelta = cmpSum > 0 ? ((curSum - cmpSum) / cmpSum) * 100 : 0;
+  const cmpGood = tile.lowerIsBetter ? cmpDelta <= 0 : cmpDelta >= 0;
+  const CmpArrow = cmpDelta >= 0 ? ArrowUp : ArrowDown;
+  return (
+    <div role="dialog" aria-modal="true" aria-label={tile.label}
+      className="fixed inset-0 z-50 flex items-center justify-center p-6"
+      style={{ background: "rgba(10,12,24,0.45)" }} onClick={onClose}>
+      <div
+        className="w-full max-w-[860px] flex flex-col rounded-2xl overflow-hidden"
+        onClick={e => e.stopPropagation()}
+        style={{ background: c.card, maxHeight: "88vh", border: `1px solid ${c.line}`, boxShadow: "0 24px 80px rgba(0,0,0,0.28)" }}>
+        <div className="flex items-start justify-between gap-3 px-6 py-5 flex-shrink-0">
+          <div className="min-w-0">
+            <div className="text-[12px] uppercase font-semibold" style={{ color: c.razz, letterSpacing: "0.08em" }}>Metric</div>
+            <h3 className="text-[20px] font-bold mt-1" style={{ color: c.heading }}>{tile.label}</h3>
+            {tile.detailNote && <div className="text-[13px] mt-1" style={{ color: c.faint }}>{tile.detailNote}</div>}
+          </div>
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <button type="button" onClick={() => {
+              const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+              const esc = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+              const rows: string[][] = tile.exportRows
+                ? tile.exportRows()
+                : v
+                  ? [["Metric", `Current (${periodLabel})`, `Previous (${prevLabel})`, "Change %"], [tile.label, fmt(v[0]), fmt(v[1]), v[1] > 0 ? `${d >= 0 ? "+" : ""}${d.toFixed(1)}%` : "—"]]
+                  : [["Metric", "Value"], [tile.label, bigValue]];
+              const csv = rows.map(r => r.map(esc).join(",")).join("\n");
+              const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url; a.download = `${slug(scopeLabel)}_${slug(tile.label)}_${rangeId}.csv`;
+              document.body.appendChild(a); a.click(); a.remove();
+              URL.revokeObjectURL(url);
+            }} aria-label="Export this metric as CSV" title="Export this metric as CSV"
+              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium cursor-pointer" style={{ color: c.razz, background: "transparent", border: `1px solid ${c.line}` }}>
+              <Download className="w-3.5 h-3.5" strokeWidth={2.25} />
+              Export
+            </button>
+            <button type="button" onClick={onClose} aria-label="Close"
+              className="rounded-lg p-1.5 cursor-pointer" style={{ color: c.faint, background: "transparent", border: `1px solid ${c.line}` }}>
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+        <div className="mx-6" style={{ borderTop: `1px solid ${c.line}` }} />
+
+        <div className="flex-1 overflow-y-auto">
+          <div className="px-6 py-6 space-y-6">
+            {/* Headline value — only when this is a real KPI (has v).
+                For summary tiles (count/text only), skip it: the header
+                already carries title + insight, and the detail is the content. */}
+            {v && (
+              <div>
+                <div className="text-[44px] font-bold leading-none tracking-tight" style={{ color: c.heading }}>{bigValue}</div>
+                <div className="text-[13.5px] mt-2" style={{ color: c.faint }}>{tile.sub ?? `in ${periodLabel}`}</div>
+                {v[1] > 0 && (
+                  <div className="flex items-center gap-1.5 text-[13.5px] font-medium mt-3" style={{ color: good ? c.up : c.down }}>
+                    <Arrow className="w-4 h-4" strokeWidth={2.5} />{Math.abs(d).toFixed(1)}% vs. {prevLabel}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Trend chart card (compare-enabled tile) */}
+            {cmp ? (
+              <div className="rounded-xl px-5 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+                <div className="flex items-baseline justify-between gap-3 mb-5">
+                  <h3 className="text-[15px] font-bold" style={{ color: c.heading }}>{tile.label}</h3>
+                  <span className="text-[12.5px]" style={{ color: c.faint }}>{periodLabel}</span>
+                </div>
+                <Sparkline points={cmp.current} c={c} fmt={cmpFmt} ghost={cmpGhost} height={140} />
+                <div className="flex items-center gap-5 mt-5 text-[12px]" style={{ color: c.muted }}>
+                  <span className="flex items-center gap-2"><span style={{ width: 16, height: 2.5, background: c.razz, borderRadius: 2 }} />Current</span>
+                  {compareMode !== "off" && (
+                    <span className="flex items-center gap-2"><span style={{ width: 16, height: 0, borderTop: `2px dashed ${c.muted}` }} />{cmpGhostLabel}</span>
+                  )}
+                </div>
+              </div>
+            ) : (tile.detail ?? (
+              <div className="text-[13.5px] rounded-xl px-4 py-3" style={{ color: c.faint, background: c.track, border: `1px solid ${c.line}` }}>
+                No breakdown available for this metric yet.
+              </div>
+            ))}
+
+            {/* Compare section */}
+            {cmp && (
+              <div>
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <h4 className="text-[13px] font-semibold uppercase" style={{ color: c.faint, letterSpacing: "0.06em" }}>Compare</h4>
+                </div>
+                <div className="flex gap-1 p-1 rounded-lg" role="tablist" style={{ background: c.track, border: `1px solid ${c.line}` }}>
+                  {([
+                    ["off", "Off", false],
+                    ["prev", "Previous period", !cmp.prev],
+                    ["year", "Last year", !cmp.lastYear],
+                  ] as const).map(([k, l, disabled]) => {
+                    const on = compareMode === k;
+                    return (
+                      <button key={k} type="button" disabled={disabled} onClick={() => setCompareMode(k)}
+                        className="flex-1 text-[13px] py-1.5 px-2 rounded-md cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                        style={{ color: on ? c.razz : c.muted, background: on ? c.card : "transparent", fontWeight: on ? 600 : 500, border: on ? `1px solid ${c.line}` : "1px solid transparent" }}>
+                        {l}
+                      </button>
+                    );
+                  })}
+                </div>
+                {compareMode !== "off" && cmpGhost && cmpSum > 0 && (
+                  <div className="grid grid-cols-3 gap-3 mt-4">
+                    <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+                      <div className="text-[11.5px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.04em" }}>Current</div>
+                      <div className="text-[22px] font-bold mt-1" style={{ color: c.heading }}>{cmpFmt(curSum)}</div>
+                      <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{periodLabel}</div>
+                    </div>
+                    <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+                      <div className="text-[11.5px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.04em" }}>{compareMode === "prev" ? "Previous" : "Last year"}</div>
+                      <div className="text-[22px] font-bold mt-1" style={{ color: c.muted }}>{cmpFmt(cmpSum)}</div>
+                      <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{cmpGhostLabel.toLowerCase()}</div>
+                    </div>
+                    <div className="rounded-lg px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+                      <div className="text-[11.5px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.04em" }}>Change</div>
+                      <div className="flex items-center gap-1 text-[22px] font-bold mt-1" style={{ color: cmpGood ? c.up : c.down }}>
+                        <CmpArrow className="w-5 h-5" strokeWidth={2.5} />{Math.abs(cmpDelta).toFixed(1)}%
+                      </div>
+                      <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{cmpGood ? "better" : "worse"}</div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -224,7 +1268,7 @@ function Bars({ items, fmt = n, c }: { items: Item[]; fmt?: (v: number) => strin
         <div key={s.name}>
           <div className="grid items-center gap-3" style={{ gridTemplateColumns: "minmax(0,9.5rem) minmax(0,1fr) 3.75rem" }}>
             <span className="text-[14px] truncate" style={{ color: c.text }} title={s.name}>{s.name}</span>
-            <span className="h-3 rounded" style={{ background: c.track }}>
+            <span className="h-3 rounded" style={{ background: c.track }} title={`${s.name}: ${fmt(s.value)}`}>
               <span className="block h-full rounded" style={{ width: `${s.value > 0 ? Math.max(2, (s.value / max) * 100) : 0}%`, background: c.razz }} />
             </span>
             <span className="text-[14px] font-medium text-right" style={{ color: c.heading }}>{fmt(s.value)}</span>
@@ -270,6 +1314,206 @@ function Stacked({ rows, legend, c }: { rows: { name: string; total: number; par
   );
 }
 
+// Donut chart for share-of-total breakdowns (e.g. line of business mix,
+// device split, traffic sources). Legend to the right with percentages.
+function Donut({ items, c, fmt, size = 200 }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number }) {
+  const total = items.reduce((a, b) => a + b.value, 0) || 1;
+  const palette = [c.razz, "#9B7BFF", "#5C2ED4", c.razzLight, "#D36BEA", "#F0A6C9", c.track];
+  const cx = size / 2, cy = size / 2;
+  const rOut = size * 0.47, rIn = size * 0.29;
+  const p = (a: number, r: number) => [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
+  let acc = 0;
+  const arcs = items.map(it => {
+    const a0 = (acc / total) * 2 * Math.PI - Math.PI / 2;
+    acc += it.value;
+    const a1 = (acc / total) * 2 * Math.PI - Math.PI / 2;
+    const large = a1 - a0 > Math.PI ? 1 : 0;
+    const [x1, y1] = p(a0, rOut), [x2, y2] = p(a1, rOut), [x3, y3] = p(a1, rIn), [x4, y4] = p(a0, rIn);
+    return `M ${x1} ${y1} A ${rOut} ${rOut} 0 ${large} 1 ${x2} ${y2} L ${x3} ${y3} A ${rIn} ${rIn} 0 ${large} 0 ${x4} ${y4} Z`;
+  });
+  return (
+    <div className="flex items-center justify-center gap-16 flex-wrap">
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} className="flex-shrink-0">
+        {arcs.map((d, i) => (
+          <path key={i} d={d} fill={palette[i % palette.length]} style={{ cursor: "pointer" }}>
+            <title>{items[i].name}: {fmt ? fmt(items[i].value) : `${Math.round((items[i].value / total) * 100)}%`}</title>
+          </path>
+        ))}
+      </svg>
+      <div className="space-y-2" style={{ minWidth: 240, maxWidth: 340 }}>
+        {items.map((it, i) => (
+          <div key={it.name} className="flex items-center gap-3 text-[14px]">
+            <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: palette[i % palette.length] }} />
+            <span className="flex-1 truncate" style={{ color: c.text }} title={it.name}>{it.name}</span>
+            <span className="font-medium tabular-nums flex-shrink-0" style={{ color: c.heading, paddingLeft: 24 }}>{fmt ? fmt(it.value) : `${Math.round((it.value / total) * 100)}%`}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Trend sparkline for a short time series. Hover a point for the value.
+function Sparkline({ points, c, fmt = n, height = 110, ghost, ghostLabel }: { points: { l: string; v: number }[]; c: Colors; fmt?: (v: number) => string; height?: number; ghost?: { l: string; v: number }[]; ghostLabel?: string }) {
+  if (points.length === 0) return null;
+  const hasGhost = ghost && ghost.length > 0;
+  const allValues = hasGhost ? [...points.map(p => p.v), ...ghost!.map(p => p.v)] : points.map(p => p.v);
+  const values = points.map(p => p.v);
+  const max = Math.max(...allValues);
+  const min = Math.min(...allValues);
+  const range = Math.max(1, max - min);
+  const padXPct = 2.5, padYPx = 14;
+  const h = height - padYPx * 2;
+  const xPct = (i: number) => padXPct + (points.length > 1 ? (i / (points.length - 1)) * (100 - padXPct * 2) : 0);
+  const yPx = (v: number) => padYPx + h - ((v - min) / range) * h;
+  const pathD = points.map((p, i) => `${i === 0 ? "M" : "L"} ${xPct(i).toFixed(3)} ${yPx(p.v).toFixed(2)}`).join(" ");
+  const areaD = pathD + ` L ${xPct(points.length - 1).toFixed(3)} ${(height - padYPx).toFixed(2)} L ${xPct(0).toFixed(3)} ${(height - padYPx).toFixed(2)} Z`;
+  // Markers: show first, last, max, min only when dense; show all when sparse
+  const showAll = points.length <= 12;
+  const markIdxs = new Set<number>();
+  if (showAll) points.forEach((_, i) => markIdxs.add(i));
+  else {
+    markIdxs.add(0);
+    markIdxs.add(points.length - 1);
+    markIdxs.add(values.indexOf(max));
+    markIdxs.add(values.indexOf(min));
+  }
+  // Axis labels: show at most ~6 evenly spaced labels
+  const labelStep = Math.max(1, Math.ceil(points.length / 6));
+  // Y-axis ticks: pick a nice step giving 3-5 ticks. For small ranges, use the actual min/max.
+  const niceStep = (span: number) => {
+    const mag = Math.pow(10, Math.floor(Math.log10(Math.max(1, span))));
+    const norm = span / mag;
+    const step = norm > 5 ? 2 : norm > 2 ? 1 : norm > 1 ? 0.5 : 0.2;
+    return step * mag;
+  };
+  const step = niceStep(range);
+  const niceMin = Math.floor(min / step) * step;
+  const niceMax = Math.ceil(max / step) * step;
+  const yTicks: number[] = [];
+  for (let v = niceMin; v <= niceMax + 1e-9; v += step) yTicks.push(v);
+  const Y_AXIS_W = 42;
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
+  const onMouseMove = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const xPercent = ((e.clientX - rect.left) / rect.width) * 100;
+    let best = 0, bestD = Infinity;
+    points.forEach((_, i) => {
+      const d = Math.abs(xPct(i) - xPercent);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    setHoverIdx(best);
+  };
+  const ghostAt = (i: number) => hasGhost && ghost![i] ? ghost![i].v : undefined;
+  return (
+    <div className="relative flex gap-2" style={{ paddingBottom: 22 }}>
+      {/* Y-axis labels — aligned to the chart's inner plot area */}
+      <div className="relative flex-shrink-0" style={{ width: Y_AXIS_W, height }}>
+        {yTicks.map(v => {
+          const vClamped = Math.max(min, Math.min(max, v));
+          const top = padYPx + h - ((vClamped - min) / range) * h;
+          return (
+            <span key={v} className="absolute text-[11px] tabular-nums whitespace-nowrap" style={{ right: 4, top, transform: "translateY(-50%)", color: c.faint }}>
+              {fmt(v)}
+            </span>
+          );
+        })}
+      </div>
+      <div className="relative flex-1" style={{ height }} onMouseMove={onMouseMove} onMouseLeave={() => setHoverIdx(null)}>
+        <svg viewBox={`0 0 100 ${height}`} className="block w-full" style={{ height }} preserveAspectRatio="none">
+          {/* horizontal gridlines at each Y tick */}
+          {yTicks.map(v => {
+            const vClamped = Math.max(min, Math.min(max, v));
+            const y = padYPx + h - ((vClamped - min) / range) * h;
+            return <line key={v} x1={0} y1={y} x2={100} y2={y} stroke={c.line} strokeWidth={1} vectorEffect="non-scaling-stroke" />;
+          })}
+          <path d={areaD} fill={c.razz} fillOpacity={0.12} />
+          {hasGhost && (() => {
+            const gN = ghost!.length;
+            const gxPct = (i: number) => padXPct + (gN > 1 ? (i / (gN - 1)) * (100 - padXPct * 2) : 0);
+            const gPath = ghost!.map((p, i) => `${i === 0 ? "M" : "L"} ${gxPct(i).toFixed(3)} ${yPx(p.v).toFixed(2)}`).join(" ");
+            return <path d={gPath} fill="none" stroke={c.muted} strokeWidth={1.75} strokeDasharray="4 3" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" opacity={0.75} />;
+          })()}
+          <path d={pathD} fill="none" stroke={c.razz} strokeWidth={2.25} vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />
+          {hoverIdx !== null && (
+            <line x1={xPct(hoverIdx)} y1={padYPx - 2} x2={xPct(hoverIdx)} y2={height - padYPx} stroke={c.faint} strokeWidth={1} strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+          )}
+        </svg>
+        {hasGhost && ghostLabel && (
+          <div className="absolute flex items-center gap-3 text-[11px]" style={{ top: 0, right: 2, color: c.muted }}>
+            <span className="flex items-center gap-1.5"><span style={{ width: 14, height: 2, background: c.razz, display: "inline-block" }} />Current</span>
+            <span className="flex items-center gap-1.5"><span style={{ width: 14, height: 0, borderTop: `2px dashed ${c.muted}`, display: "inline-block" }} />{ghostLabel}</span>
+          </div>
+        )}
+        {Array.from(markIdxs).map(i => (
+          <span
+            key={i}
+            className="absolute rounded-full pointer-events-none"
+            style={{
+              left: `${xPct(i)}%`,
+              top: `${yPx(points[i].v)}px`,
+              width: 8,
+              height: 8,
+              transform: "translate(-50%, -50%)",
+              background: c.card,
+              border: `2px solid ${c.razz}`,
+            }}
+          />
+        ))}
+        {hoverIdx !== null && (
+          <>
+            <span className="absolute rounded-full pointer-events-none" style={{
+              left: `${xPct(hoverIdx)}%`, top: `${yPx(points[hoverIdx].v)}px`,
+              width: 10, height: 10, transform: "translate(-50%, -50%)",
+              background: c.razz, border: `2px solid ${c.card}`, boxShadow: "0 0 0 1px rgba(0,0,0,0.08)",
+            }} />
+            <div className="absolute pointer-events-none rounded-lg px-3 py-2 text-[12px] whitespace-nowrap" style={{
+              left: `${xPct(hoverIdx)}%`,
+              top: Math.max(0, yPx(points[hoverIdx].v) - 58),
+              transform: `translateX(${xPct(hoverIdx) > 70 ? "-100%" : xPct(hoverIdx) < 15 ? "0" : "-50%"})`,
+              background: c.card, color: c.heading, border: `1px solid ${c.line}`, boxShadow: "0 6px 20px rgba(10,12,24,0.12)", zIndex: 5, minWidth: 90,
+            }}>
+              <div className="text-[11px] mb-0.5" style={{ color: c.faint, letterSpacing: "0.02em" }}>{points[hoverIdx].l}</div>
+              <div className="flex items-center gap-2">
+                <span className="inline-block w-2 h-2 rounded-full" style={{ background: c.razz }} />
+                <span className="text-[11.5px]" style={{ color: c.muted }}>Current</span>
+                <span className="font-semibold tabular-nums ml-auto" style={{ color: c.heading }}>{fmt(points[hoverIdx].v)}</span>
+              </div>
+              {ghostAt(hoverIdx) !== undefined && (
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="inline-block" style={{ width: 8, height: 0, borderTop: `2px dashed ${c.muted}` }} />
+                  <span className="text-[11.5px]" style={{ color: c.muted }}>{ghostLabel ?? "Previous"}</span>
+                  <span className="font-semibold tabular-nums ml-auto" style={{ color: c.text }}>{fmt(ghostAt(hoverIdx)!)}</span>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+      <div className="absolute" style={{ bottom: 0, left: Y_AXIS_W + 8, right: 0, height: 16, color: c.faint }}>
+        {points.map((p, i) => {
+          const last = points.length - 1;
+          const visible = i === last || (i % labelStep === 0 && i + labelStep <= last);
+          if (!visible) return null;
+          const isFirst = i === 0;
+          const isLast = i === points.length - 1;
+          return (
+            <span
+              key={i}
+              className="absolute text-[11px] whitespace-nowrap"
+              style={{
+                left: `${xPct(i)}%`,
+                transform: isFirst ? "translateX(0)" : isLast ? "translateX(-100%)" : "translateX(-50%)",
+                top: 0,
+              }}
+            >{p.l}</span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function Funnel({ steps, c, showStep }: { steps: number[]; c: Colors; showStep?: boolean }) {
   const top = steps[0] || 1;
   return (
@@ -277,7 +1521,7 @@ function Funnel({ steps, c, showStep }: { steps: number[]; c: Colors; showStep?:
       {steps.map((v, i) => (
         <div key={FUNNEL_STEPS[i]} className="grid items-center gap-3" style={{ gridTemplateColumns: showStep ? "minmax(0,9rem) minmax(0,1fr) 3.75rem 4.5rem" : "minmax(0,9rem) minmax(0,1fr) 3.75rem" }}>
           <span className="text-[14px] truncate" style={{ color: c.text }}>{FUNNEL_STEPS[i]}</span>
-          <span className="h-3.5 rounded" style={{ background: c.track }}>
+          <span className="h-3.5 rounded" style={{ background: c.track }} title={`${FUNNEL_STEPS[i]}: ${n(v)}${i > 0 && steps[i-1] > 0 ? ` (${r((v/steps[i-1])*100)}% from ${FUNNEL_STEPS[i-1]})` : ""}`}>
             <span className="block h-full rounded" style={{ width: `${v > 0 ? Math.max(2, (v / top) * 100) : 0}%`, background: c.razz }} />
           </span>
           <span className="text-[14px] font-medium text-right" style={{ color: c.heading }}>{n(v)}</span>
@@ -288,16 +1532,50 @@ function Funnel({ steps, c, showStep }: { steps: number[]; c: Colors; showStep?:
   );
 }
 
-function Attention({ icon: Icon, count, title, body, c }: { icon: typeof UserX; count: number | string; title: string; body: string; c: Colors }) {
-  return (
-    <div className="flex items-center gap-3.5 rounded-xl px-4 py-3.5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+function Attention({ icon: Icon, count, title, body, c, onClick }: { icon: typeof UserX; count: number | string; title: string; body: string; c: Colors; onClick?: () => void }) {
+  const inner = (
+    <>
       <span className="flex items-center justify-center w-10 h-10 rounded-full flex-shrink-0" style={{ background: c.track }}>
         <Icon className="w-5 h-5" style={{ color: c.razz }} strokeWidth={2.25} />
       </span>
-      <div>
+      <div className="min-w-0 text-left">
         <div className="text-[15px] font-bold" style={{ color: c.heading }}>{count} {title}</div>
         <div className="text-[13.5px] mt-0.5" style={{ color: c.muted }}>{body}</div>
       </div>
+    </>
+  );
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick}
+        className="flex items-center gap-3.5 rounded-xl px-4 py-3.5 w-full cursor-pointer transition-colors"
+        style={{ background: c.card, border: `1px solid ${c.line}` }}
+        onMouseEnter={e => (e.currentTarget.style.borderColor = c.razz)}
+        onMouseLeave={e => (e.currentTarget.style.borderColor = c.line)}>
+        {inner}
+      </button>
+    );
+  }
+  return (
+    <div className="flex items-center gap-3.5 rounded-xl px-4 py-3.5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+      {inner}
+    </div>
+  );
+}
+
+// Simple agency row list used in drill-down drawers.
+function AgencyList({ rows, c }: { rows: { name: string; sub: string; right?: string; tone?: "up" | "down" | "warn" }[]; c: Colors }) {
+  const toneColor = (t?: "up" | "down" | "warn") => t === "up" ? c.up : t === "down" ? c.down : t === "warn" ? c.warn : c.faint;
+  return (
+    <div>
+      {rows.map((r, i) => (
+        <div key={r.name + i} className="flex items-center gap-3 py-2.5" style={{ borderTop: i === 0 ? undefined : `1px solid ${c.line}` }}>
+          <div className="min-w-0 flex-1">
+            <div className="text-[13.5px] truncate" style={{ color: c.text, fontWeight: 600 }}>{r.name}</div>
+            <div className="text-[12.5px] truncate" style={{ color: c.faint }}>{r.sub}</div>
+          </div>
+          {r.right && <span className="text-[12.5px] font-medium flex-shrink-0" style={{ color: toneColor(r.tone) }}>{r.right}</span>}
+        </div>
+      ))}
     </div>
   );
 }
@@ -362,7 +1640,9 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
   const [scope, setScope] = useState<Scope>({ kind: "all" });
   const [rangeOpen, setRangeOpen] = useState(false);
   const [scopeOpen, setScopeOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<Tile | null>(null);
 
   const c: Colors = {
     heading: isDark ? "#F9FAFB" : "#1C2030",
@@ -431,11 +1711,33 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
     steps.forEach((v, i) => { if (i > 0 && steps[i - 1] > 0 && v / steps[i - 1] < drop.rate) drop = { i, rate: v / steps[i - 1] }; });
 
     if (curTab === "Overview") {
+      const trendCard = (
+        <Card title={`New agencies · ${rangeInfo.label.toLowerCase()}`} note={`${n(R.series.reduce((a, b) => a + b.c, 0))} total`} c={c}>
+          <Sparkline points={R.series.map(s => ({ l: s.l, v: s.c }))} c={c} />
+        </Card>
+      );
+      const waveStacked = (
+        <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}>
+          <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
+        </Card>
+      );
+      const funnelCard = (
+        <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}>
+          <Funnel steps={steps} c={c} showStep />
+        </Card>
+      );
+      const premiumDonut = (
+        <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
+          <Donut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
+        </Card>
+      );
       tiles = [
-        { label: "Agencies active", v: agActive },
-        { label: "Quotes bound", v: funnel[4] },
-        { label: "Written premium", v: premium, fmt: prem },
-        wave && scope.kind === "wave" && scope.w !== 2 ? { label: "Never logged in", v: never, lowerIsBetter: true } : { label: "New agencies", v: onboarded },
+        { label: "Agencies active", v: agActive, detailNote: "Agencies with at least one sign-in in this range.", detail: <>{waveStacked}{trendCard}</> },
+        { label: "Quotes bound", v: funnel[4], detailNote: "Policies bound through NorbieLink.", detail: funnelCard },
+        { label: "Written premium", v: premium, fmt: prem, detailNote: "Bound premium, by line of business.", detail: premiumDonut },
+        wave && scope.kind === "wave" && scope.w !== 2
+          ? { label: "Never logged in", v: never, lowerIsBetter: true, detailNote: "Agencies invited but never signed in.", detail: waveStacked }
+          : { label: "New agencies", v: onboarded, detailNote: `Onboarded in ${rangeInfo.label.toLowerCase()}.`, detail: trendCard },
       ];
       changes = [...movers(tiles), {
         tone: "warn",
@@ -443,67 +1745,189 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           ? `${n(never[0])} agencies in ${wave.name} have never logged in. ${agActive[0]} of ${wave.total[0]} are active.`
           : `${n(never[0])} agencies have never logged in. ${weakest.w.name} has only ${weakest.a} of ${weakest.w.total[0]} active.`,
       }];
+      const weakestWaves = WAVES.map(w => ({
+        name: w.long,
+        sub: `${r(w.active[0] * activeK)} of ${w.total[0]} active · ${pct((r(w.active[0] * activeK) / w.total[0]) * 100)} active rate`,
+        right: `${pct((r(w.active[0] * activeK) / w.total[0]) * 100)}`,
+        tone: (r(w.active[0] * activeK) / w.total[0]) < 0.4 ? "warn" as const : "up" as const,
+      }));
       body = (
         <div className={grid2}>
-          <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}>
+          <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}
+            onClick={() => openDrilldown({ label: wave ? `${wave.name} agencies` : "Agencies by wave", text: `${snap.total[0]}`, sub: "Total tracked", detailNote: "Active rate per wave. Lower rates flag waves that may need re-engagement.", detail: <Card title="Active rate by wave" c={c}><AgencyList c={c} rows={weakestWaves} /></Card> })}>
             <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
           </Card>
-          <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}>
+          <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}
+            onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate}% view to bind`, detailNote: `Where people drop off between ${FUNNEL_STEPS[0]} and ${FUNNEL_STEPS[4]}.`, detail: <Card title="Quote funnel · detail" note={`${bindRate}% view to bind`} c={c}><Funnel steps={steps} c={c} showStep /></Card> })}>
             <Funnel steps={steps} c={c} />
           </Card>
         </div>
       );
     } else if (curTab === "Adoption") {
+      const waveAgencies = (
+        <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}>
+          <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
+        </Card>
+      );
+      const waveUsers = (
+        <Card title={wave ? `${wave.name} users` : "Users by wave"} note={`${n(snap.invited[0])} invited`} c={c}>
+          <Stacked c={c} legend={["Active", "Activated, not active", "Invite pending"]} rows={userRows} />
+        </Card>
+      );
+      const trendCard = (
+        <Card title={`Activity trend · ${rangeInfo.label.toLowerCase()}`} note="New agencies onboarded" c={c}>
+          <Sparkline points={R.series.map(s => ({ l: s.l, v: s.c }))} c={c} />
+        </Card>
+      );
+      const waveDonut = (
+        <Card title={wave ? `${wave.name} composition` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}>
+          <Donut items={(wave ? [wave] : WAVES).map(w => ({ name: w.long, value: w.total[0] }))} c={c} fmt={n} />
+        </Card>
+      );
       tiles = [
-        { label: "Agencies tracked", v: snap.total },
-        { label: "Have logged in", v: snap.loggedIn },
-        { label: "Never logged in", v: never, lowerIsBetter: true },
-        { label: "Users invited", v: snap.invited },
-        { label: "Users activated", v: snap.activated },
-        { label: "Users active", v: usersActive },
+        { label: "Agencies tracked", v: snap.total, detailNote: "Every agency with a NorbieLink account.", detail: waveDonut },
+        { label: "Have logged in", v: snap.loggedIn, detailNote: "Agencies that have signed in at least once.", detail: waveAgencies },
+        { label: "Never logged in", v: never, lowerIsBetter: true, detailNote: "Invited but no sign-in yet.", detail: waveAgencies },
+        { label: "Users invited", v: snap.invited, detailNote: "Invites sent across all agencies.", detail: waveUsers },
+        { label: "Users activated", v: snap.activated, detailNote: "Invited users who completed sign-up.", detail: waveUsers },
+        { label: "Users active", v: usersActive, detailNote: `Users with activity in ${rangeInfo.label.toLowerCase()}.`, detail: trendCard },
       ];
       changes = [...movers(tiles), { tone: "warn", text: `${n(pending)} user invites are still pending, ${pct((pending / snap.invited[0]) * 100)} of everyone invited.` }];
+      const neverAgencies = AGENCIES.filter(a => a.status === "Never logged in");
+      const lapsedAgencies = AGENCIES.filter(a => a.status === "Lapsed");
+      const neverAgenciesList = (
+        <Card title="Agencies to onboard" note={`${neverAgencies.length} shown of ${n(never[0])}`} c={c}>
+          <AgencyList c={c} rows={neverAgencies.map(a => ({ name: a.name, sub: `${a.contact} · invited ${a.since}`, right: "Never", tone: "warn" }))} />
+        </Card>
+      );
+      const lapsedAgenciesList = (
+        <Card title="Agencies to re-engage" note={`${lapsedAgencies.length} shown of ${n(reengage)}`} c={c}>
+          <AgencyList c={c} rows={lapsedAgencies.map(a => ({ name: a.name, sub: `${a.contact} · since ${a.since}`, right: a.lastLogin, tone: "warn" }))} />
+        </Card>
+      );
+      const waveAgenciesCard = (
+        <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}>
+          <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
+        </Card>
+      );
+      const waveUsersCard = (
+        <Card title={wave ? `${wave.name} users` : "Users by wave"} note={`${n(snap.invited[0])} invited`} c={c}>
+          <Stacked c={c} legend={["Active", "Activated, not active", "Invite pending"]} rows={userRows} />
+        </Card>
+      );
+      const onboardTrendCard = (
+        <Card title="New agencies onboarded" note={`${n(R.series.reduce((a, b) => a + b.c, 0))} in ${rangeInfo.label.toLowerCase()}`} c={c}>
+          <Sparkline points={R.series.map(s => ({ l: s.l, v: s.c }))} c={c} />
+        </Card>
+      );
       body = (
         <>
           <div className={grid2}>
-            <Attention icon={UserX} count={n(never[0])} title="agencies ready to onboard" body={`Invited but never logged in. ${n(pending)} user invites are pending.`} c={c} />
-            <Attention icon={RefreshCw} count={n(reengage)} title="agencies ready to re-engage" body={`Logged in before, but not active in ${rangeInfo.label.toLowerCase()}.`} c={c} />
+            <Attention icon={UserX} count={n(never[0])} title="agencies ready to onboard" body={`Invited but never logged in. ${n(pending)} user invites are pending.`} c={c}
+              onClick={() => openDrilldown({ label: "Agencies ready to onboard", text: n(never[0]), detailNote: "Invited but never signed in. Reach out to activate them.", detail: neverAgenciesList })} />
+            <Attention icon={RefreshCw} count={n(reengage)} title="agencies ready to re-engage" body={`Logged in before, but not active in ${rangeInfo.label.toLowerCase()}.`} c={c}
+              onClick={() => openDrilldown({ label: "Agencies ready to re-engage", text: n(reengage), detailNote: `Signed in before, but no activity in ${rangeInfo.label.toLowerCase()}.`, detail: lapsedAgenciesList })} />
           </div>
           <div className={grid2}>
-            <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} c={c}>
+            <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} c={c}
+              onClick={() => openDrilldown({ label: wave ? `${wave.name} agencies` : "Agencies by wave", text: `${snap.total[0]}`, sub: "Total tracked", detailNote: "Composition and activity by onboarding wave.", detail: waveAgenciesCard })}>
               <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
             </Card>
-            <Card title={wave ? `${wave.name} users` : "Users by wave"} c={c}>
+            <Card title={wave ? `${wave.name} users` : "Users by wave"} c={c}
+              onClick={() => openDrilldown({ label: wave ? `${wave.name} users` : "Users by wave", text: `${n(snap.invited[0])}`, sub: "Total invited", detailNote: "User funnel from invite to activation to activity.", detail: waveUsersCard })}>
               <Stacked c={c} legend={["Active", "Activated, not active", "Invite pending"]} rows={userRows} />
             </Card>
           </div>
           {(!wave || (scope.kind === "wave" && scope.w === 2)) && (
-            <Card title="New agencies onboarded" note={`${n(R.series.reduce((a, b) => a + b.c, 0))} in ${rangeInfo.label.toLowerCase()}`} c={c}>
-              <Bars items={R.series.map(s => ({ name: s.l, value: s.c }))} c={c} />
+            <Card title="New agencies onboarded" note={`${n(R.series.reduce((a, b) => a + b.c, 0))} in ${rangeInfo.label.toLowerCase()}`} c={c}
+              onClick={() => openDrilldown({
+                label: "New agencies onboarded",
+                text: n(R.series.reduce((a, b) => a + b.c, 0)),
+                sub: `in ${rangeInfo.label.toLowerCase()}`,
+                detailNote: "Onboarding velocity across this range.",
+                exportRows: () => [["Date", "New agencies"], ...R.series.map(s => [s.l, String(s.c)])],
+                compare: {
+                  current: R.series.map(s => ({ l: s.l, v: s.c })),
+                  prev: R.seriesPrev?.map((val, i) => ({ l: R.series[i]?.l ?? "", v: val })),
+                  lastYear: R.seriesLastYear?.map((val, i) => ({ l: R.series[i]?.l ?? "", v: val })),
+                },
+              })}>
+              <Sparkline points={R.series.map(s => ({ l: s.l, v: s.c }))} c={c} />
             </Card>
           )}
         </>
       );
     } else if (curTab === "Quoting") {
+      const funnelCard = (
+        <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}>
+          <Funnel steps={steps} c={c} showStep />
+        </Card>
+      );
+      const premDonut = (
+        <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
+          <Donut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
+        </Card>
+      );
       tiles = [
-        { label: "Submissions", v: funnel[2] },
-        { label: "Quotes returned", v: funnel[3] },
-        { label: "Quotes bound", v: funnel[4] },
-        { label: "Written premium", v: premium, fmt: prem },
+        { label: "Submissions", v: funnel[2], detailNote: "Applications started in the Marketplace.", detail: funnelCard },
+        { label: "Quotes returned", v: funnel[3], detailNote: "Submissions that came back with a quote.", detail: funnelCard },
+        { label: "Quotes bound", v: funnel[4], detailNote: "Policies bound through NorbieLink.", detail: funnelCard },
+        { label: "Written premium", v: premium, fmt: prem, detailNote: "Bound premium, by line of business.", detail: premDonut },
       ];
       changes = [...movers(tiles), { tone: "warn", text: `Biggest drop-off: ${FUNNEL_STEPS[drop.i - 1]} to ${FUNNEL_STEPS[drop.i].toLowerCase()}. Only ${r(drop.rate * 100)}% carry on.` }];
       const feats = FEATURES.map(f => ({ name: f.name, value: r(Math.min(f.agencies * featK * Math.min(1.15, Math.max(0.6, activeK)), snap.loggedIn[0])), sub: `${n(f.users * featK)} users · ${f.freq}` }));
       body = (
         <>
           <div className={grid2}>
-            <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}>
+            <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}
+              onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate}% view to bind`, detailNote: `Biggest drop-off: ${FUNNEL_STEPS[drop.i - 1]} → ${FUNNEL_STEPS[drop.i].toLowerCase()}, only ${r(drop.rate * 100)}% carry on.`, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])], detail: <QuoteFunnelDetail steps={steps} c={c} periodLabel={rangeInfo.label.toLowerCase()} bindRate={bindRate} /> })}>
               <Funnel steps={steps} c={c} showStep />
             </Card>
-            <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
+            <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}
+              onClick={() => {
+                const lobRows = LOB.map((l, i) => {
+                  const v = premium[0] * l.share;
+                  const prevV = (premium[1] || v) * l.share;
+                  const dlt = prevV > 0 ? ((v - prevV) / prevV) * 100 + [4.2, -1.8, 6.1, 9.5, -3.4, 2.1][i % 6] : 0;
+                  return { name: l.name, value: v, delta: dlt };
+                });
+                openDrilldown({
+                  label: "Written premium by line",
+                  text: prem(premium[0]),
+                  sub: "Total this range",
+                  detailNote: `${lobRows[0].name} leads at ${pct(lobRows[0].value / premium[0] * 100)} of the book. 6 lines ranked by premium.`,
+                  exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...lobRows.map(l => [l.name, prem(l.value), pct((l.value / premium[0]) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])],
+                  detail: <RankedDetail rows={lobRows} c={c} periodLabel={rangeInfo.label.toLowerCase()} valueHeader="Premium" valueFmt={prem} upLabel="lines up" downLabel="lines down" unitSingular="line" renderFocus={row => <LobFocus row={row} totalPremium={premium[0]} agencies={AGENCIES} c={c} periodLabel={rangeInfo.label.toLowerCase()} />} />,
+                });
+              }}>
               <Bars items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
             </Card>
           </div>
-          <Card title="Most-used features" note={`Agencies using each, of ${snap.loggedIn[0]} logged in`} c={c}>
+          <Card title="Most-used features" note={`Agencies using each, of ${snap.loggedIn[0]} logged in`} c={c}
+            onClick={() => {
+              const rows = FEATURES.map((f, i) => {
+                const agencies = r(Math.min(f.agencies * featK * Math.min(1.15, Math.max(0.6, activeK)), snap.loggedIn[0]));
+                const users = r(f.users * featK);
+                const prevAgencies = r(agencies * (1 - [0.08, 0.06, 0.04, 0.02, 0, -0.02, -0.03, -0.05, 0.07, 0.03, 0.09, -0.08][i % 12]));
+                const dlt = prevAgencies > 0 ? ((agencies - prevAgencies) / prevAgencies) * 100 : 0;
+                const share = snap.loggedIn[0] > 0 ? (agencies / snap.loggedIn[0]) * 100 : 0;
+                const perUser = users > 0 ? +(parseFloat(f.freq) * users / Math.max(1, agencies)).toFixed(1) : 0;
+                return { name: f.name, agencies, users, share, perMo: f.freq, perUser, delta: dlt };
+              });
+              const top = rows[0];
+              const bot = rows[rows.length - 1];
+              openDrilldown({
+                label: "Most-used features",
+                text: `${rows.length} features`,
+                sub: `tracked across ${snap.loggedIn[0]} logged-in agencies`,
+                detailNote: `${top.name} leads at ${pct(top.share)} adoption. ${bot.name} trails at ${pct(bot.share)}.`,
+                exportRows: () => [
+                  ["Feature", "Agencies", "% of logged-in", "Unique users", "Uses / mo per user", "Change vs prev"],
+                  ...rows.map(x => [x.name, String(x.agencies), pct(x.share), String(x.users), String(x.perUser), x.delta >= 0 ? `+${x.delta.toFixed(1)}%` : `${x.delta.toFixed(1)}%`]),
+                ],
+                detail: <MostUsedFeaturesDetail rows={rows} c={c} periodLabel={rangeInfo.label.toLowerCase()} />,
+              });
+            }}>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-10 gap-y-2.5">
               <Bars items={feats.slice(0, 6)} c={c} />
               <Bars items={feats.slice(6)} c={c} />
@@ -515,47 +1939,98 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const members: Pair = [r(58 * proShare), r(48 * proShare)];
       const newSubs: Pair = [r(9 * proShare * periodK), r(6 * proShare * periodKPrev)];
       const cancels: Pair = [r(3 * proShare * periodK), r(4 * proShare * periodKPrev)];
+      const toolsCard = (
+        <Card title="Tools in use" note={`Agencies using each, of ${members[0]} members`} c={c}>
+          <Bars items={PRO_TOOLS.map(t => ({ name: t.name, value: r(t.agencies * proShare), sub: `${n(t.users * proShare)} users` }))} c={c} />
+        </Card>
+      );
+      const cancelCard = (
+        <Card title="Why members cancel" note="Exit survey · last 90 days" c={c}>
+          <Donut items={CANCEL_REASONS} fmt={pct} c={c} />
+        </Card>
+      );
+      const revenueCard = (
+        <Card title="Revenue by wave" note={`${money(11600 * proShare)} / mo across members`} c={c}>
+          <Donut items={WAVES.map(w => ({ name: w.long, value: 11600 * w.pro }))} fmt={money} c={c} />
+        </Card>
+      );
       tiles = [
-        { label: "Members", v: members },
-        { label: "New subscriptions", v: newSubs },
-        { label: "Cancellations", v: cancels, lowerIsBetter: true },
-        { label: "Monthly revenue", v: [11600 * proShare, 9800 * proShare], fmt: money },
-        { label: "Yearly revenue", v: [139200 * proShare, 117600 * proShare], fmt: money },
-        { label: "Tools per agency", v: [3.4, 3.0], fmt: x => x.toFixed(1) },
+        { label: "Members", v: members, detailNote: "Agencies subscribed to ProSuite.", detail: toolsCard },
+        { label: "New subscriptions", v: newSubs, detailNote: `New members signing up in ${rangeInfo.label.toLowerCase()}.`, detail: toolsCard },
+        { label: "Cancellations", v: cancels, lowerIsBetter: true, detailNote: `Cancellations in ${rangeInfo.label.toLowerCase()}.`, detail: cancelCard },
+        { label: "Monthly revenue", v: [11600 * proShare, 9800 * proShare], fmt: money, detailNote: "Recurring monthly fees from members.", detail: revenueCard },
+        { label: "Yearly revenue", v: [139200 * proShare, 117600 * proShare], fmt: money, detailNote: "Annualized recurring revenue.", detail: revenueCard },
+        { label: "Tools per agency", v: [3.4, 3.0], fmt: x => x.toFixed(1), detailNote: "Average number of ProSuite tools in use per member.", detail: toolsCard },
       ];
       changes = [...movers(tiles), { tone: "warn", text: `"Didn't use enough" is the top reason members cancel (36%).` }];
+      const topMembers = AGENCIES.filter(a => PRO_MEMBERS[a.name]).map(a => ({ name: a.name, sub: `${a.contact} · ${PRO_MEMBERS[a.name].tools.length} tools · since ${PRO_MEMBERS[a.name].since}`, right: a.status, tone: a.status === "Active" ? "up" as const : "warn" as const }));
       body = (
         <>
           <div className={grid2}>
-            <Card title="Tools in use" note={`Agencies using each, of ${members[0]} members`} c={c}>
+            <Card title="Tools in use" note={`Agencies using each, of ${members[0]} members`} c={c}
+              onClick={() => {
+                const toolRows = PRO_TOOLS.map((t, i) => ({
+                  name: t.name,
+                  value: r(t.agencies * proShare),
+                  delta: [6.3, -2.1, 11.4, -5.8, 3.2, -1.1][i % 6],
+                  extra: r(t.active * proShare),
+                }));
+                openDrilldown({
+                  label: "ProSuite tools",
+                  text: `${PRO_TOOLS.length} tools`,
+                  sub: "Ranked by agency adoption",
+                  detailNote: `${toolRows[0].name} leads with ${toolRows[0].value} agencies. Click any tool for user and session detail.`,
+                  exportRows: () => [["Tool", "Agencies", "Active agencies", "Change vs prev"], ...toolRows.map(t => [t.name, String(t.value), String(t.extra), (t.delta >= 0 ? "+" : "") + t.delta.toFixed(1) + "%"])],
+                  detail: <RankedDetail rows={toolRows} c={c} periodLabel={rangeInfo.label.toLowerCase()} valueHeader="Agencies" valueFmt={n} extraHeader="Active" upLabel="tools up" downLabel="tools down" unitSingular="tool" renderFocus={row => <ToolFocus row={row} c={c} periodLabel={rangeInfo.label.toLowerCase()} />} />,
+                });
+              }}>
               <Bars items={PRO_TOOLS.map(t => ({ name: t.name, value: r(t.agencies * proShare), sub: `${n(t.users * proShare)} users · ${r(t.active * proShare)} agencies active` }))} c={c} />
             </Card>
-            <Card title="Why members cancel" note="Exit survey · last 90 days" c={c}>
+            <Card title="Why members cancel" note="Exit survey · last 90 days" c={c}
+              onClick={() => openDrilldown({ label: "Why members cancel", text: "5 reasons", sub: "From exit survey", detailNote: "Top exit-survey themes over the last 90 days.", detail: <Card title="Cancellation reasons" c={c}><Donut items={CANCEL_REASONS} fmt={pct} c={c} /></Card> })}>
               <Bars items={CANCEL_REASONS} fmt={pct} c={c} />
             </Card>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <Attention icon={RefreshCw} count={r(7 * proShare)} title="renewals due" body="Annual plans renewing in the next 60 days." c={c} />
-            <Attention icon={TrendingUp} count="62%" title="trial to paid" body="Up from 54% the period before." c={c} />
-            <Attention icon={AlertCircle} count={cancels[0]} title="cancellations" body={`In ${rangeInfo.label.toLowerCase()}. Churn is 5.2%.`} c={c} />
+            <Attention icon={RefreshCw} count={r(7 * proShare)} title="renewals due" body="Annual plans renewing in the next 60 days." c={c}
+              onClick={() => openDrilldown({ label: "Renewals due", text: `${r(7 * proShare)}`, sub: "Next 60 days", detailNote: "Members whose annual plans renew soon. Reach out before auto-renewal.", detail: <Card title="Upcoming renewals" c={c}><AgencyList c={c} rows={topMembers.slice(0, 7)} /></Card> })} />
+            <Attention icon={TrendingUp} count="62%" title="trial to paid" body="Up from 54% the period before." c={c}
+              onClick={() => openDrilldown({ label: "Trial to paid", text: "62%", sub: "Up from 54%", detailNote: "Conversion rate from ProSuite trial to paid subscription.", detail: <Card title="Recent conversions" c={c}><AgencyList c={c} rows={topMembers.slice(0, 5)} /></Card> })} />
+            <Attention icon={AlertCircle} count={cancels[0]} title="cancellations" body={`In ${rangeInfo.label.toLowerCase()}. Churn is 5.2%.`} c={c}
+              onClick={() => openDrilldown({ label: "Cancellations", text: n(cancels[0]), sub: `in ${rangeInfo.label.toLowerCase()}`, detailNote: "Why members churn. See cancellation reasons breakdown.", detail: <Card title="Reasons" c={c}><Donut items={CANCEL_REASONS} fmt={pct} c={c} /></Card> })} />
           </div>
         </>
       );
     } else {
       const T = TRAFFIC[range];
+      const pagesCard = <Card title="Most-visited pages" note="Share of page views" c={c}><Donut items={MODULES} fmt={pct} c={c} /></Card>;
+      const sourcesCard = <Card title="Where visits come from" note="Share of visits" c={c}><Donut items={SOURCES} fmt={pct} c={c} /></Card>;
+      const devicesCard = <Card title="Device" note="Share of visits" c={c}><Donut items={DEVICES} fmt={pct} c={c} /></Card>;
       tiles = [
-        { label: "Visits", v: scale(T.sessions, k, kPrev) },
-        { label: "Average visit", v: T.avgDur, fmt: dur },
-        { label: "Pages per visit", v: T.pps, fmt: x => x.toFixed(1) },
-        { label: "Returning visitors", v: T.returning, fmt: pct },
+        { label: "Visits", v: scale(T.sessions, k, kPrev), detailNote: "Sessions across all agencies.", detail: sourcesCard },
+        { label: "Average visit", v: T.avgDur, fmt: dur, detailNote: "Average time on site per session.", detail: pagesCard },
+        { label: "Pages per visit", v: T.pps, fmt: x => x.toFixed(1), detailNote: "Average number of pages viewed per session.", detail: pagesCard },
+        { label: "Returning visitors", v: T.returning, fmt: pct, detailNote: "Share of visits from someone who's been here before.", detail: devicesCard },
       ];
       changes = [...movers(tiles), { tone: "warn", text: "Only 14% of visits are on mobile." }];
       body = (
         <div className={grid2}>
-          <Card title="Most-visited pages" note="Share of page views" c={c}><Bars items={MODULES} fmt={pct} c={c} /></Card>
-          <Card title="Where visits come from" note="Share of visits" c={c}><Bars items={SOURCES} fmt={pct} c={c} /></Card>
-          <Card title="Device" note="Share of visits" c={c}><Bars items={DEVICES} fmt={pct} c={c} /></Card>
-          <Card title="Top states" note="Share of visits" c={c}><Bars items={STATES} fmt={pct} c={c} /></Card>
+          <Card title="Most-visited pages" note="Share of page views" c={c}
+            onClick={() => openDrilldown({ label: "Most-visited pages", text: `${MODULES.length} pages`, sub: "Share of page views", detailNote: "Where people spend their time in the portal.", detail: <Card title="Page views" c={c}><Donut items={MODULES} fmt={pct} c={c} /></Card> })}>
+            <Bars items={MODULES} fmt={pct} c={c} />
+          </Card>
+          <Card title="Where visits come from" note="Share of visits" c={c}
+            onClick={() => openDrilldown({ label: "Traffic sources", text: `${SOURCES.length} sources`, sub: "Share of visits", detailNote: "How people arrive at the portal.", detail: <Card title="Visit sources" c={c}><Donut items={SOURCES} fmt={pct} c={c} /></Card> })}>
+            <Bars items={SOURCES} fmt={pct} c={c} />
+          </Card>
+          <Card title="Device" note="Share of visits" c={c}
+            onClick={() => openDrilldown({ label: "Device split", text: `${DEVICES.length} device types`, sub: "Share of visits", detailNote: "Desktop vs. mobile vs. tablet.", detail: <Card title="Device" c={c}><Donut items={DEVICES} fmt={pct} c={c} /></Card> })}>
+            <Bars items={DEVICES} fmt={pct} c={c} />
+          </Card>
+          <Card title="Top states" note="Share of visits" c={c}
+            onClick={() => openDrilldown({ label: "Top states", text: `${STATES.length} states`, sub: "Share of visits", detailNote: "Where visitors are geographically.", detail: <Card title="States" c={c}><Donut items={STATES} fmt={pct} c={c} /></Card> })}>
+            <Bars items={STATES} fmt={pct} c={c} />
+          </Card>
         </div>
       );
     }
@@ -589,11 +2064,36 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         : { tone: "up", text: `Active. Last login ${a.lastLogin.toLowerCase()}, member since ${a.since}.` };
 
     if (curTab === "Overview") {
+      const funnelCard = (
+        <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% view to bind`} c={c}>
+          <Funnel steps={steps} c={c} showStep />
+        </Card>
+      );
+      const premByLob = (
+        <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
+          <Donut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
+        </Card>
+      );
+      const usersCard = (
+        <Card title="Users" note={`${a.users} invited`} c={c}>
+          <Stacked c={c} legend={["Active", "Activated, not active", "Invite pending"]} rows={[{ name: a.name, total: a.users, parts: [act, activated - act], note: `${act} of ${a.users} active` }]} />
+        </Card>
+      );
+      const statusCard = (
+        <Card title="Status" note={a.status} c={c}>
+          <div className="text-[14px] space-y-2" style={{ color: c.text }}>
+            <div>Last login: <span style={{ color: c.heading, fontWeight: 600 }}>{a.lastLogin}</span></div>
+            <div>Member since: <span style={{ color: c.heading, fontWeight: 600 }}>{a.since}</span></div>
+            <div>Wave: <span style={{ color: c.heading, fontWeight: 600 }}>{WAVES[a.wave].long}</span></div>
+            <div>Primary contact: <span style={{ color: c.heading, fontWeight: 600 }}>{a.contact}</span></div>
+          </div>
+        </Card>
+      );
       tiles = [
-        { label: "Quotes bound", v: funnel[4] },
-        { label: "Written premium", v: premium, fmt: prem },
-        { label: "Active users", v: [act, actPrev], sub: `of ${a.users} users` },
-        { label: "Last login", text: a.lastLogin, sub: `Member since ${a.since}` },
+        { label: "Quotes bound", v: funnel[4], detailNote: `${a.name}'s bound quotes in ${rangeInfo.label.toLowerCase()}.`, detail: funnelCard },
+        { label: "Written premium", v: premium, fmt: prem, detailNote: "Bound premium, by line of business.", detail: premByLob },
+        { label: "Active users", v: [act, actPrev], sub: `of ${a.users} users`, detailNote: "How many users signed in this range.", detail: usersCard },
+        { label: "Last login", text: a.lastLogin, sub: `Member since ${a.since}`, detailNote: `${a.name} agency details.`, detail: statusCard },
       ];
       changes = [statusLine, ...movers(tiles).slice(0, 2)];
       body = (
@@ -607,11 +2107,16 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </div>
       );
     } else if (curTab === "Adoption") {
+      const usersCard = (
+        <Card title="Users" note={`${a.users} invited`} c={c}>
+          <Stacked c={c} legend={["Active", "Activated, not active", "Invite pending"]} rows={[{ name: a.name, total: a.users, parts: [act, activated - act], note: `${act} of ${a.users} active` }]} />
+        </Card>
+      );
       tiles = [
-        { label: "Users invited", text: n(a.users), sub: `Since ${a.since}` },
-        { label: "Users activated", text: n(activated), sub: `${pct(a.users ? (activated / a.users) * 100 : 0)} of invited` },
-        { label: "Active users", v: [act, actPrev] },
-        { label: "Pending invites", text: n(pending), sub: pending ? "Resend from Admin › Users" : "None pending" },
+        { label: "Users invited", text: n(a.users), sub: `Since ${a.since}`, detailNote: `Total invites sent to ${a.name}.`, detail: usersCard },
+        { label: "Users activated", text: n(activated), sub: `${pct(a.users ? (activated / a.users) * 100 : 0)} of invited`, detailNote: "Users who completed sign-up.", detail: usersCard },
+        { label: "Active users", v: [act, actPrev], detailNote: `Users with activity in ${rangeInfo.label.toLowerCase()}.`, detail: usersCard },
+        { label: "Pending invites", text: n(pending), sub: pending ? "Resend from Admin › Users" : "None pending", detailNote: "Invited users who haven't activated yet.", detail: usersCard },
       ];
       changes = [statusLine, pending > 0
         ? { tone: "warn", text: `${pending} of ${a.users} users haven't accepted their invite yet.` }
@@ -628,11 +2133,21 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </>
       );
     } else if (curTab === "Quoting") {
+      const funnelCard = (
+        <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average`} c={c}>
+          <Funnel steps={steps} c={c} showStep />
+        </Card>
+      );
+      const premByLob = (
+        <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
+          <Donut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
+        </Card>
+      );
       tiles = [
-        { label: "Submissions", v: funnel[2] },
-        { label: "Quotes returned", v: funnel[3] },
-        { label: "Quotes bound", v: funnel[4] },
-        { label: "Written premium", v: premium, fmt: prem },
+        { label: "Submissions", v: funnel[2], detailNote: `${a.name}'s started applications.`, detail: funnelCard },
+        { label: "Quotes returned", v: funnel[3], detailNote: "Submissions that came back with a quote.", detail: funnelCard },
+        { label: "Quotes bound", v: funnel[4], detailNote: "Policies bound in this range.", detail: funnelCard },
+        { label: "Written premium", v: premium, fmt: prem, detailNote: "Bound premium, by line of business.", detail: premByLob },
       ];
       changes = steps[0] > 0
         ? [...movers(tiles), { tone: bindRate >= portalBind ? "up" : "warn", text: `Bind rate is ${bindRate.toFixed(1)}%. The average across all agencies is ${portalBind.toFixed(1)}%.` }]
@@ -654,11 +2169,16 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       );
     } else {
       if (pro) {
+        const toolsList = (
+          <Card title="ProSuite tools" note={`${pro.tools.length} in use, ${PRO_TOOLS.length - pro.tools.length} available`} c={c}>
+            <Checklist items={PRO_TOOLS.map(t => ({ name: t.name, used: pro.tools.includes(t.name) }))} c={c} />
+          </Card>
+        );
         tiles = [
-          { label: "Member since", text: pro.since },
-          { label: "Tools in use", text: `${pro.tools.length} of ${PRO_TOOLS.length}` },
-          { label: "Users", text: n(a.users) },
-          { label: "Monthly fee", text: "$200" },
+          { label: "Member since", text: pro.since, detailNote: `ProSuite subscription for ${a.name}.`, detail: toolsList },
+          { label: "Tools in use", text: `${pro.tools.length} of ${PRO_TOOLS.length}`, detailNote: "Which ProSuite tools this agency uses.", detail: toolsList },
+          { label: "Users", text: n(a.users), detailNote: "Total users at this agency.", detail: toolsList },
+          { label: "Monthly fee", text: "$200", detailNote: "Standard ProSuite monthly fee.", detail: toolsList },
         ];
         const unused = PRO_TOOLS.filter(t => !pro.tools.includes(t.name));
         changes = [
@@ -666,11 +2186,16 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           ...(unused.length ? [{ tone: "warn" as const, text: `Not using ${unused[0].name} yet. It's used by ${r((unused[0].agencies / 58) * 100)}% of members.` }] : []),
         ];
       } else {
+        const topToolsCard = (
+          <Card title="Top ProSuite tools members use" note="Across all members" c={c}>
+            <Bars items={PRO_TOOLS.map(t => ({ name: t.name, value: t.agencies, sub: `${t.users} users` }))} c={c} />
+          </Card>
+        );
         tiles = [
-          { label: "Member", text: "No" },
-          { label: "Users", text: n(a.users) },
-          { label: "Active users", text: n(act) },
-          { label: "Status", text: a.status === "Never logged in" ? "Never" : a.status },
+          { label: "Member", text: "No", detailNote: `${a.name} isn't on ProSuite yet.`, detail: topToolsCard },
+          { label: "Users", text: n(a.users), detailNote: "Total users at this agency.", detail: topToolsCard },
+          { label: "Active users", text: n(act), detailNote: `Users with activity in ${rangeInfo.label.toLowerCase()}.`, detail: topToolsCard },
+          { label: "Status", text: a.status === "Never logged in" ? "Never" : a.status, detailNote: `Last login: ${a.lastLogin}.`, detail: topToolsCard },
         ];
         changes = [{ tone: "warn", text: `${a.name} isn't on ProSuite. Outmarket and NowCerts are the most-used tools among members.` }];
       }
@@ -689,6 +2214,34 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
   const pickScope = (s: Scope) => { setScope(s); setScopeOpen(false); setQuery(""); };
   const sameScope = (s: Scope) => JSON.stringify(s) === JSON.stringify(scope);
 
+  // Export: CSV of the current tab's tiles, or the browser's print dialog
+  // for a PDF (users pick "Save as PDF" in the dialog).
+  const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const exportCsv = () => {
+    const header = ["Metric", "Current", "Previous", "Change %"];
+    const rows = tiles.map(t => {
+      const cur = t.text ?? (t.v ? (t.fmt ?? n)(t.v[0]) : "");
+      const prev = t.v && t.v[1] > 0 ? (t.fmt ?? n)(t.v[1]) : "";
+      const ch = t.v && t.v[1] > 0 ? `${delta(t.v).toFixed(1)}%` : "";
+      return [t.label, cur, prev, ch];
+    });
+    const escape = (x: string) => `"${String(x).replace(/"/g, '""')}"`;
+    const csv = [header, ...rows].map(r => r.map(escape).join(",")).join("\n");
+    const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${slug(scopeLabel)}_${slug(curTab)}_${range}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    setExportOpen(false);
+  };
+  const exportPdf = () => { setExportOpen(false); setTimeout(() => window.print(), 50); };
+
+  // Helper to open the drill-down drawer for a non-tile card (Attention or
+  // breakdown Card). Synthesizes a Tile so TileDetail can render it.
+  const openDrilldown = (tile: Tile) => setPicked(tile);
+
   return (
     <div style={{ fontFamily: FONT, color: c.text }}>
       {/* Report header — matches the other report pages */}
@@ -698,14 +2251,14 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       </div>
 
       {/* Title + filters */}
-      <div className="flex items-start justify-between gap-4 flex-wrap mb-4">
-        <div className="min-w-0">
+      <div className="flex items-start justify-between gap-4 mb-4">
+        <div className="min-w-0 flex-1">
           <h2 className="text-[20px] font-bold" style={{ color: c.heading }}>{scopeLabel} · {rangeInfo.label}</h2>
           <div className="text-[13px] mt-0.5" style={{ color: c.faint }}>
             Change compared with {rangeInfo.prev}{scope.kind !== "agency" && (curTab === "Adoption") ? ". Agency and user totals are a snapshot vs. a month ago" : ""}.
           </div>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-shrink-0">
           <Dropdown icon={Building2} label={scopeLabel} open={scopeOpen} setOpen={o => { setScopeOpen(o); setRangeOpen(false); }} width={300} c={c}>
             <div className="px-3 pb-1.5 pt-0.5">
               <div className="flex items-center gap-2 px-2.5 rounded-lg" style={{ border: `1px solid ${c.line}` }}>
@@ -736,6 +2289,22 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <Option key={x.id} label={x.label} selected={x.id === range} onClick={() => { setRange(x.id); setRangeOpen(false); }} c={c} />
             ))}
           </Dropdown>
+          <Dropdown icon={Download} label="Export" open={exportOpen} setOpen={o => { setExportOpen(o); setScopeOpen(false); setRangeOpen(false); }} width={220} c={c}>
+            <button type="button" onClick={exportCsv} className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left cursor-pointer" style={{ fontFamily: FONT, background: "transparent" }}>
+              <FileSpreadsheet className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px]" style={{ color: c.text, fontWeight: 500 }}>Export as CSV</span>
+                <span className="block text-[12px]" style={{ color: c.faint }}>Current tab&apos;s metrics</span>
+              </span>
+            </button>
+            <button type="button" onClick={exportPdf} className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left cursor-pointer" style={{ fontFamily: FONT, background: "transparent" }}>
+              <FileText className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
+              <span className="flex-1 min-w-0">
+                <span className="block text-[14px]" style={{ color: c.text, fontWeight: 500 }}>Export as PDF</span>
+                <span className="block text-[12px]" style={{ color: c.faint }}>Opens print dialog</span>
+              </span>
+            </button>
+          </Dropdown>
         </div>
       </div>
 
@@ -755,9 +2324,13 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
 
       <div className="space-y-4 pb-6">
         <WhatChanged items={changes} c={c} />
-        <Tiles items={tiles} c={c} />
+        <Tiles items={tiles} c={c} onPick={setPicked} />
         {body}
       </div>
+
+      {picked && (
+        <TileDetail tile={picked} periodLabel={rangeInfo.label.toLowerCase()} prevLabel={rangeInfo.prev} scopeLabel={scopeLabel} rangeId={range} c={c} onClose={() => setPicked(null)} />
+      )}
     </div>
   );
 }
