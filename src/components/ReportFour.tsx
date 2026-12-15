@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import {
   ArrowUp, ArrowDown, TrendingUp, TrendingDown, AlertCircle, UserX, RefreshCw, ChevronDown, Check, Search,
-  Building2, CalendarDays, Minus, X, Download, FileText, FileSpreadsheet,
+  Building2, CalendarDays, Minus, X, Download, FileText, FileSpreadsheet, Eye,
 } from "lucide-react";
 
 interface ReportsProps {
@@ -1646,6 +1646,31 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
   const [exportOpen, setExportOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Tile | null>(null);
+  // External agency view — simulates what a single agency's own users see when
+  // they log in. Locks scope to a single agency and strips internal-only UI
+  // (SAMPLE DATA badge, All/Wave options in the scope picker). The picker
+  // lives on the Agency view button so internal reps can switch target agency
+  // in one click during a call.
+  const [externalView, setExternalView] = useState(false);
+  const [agencyViewOpen, setAgencyViewOpen] = useState(false);
+  const [agencyViewQuery, setAgencyViewQuery] = useState("");
+  const externalAgencyIdx = scope.kind === "agency" ? scope.i : 0;
+  const externalAgency = AGENCIES[externalAgencyIdx];
+  const enterAgencyView = (i: number) => {
+    setExternalView(true);
+    setScope({ kind: "agency", i });
+    setAgencyViewOpen(false);
+    setAgencyViewQuery("");
+    setScopeOpen(false);
+  };
+  const exitAgencyView = () => {
+    setExternalView(false);
+    setScope({ kind: "all" });
+    setAgencyViewOpen(false);
+    setAgencyViewQuery("");
+  };
+  const agencyViewMatches = AGENCIES.map((a, i) => ({ a, i }))
+    .filter(({ a }) => !agencyViewQuery.trim() || a.name.toLowerCase().includes(agencyViewQuery.trim().toLowerCase()) || a.contact.toLowerCase().includes(agencyViewQuery.trim().toLowerCase()));
 
   const c: Colors = {
     heading: isDark ? "#F9FAFB" : "#1C2030",
@@ -1714,16 +1739,6 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
     steps.forEach((v, i) => { if (i > 0 && steps[i - 1] > 0 && v / steps[i - 1] < drop.rate) drop = { i, rate: v / steps[i - 1] }; });
 
     if (curTab === "Overview") {
-      const trendCard = (
-        <Card title={`New agencies · ${rangeInfo.label.toLowerCase()}`} note={`${n(R.series.reduce((a, b) => a + b.c, 0))} total`} c={c}>
-          <Sparkline points={R.series.map(s => ({ l: s.l, v: s.c }))} c={c} />
-        </Card>
-      );
-      const waveStacked = (
-        <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}>
-          <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
-        </Card>
-      );
       const funnelCard = (
         <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}>
           <Funnel steps={steps} c={c} showStep />
@@ -1734,13 +1749,35 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           <Donut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
         </Card>
       );
+      const activeList = AGENCIES.filter(a => a.status === "Active");
+      const neverList = AGENCIES.filter(a => a.status === "Never logged in");
+      const recentOnboards = [...AGENCIES].filter(a => {
+        const m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(a.since.slice(0, 3));
+        const y = parseInt(a.since.slice(-4), 10) || 2025;
+        return (2026 - y) * 12 + (11 - m) <= 6;
+      });
+      const activeAgenciesCard = (
+        <Card title={`Agencies active · ${activeList.length} shown of ${agActive[0]}`} note={`Sign-ins in ${rangeInfo.label.toLowerCase()}`} c={c}>
+          <AgencyList c={c} rows={activeList.map(a => ({ name: a.name, sub: `${a.contact} · ${a.users} users · wave ${a.wave + 1}`, right: a.lastLogin, tone: "up" as const }))} />
+        </Card>
+      );
+      const neverLoggedInCard = (
+        <Card title="Never logged in" note={`${neverList.length} shown of ${n(never[0])}`} c={c}>
+          <AgencyList c={c} rows={neverList.map(a => ({ name: a.name, sub: `${a.contact} · ${a.users} users invited · joined ${a.since}`, right: "Never", tone: "warn" as const }))} />
+        </Card>
+      );
+      const newAgenciesCard = (
+        <Card title={`New agencies · ${recentOnboards.length} shown`} note={`Onboarded in the past 6 months · ${n(onboarded[0])} total`} c={c}>
+          <AgencyList c={c} rows={recentOnboards.map(a => ({ name: a.name, sub: `${a.contact} · ${a.users} users · wave ${a.wave + 1}`, right: a.since, tone: a.status === "Active" ? "up" as const : "warn" as const }))} />
+        </Card>
+      );
       tiles = [
-        { label: "Agencies active", v: agActive, detailNote: "Agencies with at least one sign-in in this range.", detail: <>{waveStacked}{trendCard}</> },
+        { label: "Agencies active", v: agActive, detailNote: "Agencies with at least one sign-in in this range.", detail: activeAgenciesCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Last login"], ...activeList.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.lastLogin])] },
         { label: "Quotes bound", v: funnel[4], detailNote: "Policies bound through NorbieLink.", detail: funnelCard },
         { label: "Written premium", v: premium, fmt: prem, detailNote: "Bound premium, by line of business.", detail: premiumDonut },
         wave && scope.kind === "wave" && scope.w !== 2
-          ? { label: "Never logged in", v: never, lowerIsBetter: true, detailNote: "Agencies invited but never signed in.", detail: waveStacked }
-          : { label: "New agencies", v: onboarded, detailNote: `Onboarded in ${rangeInfo.label.toLowerCase()}.`, detail: trendCard },
+          ? { label: "Never logged in", v: never, lowerIsBetter: true, detailNote: "Agencies invited but never signed in.", detail: neverLoggedInCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Joined"], ...neverList.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.since])] }
+          : { label: "New agencies", v: onboarded, detailNote: `Onboarded in ${rangeInfo.label.toLowerCase()}.`, detail: newAgenciesCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Since", "Status"], ...recentOnboards.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.since, a.status])] },
       ];
       changes = [...movers(tiles), {
         tone: "warn",
@@ -1767,40 +1804,24 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </div>
       );
     } else if (curTab === "Adoption") {
-      const waveAgencies = (
-        <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}>
-          <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
-        </Card>
-      );
-      const waveUsers = (
-        <Card title={wave ? `${wave.name} users` : "Users by wave"} note={`${n(snap.invited[0])} invited`} c={c}>
-          <Stacked c={c} legend={["Active", "Activated, not active", "Invite pending"]} rows={userRows} />
-        </Card>
-      );
-      const trendCard = (
-        <Card title={`Activity trend · ${rangeInfo.label.toLowerCase()}`} note="New agencies onboarded" c={c}>
-          <Sparkline points={R.series.map(s => ({ l: s.l, v: s.c }))} c={c} />
-        </Card>
-      );
-      const waveDonut = (
-        <Card title={wave ? `${wave.name} composition` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}>
-          <Donut items={(wave ? [wave] : WAVES).map(w => ({ name: w.long, value: w.total[0] }))} c={c} fmt={n} />
-        </Card>
-      );
-      tiles = [
-        { label: "Agencies tracked", v: snap.total, detailNote: "Every agency with a NorbieLink account.", detail: waveDonut },
-        { label: "Have logged in", v: snap.loggedIn, detailNote: "Agencies that have signed in at least once.", detail: waveAgencies },
-        { label: "Never logged in", v: never, lowerIsBetter: true, detailNote: "Invited but no sign-in yet.", detail: waveAgencies },
-        { label: "Users invited", v: snap.invited, detailNote: "Invites sent across all agencies.", detail: waveUsers },
-        { label: "Users activated", v: snap.activated, detailNote: "Invited users who completed sign-up.", detail: waveUsers },
-        { label: "Users active", v: usersActive, detailNote: `Users with activity in ${rangeInfo.label.toLowerCase()}.`, detail: trendCard },
-      ];
-      changes = [...movers(tiles), { tone: "warn", text: `${n(pending)} user invites are still pending, ${pct((pending / snap.invited[0]) * 100)} of everyone invited.` }];
       const neverAgencies = AGENCIES.filter(a => a.status === "Never logged in");
       const lapsedAgencies = AGENCIES.filter(a => a.status === "Lapsed");
+      const activeAgencies = AGENCIES.filter(a => a.status === "Active");
+      const loggedInAgencies = AGENCIES.filter(a => a.status !== "Never logged in");
+      const statusTone = (s: Status) => s === "Active" ? "up" as const : s === "Lapsed" ? "warn" as const : "warn" as const;
+      const allAgenciesList = (
+        <Card title={`Agencies tracked · ${n(AGENCIES.length)}`} note={`${activeAgencies.length} active · ${lapsedAgencies.length} lapsed · ${neverAgencies.length} never signed in`} c={c}>
+          <AgencyList c={c} rows={AGENCIES.map(a => ({ name: a.name, sub: `${a.contact} · ${a.users} users · wave ${a.wave + 1} · since ${a.since}`, right: a.lastLogin, tone: statusTone(a.status) }))} />
+        </Card>
+      );
+      const loggedInAgenciesList = (
+        <Card title="Agencies that have logged in" note={`${loggedInAgencies.length} shown`} c={c}>
+          <AgencyList c={c} rows={loggedInAgencies.map(a => ({ name: a.name, sub: `${a.contact} · ${a.users} users · wave ${a.wave + 1}`, right: a.lastLogin, tone: statusTone(a.status) }))} />
+        </Card>
+      );
       const neverAgenciesList = (
         <Card title="Agencies to onboard" note={`${neverAgencies.length} shown of ${n(never[0])}`} c={c}>
-          <AgencyList c={c} rows={neverAgencies.map(a => ({ name: a.name, sub: `${a.contact} · invited ${a.since}`, right: "Never", tone: "warn" }))} />
+          <AgencyList c={c} rows={neverAgencies.map(a => ({ name: a.name, sub: `${a.contact} · ${a.users} users invited · joined ${a.since}`, right: "Never", tone: "warn" }))} />
         </Card>
       );
       const lapsedAgenciesList = (
@@ -1808,6 +1829,31 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           <AgencyList c={c} rows={lapsedAgencies.map(a => ({ name: a.name, sub: `${a.contact} · since ${a.since}`, right: a.lastLogin, tone: "warn" }))} />
         </Card>
       );
+      // Users breakdown — aggregated per agency, since there's no per-user data.
+      const invitedUsersList = (
+        <Card title={`${n(snap.invited[0])} invites sent`} note={`Across ${AGENCIES.length} agencies · ${n(pending)} still pending`} c={c}>
+          <AgencyList c={c} rows={AGENCIES.map(a => ({ name: a.name, sub: `${a.contact} · invited ${a.since}`, right: `${a.users} users`, tone: a.status === "Never logged in" ? "warn" as const : "up" as const }))} />
+        </Card>
+      );
+      const activatedUsersList = (
+        <Card title={`${n(snap.activated[0])} users activated`} note={`Of ${n(snap.invited[0])} invited · ${pct((snap.activated[0] / Math.max(1, snap.invited[0])) * 100)} rate`} c={c}>
+          <AgencyList c={c} rows={loggedInAgencies.map(a => ({ name: a.name, sub: `${a.contact} · activated ${a.since}`, right: `${a.users} users`, tone: statusTone(a.status) }))} />
+        </Card>
+      );
+      const activeUsersList = (
+        <Card title={`${n(usersActive[0])} users active`} note={`In ${rangeInfo.label.toLowerCase()} · ${pct((usersActive[0] / Math.max(1, snap.activated[0])) * 100)} of activated`} c={c}>
+          <AgencyList c={c} rows={activeAgencies.map(a => ({ name: a.name, sub: `${a.contact} · last active ${a.lastLogin.toLowerCase()}`, right: `${a.users} users`, tone: "up" as const }))} />
+        </Card>
+      );
+      tiles = [
+        { label: "Agencies tracked", v: snap.total, detailNote: "Every agency with a NorbieLink account.", detail: allAgenciesList, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Status", "Since", "Last login"], ...AGENCIES.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.status, a.since, a.lastLogin])] },
+        { label: "Have logged in", v: snap.loggedIn, detailNote: "Agencies that have signed in at least once.", detail: loggedInAgenciesList, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Status", "Last login"], ...loggedInAgencies.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.status, a.lastLogin])] },
+        { label: "Never logged in", v: never, lowerIsBetter: true, detailNote: "Invited but no sign-in yet.", detail: neverAgenciesList, exportRows: () => [["Agency", "Contact", "Users invited", "Wave", "Joined"], ...neverAgencies.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.since])] },
+        { label: "Users invited", v: snap.invited, detailNote: "Invites sent across all agencies.", detail: invitedUsersList, exportRows: () => [["Agency", "Contact", "Users invited", "Invited on"], ...AGENCIES.map(a => [a.name, a.contact, String(a.users), a.since])] },
+        { label: "Users activated", v: snap.activated, detailNote: "Invited users who completed sign-up.", detail: activatedUsersList, exportRows: () => [["Agency", "Contact", "Users", "Status", "Last login"], ...loggedInAgencies.map(a => [a.name, a.contact, String(a.users), a.status, a.lastLogin])] },
+        { label: "Users active", v: usersActive, detailNote: `Users with activity in ${rangeInfo.label.toLowerCase()}.`, detail: activeUsersList, exportRows: () => [["Agency", "Contact", "Users", "Last active"], ...activeAgencies.map(a => [a.name, a.contact, String(a.users), a.lastLogin])] },
+      ];
+      changes = [...movers(tiles), { tone: "warn", text: `${n(pending)} user invites are still pending, ${pct((pending / snap.invited[0]) * 100)} of everyone invited.` }];
       const waveAgenciesCard = (
         <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}>
           <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
@@ -1861,21 +1907,21 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </>
       );
     } else if (curTab === "Quoting") {
-      const funnelCard = (
-        <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}>
-          <Funnel steps={steps} c={c} showStep />
-        </Card>
-      );
-      const premDonut = (
-        <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
-          <Donut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
-        </Card>
+      const funnelDetailCard = <QuoteFunnelDetail steps={steps} c={c} periodLabel={rangeInfo.label.toLowerCase()} bindRate={bindRate} />;
+      const lobRanked = LOB.map((l, i) => {
+        const v = premium[0] * l.share;
+        const prevV = (premium[1] || v) * l.share;
+        const dlt = prevV > 0 ? ((v - prevV) / prevV) * 100 + [4.2, -1.8, 6.1, 9.5, -3.4, 2.1][i % 6] : 0;
+        return { name: l.name, value: v, delta: dlt };
+      });
+      const premDetail = (
+        <RankedDetail rows={lobRanked} c={c} periodLabel={rangeInfo.label.toLowerCase()} valueHeader="Premium" valueFmt={prem} upLabel="lines up" downLabel="lines down" unitSingular="line" renderFocus={row => <LobFocus row={row} totalPremium={premium[0]} agencies={AGENCIES} c={c} periodLabel={rangeInfo.label.toLowerCase()} />} />
       );
       tiles = [
-        { label: "Submissions", v: funnel[2], detailNote: "Applications started in the Marketplace.", detail: funnelCard },
-        { label: "Quotes returned", v: funnel[3], detailNote: "Submissions that came back with a quote.", detail: funnelCard },
-        { label: "Quotes bound", v: funnel[4], detailNote: "Policies bound through NorbieLink.", detail: funnelCard },
-        { label: "Written premium", v: premium, fmt: prem, detailNote: "Bound premium, by line of business.", detail: premDonut },
+        { label: "Submissions", v: funnel[2], detailNote: `Applications started in the Marketplace. ${pct((steps[2] / Math.max(1, steps[0])) * 100)} of views reach this stage.`, detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
+        { label: "Quotes returned", v: funnel[3], detailNote: `Submissions that came back with a quote. ${pct((steps[3] / Math.max(1, steps[2])) * 100)} of submissions get a quote.`, detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
+        { label: "Quotes bound", v: funnel[4], detailNote: `Policies bound through NorbieLink. ${bindRate}% end-to-end view-to-bind.`, detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
+        { label: "Written premium", v: premium, fmt: prem, detailNote: `${lobRanked[0].name} leads at ${pct(lobRanked[0].value / Math.max(1, premium[0]) * 100)} of the book. Click any line for agency breakdown.`, detail: premDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...lobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])] },
       ];
       changes = [...movers(tiles), { tone: "warn", text: `Biggest drop-off: ${FUNNEL_STEPS[drop.i - 1]} to ${FUNNEL_STEPS[drop.i].toLowerCase()}. Only ${r(drop.rate * 100)}% carry on.` }];
       const feats = FEATURES.map(f => ({ name: f.name, value: r(Math.min(f.agencies * featK * Math.min(1.15, Math.max(0.6, activeK)), snap.loggedIn[0])), sub: `${n(f.users * featK)} users · ${f.freq}` }));
@@ -1942,28 +1988,76 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const members: Pair = [r(58 * proShare), r(48 * proShare)];
       const newSubs: Pair = [r(9 * proShare * periodK), r(6 * proShare * periodKPrev)];
       const cancels: Pair = [r(3 * proShare * periodK), r(4 * proShare * periodKPrev)];
-      const toolsCard = (
-        <Card title="Tools in use" note={`Agencies using each, of ${members[0]} members`} c={c}>
-          <Bars items={PRO_TOOLS.map(t => ({ name: t.name, value: r(t.agencies * proShare), sub: `${n(t.users * proShare)} users` }))} c={c} />
+      // Rough per-tool monthly price for member-level revenue rollup.
+      const toolPrice = (t: string) => ({ Outmarket: 149, NowCerts: 89, "Commercial Leads": 199, "Compliance Library": 79, "CE Tracking": 59, "Growth Support": 249 } as Record<string, number>)[t] ?? 99;
+      const memberAgencies = AGENCIES.filter(a => PRO_MEMBERS[a.name]);
+      const memberMonthly = (name: string) => (PRO_MEMBERS[name]?.tools || []).reduce((s, t) => s + toolPrice(t), 0);
+      const sinceMonths = (s: string) => {
+        const m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(s.slice(0, 3));
+        const y = parseInt(s.slice(-4), 10) || 2026;
+        return (2026 - y) * 12 + (11 - m);
+      };
+      const membersList = (
+        <Card title={`ProSuite members · ${memberAgencies.length} shown of ${members[0]}`} note={`${money(memberAgencies.reduce((s, a) => s + memberMonthly(a.name), 0))} / mo combined`} c={c}>
+          <AgencyList c={c} rows={memberAgencies.map(a => {
+            const p = PRO_MEMBERS[a.name];
+            return { name: a.name, sub: `${a.contact} · ${p.tools.length} tools (${p.tools.join(", ")}) · member since ${p.since}`, right: money(memberMonthly(a.name)) + "/mo", tone: a.status === "Active" ? "up" as const : "warn" as const };
+          })} />
         </Card>
       );
-      const cancelCard = (
-        <Card title="Why members cancel" note="Exit survey · last 90 days" c={c}>
-          <Donut items={CANCEL_REASONS} fmt={pct} c={c} />
+      const newSubsAgencies = memberAgencies.filter(a => sinceMonths(PRO_MEMBERS[a.name].since) <= 6).sort((x, y) => sinceMonths(PRO_MEMBERS[x.name].since) - sinceMonths(PRO_MEMBERS[y.name].since));
+      const newSubsList = (
+        <Card title="New ProSuite subscriptions" note={`${newSubsAgencies.length} shown of ${newSubs[0]} in ${rangeInfo.label.toLowerCase()}`} c={c}>
+          <AgencyList c={c} rows={newSubsAgencies.map(a => {
+            const p = PRO_MEMBERS[a.name];
+            return { name: a.name, sub: `${a.contact} · started with ${p.tools.join(", ")}`, right: p.since, tone: "up" as const };
+          })} />
         </Card>
       );
-      const revenueCard = (
-        <Card title="Revenue by wave" note={`${money(11600 * proShare)} / mo across members`} c={c}>
-          <Donut items={WAVES.map(w => ({ name: w.long, value: 11600 * w.pro }))} fmt={money} c={c} />
+      // Synthetic cancellation records — paired with a reason from the exit survey.
+      const CANCELLED: { name: string; contact: string; reason: string; wasOn: string[]; cancelledOn: string }[] = [
+        { name: "Pine Street Insurance", contact: "Luis Ortega", reason: "Didn't use enough", wasOn: ["Outmarket", "NowCerts"], cancelledOn: "Nov 2026" },
+        { name: "Lakeside Underwriters", contact: "Trevor Shaw", reason: "Price too high", wasOn: ["Outmarket", "Compliance Library"], cancelledOn: "Oct 2026" },
+        { name: "Oakfield Brokers", contact: "Derek Yoon", reason: "Switched platform", wasOn: ["NowCerts"], cancelledOn: "Sep 2026" },
+      ];
+      const cancelList = (
+        <Card title="Recent cancellations" note={`${CANCELLED.length} shown of ${cancels[0]} in ${rangeInfo.label.toLowerCase()}`} c={c}>
+          <AgencyList c={c} rows={CANCELLED.map(cc => ({ name: cc.name, sub: `${cc.contact} · was on ${cc.wasOn.join(", ")} · reason: ${cc.reason}`, right: cc.cancelledOn, tone: "warn" as const }))} />
+        </Card>
+      );
+      const revenueRanked = [...memberAgencies].sort((x, y) => memberMonthly(y.name) - memberMonthly(x.name));
+      const revenueList = (
+        <Card title="Monthly revenue by member" note={`${money(revenueRanked.reduce((s, a) => s + memberMonthly(a.name), 0))} / mo across ${memberAgencies.length} shown`} c={c}>
+          <AgencyList c={c} rows={revenueRanked.map(a => {
+            const p = PRO_MEMBERS[a.name];
+            const mo = memberMonthly(a.name);
+            return { name: a.name, sub: `${a.contact} · ${p.tools.length} tools · ${a.status}`, right: money(mo) + "/mo", tone: a.status === "Active" ? "up" as const : "warn" as const };
+          })} />
+        </Card>
+      );
+      const yearlyList = (
+        <Card title="Annualized revenue by member" note={`${money(revenueRanked.reduce((s, a) => s + memberMonthly(a.name) * 12, 0))} / yr across ${memberAgencies.length} shown`} c={c}>
+          <AgencyList c={c} rows={revenueRanked.map(a => {
+            const p = PRO_MEMBERS[a.name];
+            return { name: a.name, sub: `${a.contact} · ${p.tools.length} tools`, right: money(memberMonthly(a.name) * 12) + "/yr", tone: "up" as const };
+          })} />
+        </Card>
+      );
+      const toolsPerList = (
+        <Card title="Tools per member" note={`Average ${(memberAgencies.reduce((s, a) => s + PRO_MEMBERS[a.name].tools.length, 0) / Math.max(1, memberAgencies.length)).toFixed(1)} · ${memberAgencies.length} members shown`} c={c}>
+          <AgencyList c={c} rows={[...memberAgencies].sort((x, y) => PRO_MEMBERS[y.name].tools.length - PRO_MEMBERS[x.name].tools.length).map(a => {
+            const p = PRO_MEMBERS[a.name];
+            return { name: a.name, sub: `${a.contact} · ${p.tools.join(", ")}`, right: `${p.tools.length} tools`, tone: p.tools.length >= 3 ? "up" as const : "warn" as const };
+          })} />
         </Card>
       );
       tiles = [
-        { label: "Members", v: members, detailNote: "Agencies subscribed to ProSuite.", detail: toolsCard },
-        { label: "New subscriptions", v: newSubs, detailNote: `New members signing up in ${rangeInfo.label.toLowerCase()}.`, detail: toolsCard },
-        { label: "Cancellations", v: cancels, lowerIsBetter: true, detailNote: `Cancellations in ${rangeInfo.label.toLowerCase()}.`, detail: cancelCard },
-        { label: "Monthly revenue", v: [11600 * proShare, 9800 * proShare], fmt: money, detailNote: "Recurring monthly fees from members.", detail: revenueCard },
-        { label: "Yearly revenue", v: [139200 * proShare, 117600 * proShare], fmt: money, detailNote: "Annualized recurring revenue.", detail: revenueCard },
-        { label: "Tools per agency", v: [3.4, 3.0], fmt: x => x.toFixed(1), detailNote: "Average number of ProSuite tools in use per member.", detail: toolsCard },
+        { label: "Members", v: members, detailNote: "Agencies subscribed to ProSuite.", detail: membersList, exportRows: () => [["Agency", "Contact", "Tools", "Member since", "Monthly"], ...memberAgencies.map(a => [a.name, a.contact, PRO_MEMBERS[a.name].tools.join("; "), PRO_MEMBERS[a.name].since, money(memberMonthly(a.name))])] },
+        { label: "New subscriptions", v: newSubs, detailNote: `New members signing up in ${rangeInfo.label.toLowerCase()}.`, detail: newSubsList, exportRows: () => [["Agency", "Contact", "Tools", "Started"], ...newSubsAgencies.map(a => [a.name, a.contact, PRO_MEMBERS[a.name].tools.join("; "), PRO_MEMBERS[a.name].since])] },
+        { label: "Cancellations", v: cancels, lowerIsBetter: true, detailNote: `Cancellations in ${rangeInfo.label.toLowerCase()}.`, detail: cancelList, exportRows: () => [["Agency", "Contact", "Was on", "Reason", "Cancelled"], ...CANCELLED.map(cc => [cc.name, cc.contact, cc.wasOn.join("; "), cc.reason, cc.cancelledOn])] },
+        { label: "Monthly revenue", v: [11600 * proShare, 9800 * proShare], fmt: money, detailNote: "Recurring monthly fees from members.", detail: revenueList, exportRows: () => [["Agency", "Contact", "Tools", "Status", "Monthly"], ...revenueRanked.map(a => [a.name, a.contact, String(PRO_MEMBERS[a.name].tools.length), a.status, money(memberMonthly(a.name))])] },
+        { label: "Yearly revenue", v: [139200 * proShare, 117600 * proShare], fmt: money, detailNote: "Annualized recurring revenue.", detail: yearlyList, exportRows: () => [["Agency", "Contact", "Tools", "Yearly"], ...revenueRanked.map(a => [a.name, a.contact, String(PRO_MEMBERS[a.name].tools.length), money(memberMonthly(a.name) * 12)])] },
+        { label: "Tools per agency", v: [3.4, 3.0], fmt: x => x.toFixed(1), detailNote: "Average number of ProSuite tools in use per member.", detail: toolsPerList, exportRows: () => [["Agency", "Contact", "Tool count", "Tools"], ...memberAgencies.map(a => [a.name, a.contact, String(PRO_MEMBERS[a.name].tools.length), PRO_MEMBERS[a.name].tools.join("; ")])] },
       ];
       changes = [...movers(tiles), { tone: "warn", text: `"Didn't use enough" is the top reason members cancel (36%).` }];
       const topMembers = AGENCIES.filter(a => PRO_MEMBERS[a.name]).map(a => ({ name: a.name, sub: `${a.contact} · ${PRO_MEMBERS[a.name].tools.length} tools · since ${PRO_MEMBERS[a.name].since}`, right: a.status, tone: a.status === "Active" ? "up" as const : "warn" as const }));
@@ -2250,8 +2344,79 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       {/* Report header — matches the other report pages */}
       <div className="flex items-center justify-between flex-shrink-0 mb-6" style={{ height: 71, background: isDark ? "#0F1120" : "#FFFFFF", borderBottom: `0.87px solid ${c.line}`, marginTop: -24, marginLeft: -48, marginRight: -48, paddingLeft: 28, paddingRight: 28 }}>
         <h1 className="text-[22px] font-normal" style={{ color: c.heading }}>Reports</h1>
-        <span className="text-[11px] font-semibold uppercase px-1.5 py-0.5 rounded" style={{ letterSpacing: "0.08em", color: c.razz, background: "rgba(166,20,195,0.10)" }}>Sample data</span>
+        <div className="flex items-center gap-2">
+          {!externalView && (
+            <span className="inline-flex items-center text-[11px] font-semibold uppercase px-2 rounded" style={{ height: 28, letterSpacing: "0.08em", color: c.razz, background: "rgba(166,20,195,0.10)" }}>Sample data</span>
+          )}
+          <div className="relative">
+            <button type="button" onClick={() => setAgencyViewOpen(o => !o)} aria-expanded={agencyViewOpen}
+              className="flex items-center gap-2 px-3 py-2 rounded-lg text-[13.5px] font-semibold cursor-pointer"
+              style={{ fontFamily: FONT, border: `1px solid ${c.line}`, color: c.text, background: c.card }}
+              title={externalView ? `Currently viewing as ${externalAgency.name}. Click to switch agency or exit.` : "Preview the report as an external agency would see it"}>
+              <Eye className="w-4 h-4 flex-shrink-0" style={{ color: c.faint }} />
+              <span className="truncate" style={{ maxWidth: 220 }}>
+                {externalView ? `Viewing as ${externalAgency.name}` : "Agency view"}
+              </span>
+              <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: c.faint }} />
+            </button>
+            {agencyViewOpen && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setAgencyViewOpen(false)} />
+                <div className="absolute right-0 mt-1.5 z-40 rounded-xl overflow-hidden" style={{ width: 320, background: c.pop, border: `1px solid ${c.line}`, boxShadow: "0 8px 24px rgba(0,0,0,0.12)" }}>
+                  <div className="px-3.5 pt-3 pb-2">
+                    <div className="text-[12.5px] font-semibold mb-0.5" style={{ color: c.heading }}>Preview as an agency</div>
+                    <div className="text-[11.5px]" style={{ color: c.faint }}>See exactly what that agency&apos;s own report looks like — useful during support calls.</div>
+                  </div>
+                  <div className="px-3 pb-1.5">
+                    <div className="flex items-center gap-2 px-2.5 rounded-lg" style={{ border: `1px solid ${c.line}` }}>
+                      <Search className="w-4 h-4 flex-shrink-0" style={{ color: c.faint }} />
+                      <input value={agencyViewQuery} onChange={e => setAgencyViewQuery(e.target.value)} placeholder="Search by agency or contact" autoFocus
+                        className="w-full py-1.5 text-[13px] bg-transparent outline-none" style={{ fontFamily: FONT, color: c.text }} />
+                    </div>
+                  </div>
+                  <div className="max-h-[300px] overflow-y-auto">
+                    {agencyViewMatches.length === 0 && (
+                      <div className="px-3.5 py-3 text-[13px]" style={{ color: c.faint }}>No agencies match &ldquo;{agencyViewQuery}&rdquo;</div>
+                    )}
+                    {agencyViewMatches.map(({ a, i }) => {
+                      const sel = externalView && externalAgencyIdx === i;
+                      return (
+                        <button key={a.name} type="button" onClick={() => enterAgencyView(i)}
+                          className="w-full flex items-center gap-2 px-3.5 py-2 text-left cursor-pointer"
+                          style={{ fontFamily: FONT, background: sel ? c.tabBg : "transparent" }}>
+                          <span className="flex-1 min-w-0">
+                            <span className="block text-[13.5px] truncate" style={{ color: sel ? c.razz : c.text, fontWeight: sel ? 700 : 500 }}>{a.name}</span>
+                            <span className="block text-[11.5px] truncate" style={{ color: c.faint }}>{a.contact} · {a.status}</span>
+                          </span>
+                          {sel && <Check className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {externalView && (
+                    <div style={{ borderTop: `1px solid ${c.line}` }}>
+                      <button type="button" onClick={exitAgencyView}
+                        className="w-full flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-[12.5px] font-medium cursor-pointer"
+                        style={{ fontFamily: FONT, color: c.text, background: "transparent" }}
+                        onMouseEnter={e => (e.currentTarget.style.background = c.tabBg)}
+                        onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                        <X className="w-3.5 h-3.5" /> Exit agency view
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       </div>
+      {externalView && (
+        <div className="mb-4 px-4 py-2.5 rounded-lg flex items-center gap-2 text-[12.5px]"
+          style={{ background: "rgba(166,20,195,0.06)", border: "1px solid rgba(166,20,195,0.20)", color: c.heading }}>
+          <Eye className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
+          <span><strong>Agency view:</strong> this is what <strong>{externalAgency.name}</strong> sees when they open their own report — portfolio-wide data is hidden.</span>
+        </div>
+      )}
 
       {/* Title + filters */}
       <div className="flex items-start justify-between gap-4 mb-4">
@@ -2271,7 +2436,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               </div>
             </div>
             <div className="max-h-[340px] overflow-y-auto">
-              {!q && (
+              {!q && !externalView && (
                 <>
                   <Option label="All agencies" sub="240 tracked" selected={sameScope({ kind: "all" })} onClick={() => pickScope({ kind: "all" })} c={c} />
                   <div className="px-3.5 pt-2.5 pb-1 text-[12px] font-semibold" style={{ color: c.faint }}>By wave</div>
@@ -2280,6 +2445,9 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                   ))}
                   <div className="px-3.5 pt-2.5 pb-1 text-[12px] font-semibold" style={{ color: c.faint }}>Agencies</div>
                 </>
+              )}
+              {!q && externalView && (
+                <div className="px-3.5 pt-2 pb-1 text-[12px] font-semibold" style={{ color: c.faint }}>View as</div>
               )}
               {matches.map(({ a, i }) => (
                 <Option key={a.name} label={a.name} sub={`${a.contact} · ${a.status}`} selected={sameScope({ kind: "agency", i })} onClick={() => pickScope({ kind: "agency", i })} c={c} />
