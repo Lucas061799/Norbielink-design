@@ -1628,7 +1628,7 @@ function Attention({ icon: Icon, count, title, body, c, onClick }: { icon: typeo
 }
 
 // Simple agency row list used in drill-down drawers.
-function AgencyList({ rows, c }: { rows: { name: string; sub: string; right?: string; tone?: "up" | "down" | "warn" }[]; c: Colors }) {
+function AgencyList({ rows, c }: { rows: { name: string; sub: string; right?: string; rightSub?: string; rightSubTone?: "warn" | "muted"; tone?: "up" | "down" | "warn" }[]; c: Colors }) {
   const toneStyle = (t?: "up" | "down" | "warn"): React.CSSProperties => {
     // "up" uses the brand positive accent — razz gradient in light, brand teal
     // in dark (gradient text goes muddy on #161A33).
@@ -1643,7 +1643,12 @@ function AgencyList({ rows, c }: { rows: { name: string; sub: string; right?: st
             <div className="text-[13.5px] truncate" style={{ color: c.text, fontWeight: 600 }}>{r.name}</div>
             <div className="text-[12.5px] truncate" style={{ color: c.faint }}>{r.sub}</div>
           </div>
-          {r.right && <span className="text-[12.5px] font-medium flex-shrink-0" style={toneStyle(r.tone)}>{r.right}</span>}
+          {(r.right || r.rightSub) && (
+            <div className="flex flex-col items-end flex-shrink-0">
+              {r.right && <span className="text-[12.5px] font-medium" style={toneStyle(r.tone)}>{r.right}</span>}
+              {r.rightSub && <span className="text-[11.5px] font-medium" style={{ color: r.rightSubTone === "warn" ? c.warn : c.faint }}>{r.rightSub}</span>}
+            </div>
+          )}
         </div>
       ))}
     </div>
@@ -2003,10 +2008,91 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           <AgencyList c={c} rows={lapsedAgencies.map(a => ({ name: a.name, sub: `${a.contact} · since ${a.since}`, right: a.lastLogin, tone: "warn" }))} />
         </Card>
       );
-      // Users breakdown — aggregated per agency, since there's no per-user data.
+      // Users breakdown — per-agency invited/pending counts plus the aggregated
+      // pending roster (replicates the per-agency Adoption roster seed so names
+      // match the drill-down in Agency View).
+      const INVITE_FIRST = ["Alex", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Jamie", "Avery", "Quinn", "Sam", "Reese", "Devon"];
+      const INVITE_LAST = ["Chen", "Walker", "Nguyen", "Patel", "Brown", "Garcia", "Davis", "Rodriguez", "Wilson", "Kim", "Fisher", "Hayes"];
+      const INVITE_ROLES = ["Producer", "CSR", "Admin", "Marketing"];
+      type AggPending = { name: string; email: string; role: string; invitedOn: string; agency: string };
+      const aggregatedPending: AggPending[] = [];
+      const perAgencyPending = new Map<string, number>();
+      AGENCIES.forEach((a, ai) => {
+        const aNever = a.status === "Never logged in";
+        const aLapsed = a.status === "Lapsed";
+        const activatedN = aNever ? 0 : Math.max(1, a.users - (ai % 4));
+        const pN = a.users - activatedN;
+        perAgencyPending.set(a.name, pN);
+        if (pN === 0) return;
+        // Named USERS belong to this agency only — pending only when the
+        // agency hasn't logged in yet (otherwise they're Active/Activated).
+        const named = USERS.filter(u => u.agency === a.name);
+        const namedPending = aNever ? named : [];
+        namedPending.forEach(u => aggregatedPending.push({ name: u.name, email: u.email, role: u.role, invitedOn: a.since, agency: a.name }));
+        // Walk the synthetic teammate seed the same way the per-agency roster
+        // does, keeping only the ones that would flag as "Invite pending".
+        const remainder = Math.max(0, a.users - named.length);
+        const nameUsed = new Set(named.map(u => u.name));
+        let produced = 0;
+        const needed = Math.max(0, pN - namedPending.length);
+        for (let k = 0; k < remainder && produced < needed; k++) {
+          const base = ((k + 1) * 2654435761 + a.name.length * 16777619 + ai * 97) >>> 0;
+          let fnIdx = base % INVITE_FIRST.length;
+          let lnIdx = (base >>> 7) % INVITE_LAST.length;
+          let nm = `${INVITE_FIRST[fnIdx]} ${INVITE_LAST[lnIdx]}`;
+          let attempt = 0;
+          while (nameUsed.has(nm) && attempt < INVITE_FIRST.length * INVITE_LAST.length) {
+            attempt++;
+            fnIdx = (fnIdx + 1) % INVITE_FIRST.length;
+            if (fnIdx === base % INVITE_FIRST.length) lnIdx = (lnIdx + 1) % INVITE_LAST.length;
+            nm = `${INVITE_FIRST[fnIdx]} ${INVITE_LAST[lnIdx]}`;
+          }
+          nameUsed.add(nm);
+          const fn = INVITE_FIRST[fnIdx], ln = INVITE_LAST[lnIdx];
+          const email = `${fn.toLowerCase()}.${ln.toLowerCase()}@${a.name.toLowerCase().replace(/[^a-z]/g, "")}.com`;
+          const role = INVITE_ROLES[(base >>> 14) % INVITE_ROLES.length];
+          const rr = (base >>> 20) % 100;
+          const isPending = aNever ? true : aLapsed ? rr >= 70 : rr >= 85;
+          if (isPending) {
+            aggregatedPending.push({ name: nm, email, role, invitedOn: a.since, agency: a.name });
+            produced++;
+          }
+        }
+      });
+      const localPending = aggregatedPending.length;
       const invitedUsersList = (
         <Card title={`${n(snap.invited[0])} invites sent`} note={`Across ${AGENCIES.length} agencies · ${n(pending)} still pending`} c={c}>
-          <AgencyList c={c} rows={AGENCIES.map(a => ({ name: a.name, sub: `${a.contact} · invited ${a.since}`, right: `${a.users} users`, tone: a.status === "Never logged in" ? "warn" as const : "up" as const }))} />
+          {localPending > 0 && (
+            <div className="flex items-center justify-between gap-3 mb-3 px-3 py-2 rounded-lg"
+                 style={{ background: c.tabBg, border: `1px solid ${c.line}` }}>
+              <div className="text-[12.5px]" style={{ color: c.text }}>
+                <span style={{ color: c.heading, fontWeight: 700 }}>{n(localPending)} pending</span>
+                <span style={{ color: c.faint }}> across these agencies · listed below with a Resend action</span>
+              </div>
+            </div>
+          )}
+          <AgencyList c={c} rows={AGENCIES.map(a => {
+            const pN = perAgencyPending.get(a.name) ?? 0;
+            return {
+              name: a.name,
+              sub: `${a.contact} · invited ${a.since}`,
+              right: `${a.users} invited`,
+              rightSub: pN > 0 ? `${pN} pending` : undefined,
+              rightSubTone: pN > 0 ? ("warn" as const) : ("muted" as const),
+              tone: a.status === "Never logged in" ? ("warn" as const) : ("up" as const),
+            };
+          })} />
+          {localPending > 0 && (
+            <div className="mt-6 pt-4" style={{ borderTop: `1px solid ${c.line}` }}>
+              <h4 className="text-[14px] font-bold mb-2" style={{ color: c.heading }}>Pending invites</h4>
+              <PendingInvitesList c={c} inviter="each agency's primary contact" rows={aggregatedPending.slice(0, 40).map(p => ({
+                name: p.name,
+                role: `${p.role} · ${p.agency}`,
+                email: p.email,
+                invitedOn: p.invitedOn,
+              }))} />
+            </div>
+          )}
         </Card>
       );
       const activatedUsersList = (
