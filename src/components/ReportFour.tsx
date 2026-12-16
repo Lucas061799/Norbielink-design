@@ -1919,15 +1919,18 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
     steps.forEach((v, i) => { if (i > 0 && steps[i - 1] > 0 && v / steps[i - 1] < drop.rate) drop = { i, rate: v / steps[i - 1] }; });
 
     if (curTab === "Overview") {
-      const funnelCard = (
-        <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}>
-          <Funnel steps={steps} c={c} showStep />
-        </Card>
-      );
-      const premiumDonut = (
-        <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
-          <Donut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
-        </Card>
+      // Rich drill-downs shared with the Quoting tab so clicking Quotes bound
+      // or Written premium from Overview opens the same per-stage funnel and
+      // per-LOB rank + agency breakdown, not a shallow generic chart.
+      const quotesBoundDetail = <QuoteFunnelDetail steps={steps} c={c} periodLabel={rangeInfo.label.toLowerCase()} bindRate={bindRate} />;
+      const overviewLobRanked = LOB.map((l, i) => {
+        const v = premium[0] * l.share;
+        const prevV = (premium[1] || v) * l.share;
+        const dlt = prevV > 0 ? ((v - prevV) / prevV) * 100 + [4.2, -1.8, 6.1, 9.5, -3.4, 2.1][i % 6] : 0;
+        return { name: l.name, value: v, delta: dlt };
+      });
+      const premiumDetail = (
+        <RankedDetail rows={overviewLobRanked} c={c} periodLabel={rangeInfo.label.toLowerCase()} valueHeader="Premium" valueFmt={prem} upLabel="lines up" downLabel="lines down" unitSingular="line" renderFocus={row => <LobFocus row={row} totalPremium={premium[0]} agencies={AGENCIES} c={c} periodLabel={rangeInfo.label.toLowerCase()} />} />
       );
       const activeList = AGENCIES.filter(a => a.status === "Active");
       const neverList = AGENCIES.filter(a => a.status === "Never logged in");
@@ -1953,8 +1956,8 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       );
       tiles = [
         { label: "Agencies active", v: agActive, detailNote: "Agencies with at least one sign-in in this range.", detail: activeAgenciesCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Last login"], ...activeList.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.lastLogin])] },
-        { label: "Quotes bound", v: funnel[4], detailNote: "Policies bound through NorbieLink.", detail: funnelCard },
-        { label: "Written premium", v: premium, fmt: prem, detailNote: "Bound premium, by line of business.", detail: premiumDonut },
+        { label: "Quotes bound", v: funnel[4], detailNote: `Policies bound through NorbieLink. ${bindRate}% end-to-end view-to-bind.`, detail: quotesBoundDetail, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
+        { label: "Written premium", v: premium, fmt: prem, detailNote: `${overviewLobRanked[0].name} leads at ${pct(overviewLobRanked[0].value / Math.max(1, premium[0]) * 100)} of the book. Click any line for agency breakdown.`, detail: premiumDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...overviewLobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])] },
         wave && scope.kind === "wave" && scope.w !== 2
           ? { label: "Never logged in", v: never, lowerIsBetter: true, detailNote: "Agencies invited but never signed in.", detail: neverLoggedInCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Joined"], ...neverList.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.since])] }
           : { label: "New agencies", v: onboarded, detailNote: `Onboarded in ${rangeInfo.label.toLowerCase()}.`, detail: newAgenciesCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Since", "Status"], ...recentOnboards.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.since, a.status])] },
