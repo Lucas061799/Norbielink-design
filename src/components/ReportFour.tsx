@@ -2610,14 +2610,79 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       );
     } else {
       const T = TRAFFIC[range];
-      const pagesCard = <Card title="Most-visited pages" note="Share of page views" c={c}><Donut items={MODULES} fmt={pct} c={c} /></Card>;
-      const sourcesCard = <Card title="Where visits come from" note="Share of visits" c={c}><Donut items={SOURCES} fmt={pct} c={c} /></Card>;
-      const devicesCard = <Card title="Device" note="Share of visits" c={c}><Donut items={DEVICES} fmt={pct} c={c} /></Card>;
+      const sessions = scale(T.sessions, k, kPrev);
+      const totalSessions = sessions[0];
+      // Per-tile detail cards — each one unpacks the metric on the tile
+      // into the breakdown that answers "what's driving this number?".
+      const visitsBySourceCard = (
+        <Card title="Visits by source" note={`${n(totalSessions)} sessions · how people arrived`} c={c}>
+          <AgencyList c={c} rows={SOURCES.map(s => ({
+            name: s.name,
+            sub: `${pct(s.value)} of visits`,
+            right: n(Math.round(totalSessions * s.value / 100)),
+            tone: s.value >= 10 ? "up" as const : "warn" as const,
+          }))} />
+        </Card>
+      );
+      // Synthetic per-section dwell times, aligned with MODULES so every
+      // section has a page-view share to show. Transactional sections
+      // (Policies, Marketplace, Quotes) hold attention longer than
+      // reference pages (Reports, Other).
+      const SECTION_SECS: Record<string, number> = {
+        Marketplace: 195, Quotes: 180, Policies: 215, Agencies: 140,
+        Endorsements: 125, Reports: 110, Other: 80,
+      };
+      const timePerSection = [...MODULES]
+        .map(m => ({ name: m.name, share: m.value, secs: SECTION_SECS[m.name] ?? 100 }))
+        .sort((x, y) => y.secs - x.secs);
+      const avgVisitCard = (
+        <Card title="Time per section" note={`${dur(T.avgDur[0])} average per visit overall`} c={c}>
+          <AgencyList c={c} rows={timePerSection.map(s => ({
+            name: s.name,
+            sub: `${pct(s.share)} of page views`,
+            right: dur(s.secs),
+            tone: s.secs >= T.avgDur[0] ? "up" as const : "warn" as const,
+          }))} />
+        </Card>
+      );
+      const depthBuckets = [
+        { name: "1 page",     share: 24 },
+        { name: "2–3 pages",  share: 32 },
+        { name: "4–6 pages",  share: 28 },
+        { name: "7+ pages",   share: 16 },
+      ];
+      const depthCard = (
+        <Card title="Visit depth" note={`${T.pps[0].toFixed(1)} pages per visit average`} c={c}>
+          <AgencyList c={c} rows={depthBuckets.map(b => ({
+            name: b.name,
+            sub: `${pct(b.share)} of visits`,
+            right: n(Math.round(totalSessions * b.share / 100)),
+            tone: b.name === "1 page" ? "warn" as const : "up" as const,
+          }))} />
+        </Card>
+      );
+      // Returning-visitor split by device. Overall returning rate is the
+      // tile value; per-device gives a clue where people come back vs. drop.
+      const returningByDevice = [
+        { name: "Desktop", returning: 68 },
+        { name: "Mobile",  returning: 45 },
+        { name: "Tablet",  returning: 52 },
+      ];
+      const returningCard = (
+        <Card title="Returning vs. new" note={`${pct(T.returning[0])} returning overall · split by device`} c={c}>
+          <AgencyList c={c} rows={returningByDevice.map(d => ({
+            name: d.name,
+            sub: `${pct(DEVICES.find(dv => dv.name === d.name)?.value ?? 0)} of visits`,
+            right: `${pct(d.returning)} returning`,
+            tone: d.returning >= 60 ? "up" as const : "warn" as const,
+          }))} />
+        </Card>
+      );
       tiles = [
-        { label: "Visits", v: scale(T.sessions, k, kPrev), detailNote: "Sessions across all agencies.", detail: sourcesCard },
-        { label: "Average visit", v: T.avgDur, fmt: dur, detailNote: "Average time on site per session.", detail: pagesCard },
-        { label: "Pages per visit", v: T.pps, fmt: x => x.toFixed(1), detailNote: "Average number of pages viewed per session.", detail: pagesCard },
-        { label: "Returning visitors", v: T.returning, fmt: pct, detailNote: "Share of visits from someone who's been here before.", detail: devicesCard },
+        { label: "Visits", v: sessions, detailNote: "Sessions across all agencies, broken out by acquisition source.", detail: visitsBySourceCard, exportRows: () => [["Source", "Share", "Sessions"], ...SOURCES.map(s => [s.name, pct(s.value), String(Math.round(totalSessions * s.value / 100))])] },
+        { label: "Average visit", v: T.avgDur, fmt: dur, detailNote: "Average time on site per session, broken out by section.", detail: avgVisitCard, exportRows: () => [["Section", "Avg time", "Share of page views"], ...timePerSection.map(s => [s.name, dur(s.secs), pct(s.share)])] },
+        { label: "Pages per visit", v: T.pps, fmt: x => x.toFixed(1), detailNote: "Average pages per session, bucketed by visit depth.", detail: depthCard, exportRows: () => [["Depth", "Share", "Sessions"], ...depthBuckets.map(b => [b.name, pct(b.share), String(Math.round(totalSessions * b.share / 100))])] },
+        { label: "Returning visitors", v: T.returning, fmt: pct, detailNote: "Returning-vs-new split overall and by device.", detail: returningCard, exportRows: () => [["Device", "% of visits", "% returning"], ...returningByDevice.map(d => [d.name, pct(DEVICES.find(dv => dv.name === d.name)?.value ?? 0), pct(d.returning)])] },
       ];
       changes = [...movers(tiles), { tone: "warn", text: "Only 14% of visits are on mobile." }];
       body = (
