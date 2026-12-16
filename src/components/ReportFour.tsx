@@ -2777,16 +2777,6 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const pendingU   = roster.filter(u => u.status === "Invite pending");
       const toneFor = (s: UStatus) => s === "Active" ? "up" as const : s === "Invite pending" ? "warn" as const : "warn" as const;
 
-      const invitedUsersCard = (
-        <Card title={`${n(a.users)} users invited`} note={`All invited by ${a.contact} starting ${a.since}`} c={c}>
-          <AgencyList c={c} rows={roster.map(u => ({
-            name: u.name,
-            sub: `${u.role} · ${u.email}`,
-            right: u.status,
-            tone: toneFor(u.status),
-          }))} />
-        </Card>
-      );
       const activatedUsersCard = (
         <Card title={`${n(activatedU.length)} of ${n(a.users)} users activated`} note={activatedU.length ? `Completed sign-up · ${pct((activatedU.length / a.users) * 100)} activation rate` : "No activations yet"} c={c}>
           <AgencyList c={c} rows={activatedU.map(u => ({
@@ -2855,24 +2845,15 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </Card>
       );
 
-      const userExport = (filter: (u: AUser) => boolean) => () => {
-        const header = ["Name", "Email", "Role", "Status", "Invited on", "Activated on", "Last login", "30-day logins", "Invited by"];
-        return [header, ...roster.filter(filter).map(u => [u.name, u.email, u.role, u.status, u.invitedOn, u.activatedOn ?? "", u.lastLogin ?? "", String(u.logins30), u.inviter])];
-      };
-      tiles = [
-        { label: "Users invited", text: n(a.users), sub: `Since ${a.since}`,
-          detailNote: `All ${a.users} users invited to ${a.name}, with status and activation details.`,
-          detail: invitedUsersCard,
-          exportRows: userExport(() => true) },
-        { label: "Users activated", text: n(activatedU.length), sub: `${pct(a.users ? (activatedU.length / a.users) * 100 : 0)} of invited`,
-          detailNote: "Users who completed sign-up — includes everyone except pending invites.",
-          detail: activatedUsersCard,
-          exportRows: userExport(u => u.status !== "Invite pending") },
-        { label: "Active users", v: [act, actPrev],
-          detailNote: `Users who signed in during ${rangeInfo.label.toLowerCase()}, ranked by login count.`,
-          detail: activeUsersCard,
-          exportRows: userExport(u => u.status === "Active") },
-      ];
+      // Top-row tiles are intentionally empty for Agency View › Adoption:
+      // the User funnel composite card below already shows invited /
+      // activated / active in one place, and three single-number tiles
+      // duplicated that data.
+      tiles = [];
+      tilesOverride = <></>;
+      changes = [statusLine, pendingU.length > 0
+        ? { tone: "warn", text: `${pendingU.length} of ${a.users} users haven't accepted their invite yet.` }
+        : { tone: "up", text: "Every invited user has activated their account." }];
       changes = [statusLine, pendingU.length > 0
         ? { tone: "warn", text: `${pendingU.length} of ${a.users} users haven't accepted their invite yet.` }
         : { tone: "up", text: "Every invited user has activated their account." }];
@@ -2901,11 +2882,39 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const T = (label: string, text: string, detailNote: string, detail: React.ReactNode) =>
         openDrilldown({ label, text, detailNote, detail });
 
+      // Detail cards for the two Attention tiles at the top of the tab.
+      // Status opens the full roster so the user can see who's driving the
+      // agency's activity; Joined opens the wave cohort so they can compare
+      // this agency to its onboarding peers.
+      const statusDetailCard = (
+        <Card title={`${a.name} · ${a.status}`} note={`Primary contact ${a.contact} · last login ${a.lastLogin.toLowerCase()}`} c={c}>
+          <AgencyList c={c} rows={roster.map(u => ({
+            name: u.name,
+            sub: `${u.role} · ${u.email}`,
+            right: u.status === "Active" ? `${u.logins30} logins · ${(u.lastLogin ?? "").toLowerCase()}` : u.status === "Invite pending" ? `invite sent ${u.invitedOn}` : u.lastLogin ? `last login ${u.lastLogin.toLowerCase()}` : "activated",
+            tone: toneFor(u.status),
+          }))} />
+        </Card>
+      );
+      const waveCohort = AGENCIES.filter(x => x.wave === a.wave);
+      const cohortDetailCard = (
+        <Card title={WAVES[a.wave].long} note={`${waveCohort.length} agencies onboarded in this wave`} c={c}>
+          <AgencyList c={c} rows={waveCohort.map(x => ({
+            name: x.name === a.name ? `${x.name} · this agency` : x.name,
+            sub: `${x.contact} · ${x.users} users invited`,
+            right: x.status === "Never logged in" ? "Never signed in" : x.lastLogin,
+            tone: x.status === "Active" ? "up" as const : x.status === "Never logged in" ? "warn" as const : "warn" as const,
+          }))} />
+        </Card>
+      );
+
       body = (
         <>
           <div className={grid2}>
-            <Attention icon={Building2} count={a.status} title="" body={`Primary contact ${a.contact} · last login ${a.lastLogin.toLowerCase()}.`} c={c} />
-            <Attention icon={CalendarDays} count={a.since} title="joined" body={`${WAVES[a.wave].long}.`} c={c} />
+            <Attention icon={Building2} count={a.status} title="" body={`Primary contact ${a.contact} · last login ${a.lastLogin.toLowerCase()}.`} c={c}
+              onClick={() => openDrilldown({ label: "Agency status", text: a.status, sub: `last login ${a.lastLogin.toLowerCase()}`, detailNote: `Full roster for ${a.name} — who's active, who's lapsed, who hasn't accepted yet.`, detail: statusDetailCard })} />
+            <Attention icon={CalendarDays} count={a.since} title="joined" body={`${WAVES[a.wave].long}.`} c={c}
+              onClick={() => openDrilldown({ label: `${WAVES[a.wave].name} cohort`, text: `${waveCohort.length} agencies`, sub: WAVES[a.wave].long, detailNote: `All agencies that joined in ${WAVES[a.wave].long}, with their current status.`, detail: cohortDetailCard })} />
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* User funnel */}
