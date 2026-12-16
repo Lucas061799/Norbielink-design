@@ -1783,6 +1783,45 @@ function Funnel({ steps, c, showStep }: { steps: number[]; c: Colors; showStep?:
   );
 }
 
+// Shows how an agency's (or the whole portfolio's) submissions enter the
+// system. Shares come from QUOTE_SOURCES; the count is the share applied to
+// the given submission total. Mirrors Funnel's row shape so the two cards
+// read as siblings when they sit on the same tab.
+function SubmissionsBySource({ total, c, onPick }: { total: number; c: Colors; onPick?: (source: typeof QUOTE_SOURCES[number], count: number) => void }) {
+  const rows = QUOTE_SOURCES.map(s => ({ ...s, count: Math.round(total * s.share) }));
+  const top = Math.max(1, ...rows.map(r => r.count));
+  return (
+    <div className="space-y-2.5">
+      {rows.map(r => {
+        const content = (
+          <>
+            <span className="text-[14px] truncate text-left" style={{ color: c.text }}>{r.name}</span>
+            <span className="h-3.5 rounded" style={{ background: c.track }} title={`${r.name}: ${n(r.count)} — ${r.desc}`}>
+              <span className="block h-full rounded" style={{ width: `${r.count > 0 ? Math.max(2, (r.count / top) * 100) : 0}%`, background: c.razz }} />
+            </span>
+            <span className="text-[14px] font-medium text-right" style={{ color: c.heading }}>{n(r.count)}</span>
+            <span className="text-[12.5px] text-right" style={{ color: c.faint }}>{Math.round(r.share * 100)}%</span>
+          </>
+        );
+        const cols = "minmax(0,10rem) minmax(0,1fr) 3.75rem 3rem";
+        return onPick ? (
+          <button key={r.name} type="button" onClick={() => onPick(r, r.count)}
+            className="grid items-center gap-3 w-full rounded px-1 py-1 cursor-pointer transition-colors"
+            style={{ gridTemplateColumns: cols, background: "transparent" }}
+            onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+            onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+            {content}
+          </button>
+        ) : (
+          <div key={r.name} className="grid items-center gap-3" style={{ gridTemplateColumns: cols }}>
+            {content}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Attention({ icon: Icon, count, title, body, c, onClick }: { icon: typeof UserX; count: number | string; title: string; body: string; c: Colors; onClick?: () => void }) {
   const inner = (
     <>
@@ -2655,9 +2694,15 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const feats = FEATURES.map(f => ({ name: f.name, value: r(Math.min(f.agencies * featK * Math.min(1.15, Math.max(0.6, activeK)), snap.loggedIn[0])), sub: `${n(f.users * featK)} users · ${f.freq}` }));
       body = (
         <>
-          <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}
+          <Card title="Quote funnel" note={`${bindRate}% view to bind · Marketplace-origin path`} c={c}
             onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate}% view to bind`, detailNote: `Biggest drop-off: ${FUNNEL_STEPS[drop.i - 1]} → ${FUNNEL_STEPS[drop.i].toLowerCase()}, only ${r(drop.rate * 100)}% carry on.`, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])], detail: <QuoteFunnelDetail steps={steps} c={c} periodLabel={rangeInfo.label.toLowerCase()} bindRate={bindRate} /> })}>
             <Funnel steps={steps} c={c} showStep />
+          </Card>
+          <Card title="Submissions by source" note={`${n(steps[2])} total · how they entered`} c={c}
+            exportName="all-agencies - submissions by source"
+            onExport={() => [["Source", "Submissions", "% of submissions", "How it works"], ...QUOTE_SOURCES.map(s => [s.name, String(Math.round(steps[2] * s.share)), Math.round(s.share * 100) + "%", s.desc])]}
+          >
+            <SubmissionsBySource total={steps[2]} c={c} />
           </Card>
           <Card title="Most-used features" note={`Agencies using each, of ${snap.loggedIn[0]} logged in`} c={c}
             onClick={() => {
@@ -3374,8 +3419,14 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const boundPremiumTotal = bound.reduce((s, r) => s + r.premium$, 0);
       body = (
         <>
-          <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average`} c={c}>
+          <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average · Marketplace-origin path`} c={c}>
             <Funnel steps={steps} c={c} showStep />
+          </Card>
+          <Card title="Submissions by source" note={`${submissions} total · how ${a.name} filed them`} c={c}
+            exportName={`${a.name} - submissions by source`}
+            onExport={() => [["Source", "Submissions", "% of submissions", "How it works"], ...QUOTE_SOURCES.map(s => [s.name, String(Math.round(submissions * s.share)), Math.round(s.share * 100) + "%", s.desc])]}
+          >
+            <SubmissionsBySource total={submissions} c={c} />
           </Card>
           <Card title="Recent policies bound" note={`${bound.length} in ${rangeInfo.label.toLowerCase()} · ${prem(boundPremiumTotal)} written`} c={c}
             onClick={() => openDrilldown({ label: "Bound policies", text: n(bound.length), sub: `${prem(boundPremiumTotal)} in written premium`, detailNote: `All policies bound by ${a.name} in ${rangeInfo.label.toLowerCase()}, ranked most recent first.`, detail: boundCardList, exportRows: policyExport(r => r.stage === "Bound") })}>
