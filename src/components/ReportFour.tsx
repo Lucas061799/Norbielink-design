@@ -1628,7 +1628,12 @@ function Attention({ icon: Icon, count, title, body, c, onClick }: { icon: typeo
 
 // Simple agency row list used in drill-down drawers.
 function AgencyList({ rows, c }: { rows: { name: string; sub: string; right?: string; tone?: "up" | "down" | "warn" }[]; c: Colors }) {
-  const toneColor = (t?: "up" | "down" | "warn") => t === "up" ? c.up : t === "down" ? c.down : t === "warn" ? c.warn : c.faint;
+  const toneStyle = (t?: "up" | "down" | "warn"): React.CSSProperties => {
+    // "up" uses the razz gradient so positive indicators pick up the brand
+    // treatment instead of a flat color.
+    if (t === "up") return razzGradientText;
+    return { color: t === "down" ? c.down : t === "warn" ? c.warn : c.faint };
+  };
   return (
     <div>
       {rows.map((r, i) => (
@@ -1637,12 +1642,40 @@ function AgencyList({ rows, c }: { rows: { name: string; sub: string; right?: st
             <div className="text-[13.5px] truncate" style={{ color: c.text, fontWeight: 600 }}>{r.name}</div>
             <div className="text-[12.5px] truncate" style={{ color: c.faint }}>{r.sub}</div>
           </div>
-          {r.right && <span className="text-[12.5px] font-medium flex-shrink-0" style={{ color: toneColor(r.tone) }}>{r.right}</span>}
+          {r.right && <span className="text-[12.5px] font-medium flex-shrink-0" style={toneStyle(r.tone)}>{r.right}</span>}
         </div>
       ))}
     </div>
   );
 }
+
+// Razz-gradient Check icon. Lucide's Check paints via currentColor, which a
+// gradient fill can't drive — so we inline the SVG and stroke it with a
+// linearGradient. Each instance carries its own gradient def to stay
+// self-contained.
+function RazzCheck({ size = 14, strokeWidth = 2.5 }: { size?: number; strokeWidth?: number }) {
+  const id = "razz-check-grad";
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-shrink-0">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="#5C2ED4" />
+          <stop offset="65%" stopColor="#A614C3" />
+        </linearGradient>
+      </defs>
+      <path d="M20 6 9 17l-5-5" stroke={`url(#${id})`} strokeWidth={strokeWidth} />
+    </svg>
+  );
+}
+// Razz-gradient text — background-clip: text trick so a <span> paints its
+// glyphs with the brand gradient instead of a flat color.
+const razzGradientText: React.CSSProperties = {
+  backgroundImage: "linear-gradient(90deg,#5C2ED4 0%,#A614C3 65%)",
+  WebkitBackgroundClip: "text",
+  backgroundClip: "text",
+  color: "transparent",
+  WebkitTextFillColor: "transparent",
+};
 
 // Pending-invites list with a quick "Resend" action per row and a bulk
 // "Resend all" at the top. Local state tracks which invites have been resent
@@ -1667,9 +1700,10 @@ function PendingInvitesList({
           {resent.size > 0 ? `${resent.size} of ${rows.length} resent this session` : `Sent by ${inviter} · click Resend to send again`}
         </div>
         <button type="button" onClick={resendAll} disabled={allDone}
-          className="text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
-          style={{ fontFamily: FONT, background: allDone ? "transparent" : RAZZ_GRADIENT, color: allDone ? c.faint : "#fff", border: allDone ? `1px solid ${c.line}` : "none", cursor: allDone ? "default" : "pointer" }}>
-          {allDone ? "All resent" : "Resend all"}
+          className="flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
+          style={{ fontFamily: FONT, background: allDone ? "transparent" : RAZZ_GRADIENT, color: allDone ? undefined : "#fff", border: allDone ? `1px solid ${c.line}` : "none", cursor: allDone ? "default" : "pointer" }}>
+          {allDone && <RazzCheck size={14} />}
+          {allDone ? <span style={razzGradientText}>All resent</span> : "Resend all"}
         </button>
       </div>
       {rows.map((r, i) => {
@@ -1682,8 +1716,9 @@ function PendingInvitesList({
             </div>
             <span className="text-[11.5px] flex-shrink-0 hidden sm:inline" style={{ color: c.faint }}>invite sent {r.invitedOn}</span>
             {done ? (
-              <span className="flex items-center gap-1 text-[12px] font-semibold flex-shrink-0" style={{ color: c.faint }}>
-                <Check className="w-3.5 h-3.5" strokeWidth={2.5} /> Resent
+              <span className="flex items-center gap-1 text-[12px] font-semibold flex-shrink-0">
+                <RazzCheck size={14} />
+                <span style={razzGradientText}>Resent</span>
               </span>
             ) : (
               <button type="button" onClick={() => resendOne(r.email)}
@@ -1800,7 +1835,10 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
     track: isDark ? "rgba(255,255,255,0.08)" : "#EEEFF3",
     razz: isDark ? "#C13FD6" : "#A614C3",
     razzLight: isDark ? "#7A3A8A" : "#E7B6F0",
-    up: isDark ? "#34D399" : "#047857",
+    // "up" / positive — brand razz pink, NEVER green. Used by trend arrows,
+    // status indicators, Active labels, etc. Text that specifically calls for
+    // the full razz gradient should apply razzGradientText instead.
+    up: isDark ? "#C13FD6" : "#A614C3",
     down: isDark ? "#F87171" : "#B91C1C",
     warn: isDark ? "#FBBF24" : "#B45309",
     tabBg: isDark ? "rgba(166,20,195,0.16)" : "rgba(166,20,195,0.08)",
