@@ -241,6 +241,7 @@ function movers(tiles: Tile[]): Change[] {
 type Colors = {
   heading: string; text: string; muted: string; faint: string; line: string; card: string; track: string;
   razz: string; razzLight: string; up: string; down: string; warn: string; tabBg: string; pop: string;
+  isDark: boolean;
 };
 
 // ── Building blocks ───────────────────────────────────────────────────────
@@ -1629,9 +1630,9 @@ function Attention({ icon: Icon, count, title, body, c, onClick }: { icon: typeo
 // Simple agency row list used in drill-down drawers.
 function AgencyList({ rows, c }: { rows: { name: string; sub: string; right?: string; tone?: "up" | "down" | "warn" }[]; c: Colors }) {
   const toneStyle = (t?: "up" | "down" | "warn"): React.CSSProperties => {
-    // "up" uses the razz gradient so positive indicators pick up the brand
-    // treatment instead of a flat color.
-    if (t === "up") return razzGradientText;
+    // "up" uses the brand positive accent — razz gradient in light, brand teal
+    // in dark (gradient text goes muddy on #161A33).
+    if (t === "up") return brandAccentText(c);
     return { color: t === "down" ? c.down : t === "warn" ? c.warn : c.faint };
   };
   return (
@@ -1649,12 +1650,23 @@ function AgencyList({ rows, c }: { rows: { name: string; sub: string; right?: st
   );
 }
 
-// Razz-gradient Check icon. Lucide's Check paints via currentColor, which a
-// gradient fill can't drive — so we inline the SVG and stroke it with a
-// linearGradient. Each instance carries its own gradient def to stay
-// self-contained.
-function RazzCheck({ size = 14, strokeWidth = 2.5 }: { size?: number; strokeWidth?: number }) {
-  const id = "razz-check-grad";
+// Brand teal used as the dark-mode positive accent (replaces the razz gradient
+// in dark, since gradient text loses legibility on #161A33). The hex matches
+// the brand teal used across Policies / Quotes / Clients.
+const BRAND_TEAL_DARK = "#5EEAD4";
+
+// Brand positive-accent Check icon. In light mode, strokes with the razz
+// gradient; in dark mode, strokes with solid brand teal so it stays legible
+// on the dark card background. Each instance carries its own def for isolation.
+function BrandCheck({ size = 14, strokeWidth = 2.5, isDark = false }: { size?: number; strokeWidth?: number; isDark?: boolean }) {
+  const id = "brand-check-grad";
+  if (isDark) {
+    return (
+      <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-shrink-0">
+        <path d="M20 6 9 17l-5-5" stroke={BRAND_TEAL_DARK} strokeWidth={strokeWidth} />
+      </svg>
+    );
+  }
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-shrink-0">
       <defs>
@@ -1667,15 +1679,19 @@ function RazzCheck({ size = 14, strokeWidth = 2.5 }: { size?: number; strokeWidt
     </svg>
   );
 }
-// Razz-gradient text — background-clip: text trick so a <span> paints its
-// glyphs with the brand gradient instead of a flat color.
-const razzGradientText: React.CSSProperties = {
-  backgroundImage: "linear-gradient(90deg,#5C2ED4 0%,#A614C3 65%)",
-  WebkitBackgroundClip: "text",
-  backgroundClip: "text",
-  color: "transparent",
-  WebkitTextFillColor: "transparent",
-};
+// Brand positive-accent text — razz gradient in light mode (background-clip
+// trick), solid brand teal in dark mode. Call with the Colors object so the
+// per-mode switch happens in one place.
+function brandAccentText(c: Colors): React.CSSProperties {
+  if (c.isDark) return { color: BRAND_TEAL_DARK };
+  return {
+    backgroundImage: "linear-gradient(90deg,#5C2ED4 0%,#A614C3 65%)",
+    WebkitBackgroundClip: "text",
+    backgroundClip: "text",
+    color: "transparent",
+    WebkitTextFillColor: "transparent",
+  };
+}
 
 // Pending-invites list with a quick "Resend" action per row and a bulk
 // "Resend all" at the top. Local state tracks which invites have been resent
@@ -1702,8 +1718,8 @@ function PendingInvitesList({
         <button type="button" onClick={resendAll} disabled={allDone}
           className="flex items-center gap-1.5 text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
           style={{ fontFamily: FONT, background: allDone ? "transparent" : RAZZ_GRADIENT, color: allDone ? undefined : "#fff", border: allDone ? `1px solid ${c.line}` : "none", cursor: allDone ? "default" : "pointer" }}>
-          {allDone && <RazzCheck size={14} />}
-          {allDone ? <span style={razzGradientText}>All resent</span> : "Resend all"}
+          {allDone && <BrandCheck size={14} isDark={c.isDark} />}
+          {allDone ? <span style={brandAccentText(c)}>All resent</span> : "Resend all"}
         </button>
       </div>
       {rows.map((r, i) => {
@@ -1717,8 +1733,8 @@ function PendingInvitesList({
             <span className="text-[11.5px] flex-shrink-0 hidden sm:inline" style={{ color: c.faint }}>invite sent {r.invitedOn}</span>
             {done ? (
               <span className="flex items-center gap-1 text-[12px] font-semibold flex-shrink-0">
-                <RazzCheck size={14} />
-                <span style={razzGradientText}>Resent</span>
+                <BrandCheck size={14} isDark={c.isDark} />
+                <span style={brandAccentText(c)}>Resent</span>
               </span>
             ) : (
               <button type="button" onClick={() => resendOne(r.email)}
@@ -1835,14 +1851,16 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
     track: isDark ? "rgba(255,255,255,0.08)" : "#EEEFF3",
     razz: isDark ? "#C13FD6" : "#A614C3",
     razzLight: isDark ? "#7A3A8A" : "#E7B6F0",
-    // "up" / positive — brand razz pink, NEVER green. Used by trend arrows,
-    // status indicators, Active labels, etc. Text that specifically calls for
-    // the full razz gradient should apply razzGradientText instead.
-    up: isDark ? "#C13FD6" : "#A614C3",
+    // "up" / positive — brand color, NEVER green. Light = razz pink, dark =
+    // brand teal (more legible on #161A33). Used by trend arrows, status pills,
+    // Active labels. For text that should carry the full brand accent treatment
+    // (razz gradient in light, teal in dark), apply brandAccentText(c).
+    up: isDark ? BRAND_TEAL_DARK : "#A614C3",
     down: isDark ? "#F87171" : "#B91C1C",
     warn: isDark ? "#FBBF24" : "#B45309",
     tabBg: isDark ? "rgba(166,20,195,0.16)" : "rgba(166,20,195,0.08)",
     pop: isDark ? "#1E2240" : "#FFFFFF",
+    isDark,
   };
 
   const R = RANGE_DATA[range];
