@@ -97,9 +97,25 @@ const WAVES = [
   { name: "Wave 3", long: "Wave 3 · newest", total: [53, 48] as Pair, loggedIn: [20, 15] as Pair, active: [8, 6] as Pair, invited: [174, 139] as Pair, activated: [76, 54] as Pair, usersActive: [23, 14] as Pair, pro: 0.1 },
 ];
 
+// Lines of business the Marketplace actually supports. Shares are a
+// plausible book-mix for a specialty brokerage weighted toward
+// contractor programs; must sum to 1.0.
 const LOB = [
-  { name: "General Liability", share: 0.31 }, { name: "Commercial Auto", share: 0.23 }, { name: "Professional Liability", share: 0.18 },
-  { name: "Cyber", share: 0.13 }, { name: "Bonds", share: 0.08 }, { name: "Workers' Comp", share: 0.07 },
+  { name: "Contractor General Liability", share: 0.19 },
+  { name: "Commercial Auto",              share: 0.13 },
+  { name: "Workers' Comp",                share: 0.11 },
+  { name: "Non-Contractors GL/BOP",       share: 0.09 },
+  { name: "Professional Liability",       share: 0.08 },
+  { name: "Builders Risk",                share: 0.06 },
+  { name: "Excess",                       share: 0.06 },
+  { name: "Lessor's Risk",                share: 0.05 },
+  { name: "Bonds",                        share: 0.05 },
+  { name: "Home Based Business",          share: 0.04 },
+  { name: "Inland Marine",                share: 0.04 },
+  { name: "Pollution Liability",          share: 0.03 },
+  { name: "Cannabis",                     share: 0.03 },
+  { name: "Boat/Marina Contractors GL",   share: 0.02 },
+  { name: "Cyber Risk",                   share: 0.02 },
 ];
 const FEATURES = [
   { name: "Marketplace", agencies: 149, users: 512, freq: "18 / mo" },
