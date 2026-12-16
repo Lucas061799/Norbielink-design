@@ -1217,7 +1217,7 @@ function QuoteFunnelDetail({ steps, c, periodLabel, bindRate }: { steps: number[
 // Drilldown drawer — slides in from the right with a backdrop. Shows the
 // metric's current value, change vs. the prior period, and a breakdown chart
 // supplied by the tile. Esc or backdrop click closes it.
-function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onClose }: { tile: Tile; periodLabel: string; prevLabel: string; scopeLabel: string; rangeId: string; c: Colors; onClose: () => void }) {
+function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onClose, siblingTiles, tabName }: { tile: Tile; periodLabel: string; prevLabel: string; scopeLabel: string; rangeId: string; c: Colors; onClose: () => void; siblingTiles?: Tile[]; tabName?: string }) {
   const [compareMode, setCompareMode] = useState<"off" | "prev" | "year">("off");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
@@ -1268,40 +1268,92 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
             {tile.detailNote && <div className="text-[13px] mt-1" style={{ color: c.faint }}>{tile.detailNote}</div>}
           </div>
           <div className="flex items-center gap-1.5 flex-shrink-0">
-            {/* Export: default is just the current view (what the drill-down
-                shows). When the tile provides exportAllRows, offer a second
-                option that dumps the full underlying dataset, in case the
-                user needs the raw rows and not just the summary.*/}
+            {/* Export: three format options (CSV / Excel / PDF). Each bundle
+                contains the outer tab context (all sibling tiles with their
+                current/previous values) PLUS the drill-down's own summary
+                rows PLUS, when the tile provides exportAllRows, the full
+                underlying row-level dataset. So one click gets the user
+                everything that's on screen, in their preferred format. */}
             <div className="relative" ref={exportMenuRef}>
               {(() => {
                 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
                 const esc = (val: string) => /[",\n]/.test(val) ? `"${val.replace(/"/g, '""')}"` : val;
-                const defaultRows = (): string[][] => tile.exportRows
+                const escHtml = (val: string) => val.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+                const detailRows = (): string[][] => tile.exportRows
                   ? tile.exportRows()
                   : v
                     ? [["Metric", `Current (${periodLabel})`, `Previous (${prevLabel})`, "Change %"], [tile.label, fmt(v[0]), fmt(v[1]), v[1] > 0 ? `${d >= 0 ? "+" : ""}${d.toFixed(1)}%` : "—"]]
                     : [["Metric", "Value"], [tile.label, bigValue]];
-                const download = (rows: string[][], suffix: string) => {
-                  const csv = rows.map(r => r.map(esc).join(",")).join("\n");
-                  const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement("a");
-                  a.href = url; a.download = `${slug(scopeLabel)}_${slug(tile.label)}${suffix}_${rangeId}.csv`;
-                  document.body.appendChild(a); a.click(); a.remove();
-                  URL.revokeObjectURL(url);
+                // Sibling tiles → an at-a-glance summary of what else is on
+                // this tab, so the export reads as a page snapshot rather
+                // than a single-metric dump.
+                const tileSummary = (): string[][] => {
+                  const header = ["Metric", `Current (${periodLabel})`, `Previous (${prevLabel})`, "Change %"];
+                  const rows = (siblingTiles ?? [tile]).map(t => {
+                    const tv = t.v;
+                    const tfmt = t.fmt ?? n;
+                    if (!tv) return [t.label, t.text ?? "—", "—", "—"];
+                    const td = tv[1] > 0 ? ((tv[0] - tv[1]) / tv[1]) * 100 : 0;
+                    return [t.label, tfmt(tv[0]), tfmt(tv[1]), tv[1] > 0 ? `${td >= 0 ? "+" : ""}${td.toFixed(1)}%` : "—"];
+                  });
+                  return [header, ...rows];
                 };
-                const hasAll = !!tile.exportAllRows;
-                const allLabel = tile.exportAllLabel ?? "All underlying rows";
-                if (!hasAll) {
-                  return (
-                    <button type="button" onClick={() => download(defaultRows(), "")}
-                      aria-label="Export this view as CSV" title="Export this view as CSV"
-                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium cursor-pointer" style={{ color: c.razz, background: "transparent", border: `1px solid ${c.line}` }}>
-                      <Download className="w-3.5 h-3.5" strokeWidth={2.25} />
-                      Export
-                    </button>
-                  );
-                }
+                // Section-labeled blocks the format writers compose.
+                const sections = (): { title: string; rows: string[][] }[] => {
+                  const out: { title: string; rows: string[][] }[] = [];
+                  out.push({ title: `${tabName ?? "Report"} — ${scopeLabel} — ${periodLabel}`, rows: tileSummary() });
+                  out.push({ title: `${tile.label} — current view`, rows: detailRows() });
+                  if (tile.exportAllRows) out.push({ title: tile.exportAllLabel ?? "All underlying rows", rows: tile.exportAllRows() });
+                  return out;
+                };
+                const baseName = `${slug(scopeLabel)}_${slug(tile.label)}_${rangeId}`;
+                const trigger = (href: string, filename: string) => {
+                  const a = document.createElement("a");
+                  a.href = href; a.download = filename;
+                  document.body.appendChild(a); a.click(); a.remove();
+                };
+                const downloadCSV = () => {
+                  const body = sections().map(s => {
+                    const header = `# ${s.title}`;
+                    const rows = s.rows.map(r => r.map(esc).join(",")).join("\n");
+                    return `${header}\n${rows}`;
+                  }).join("\n\n");
+                  const url = URL.createObjectURL(new Blob([`﻿${body}`], { type: "text/csv;charset=utf-8" }));
+                  trigger(url, `${baseName}.csv`);
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                };
+                const downloadXLS = () => {
+                  // Excel opens HTML saved with .xls extension; this lets us
+                  // emit real styled tables (headers, bold totals) without a
+                  // heavy OOXML/xlsx runtime dependency.
+                  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><style>table{border-collapse:collapse;margin-bottom:24px;}th,td{border:1px solid #d9d9d9;padding:6px 10px;font-family:Arial,sans-serif;font-size:12px;}th{background:#efefef;font-weight:bold;}h3{font-family:Arial,sans-serif;margin:16px 0 6px;}</style></head><body>` +
+                    sections().map(s => `<h3>${escHtml(s.title)}</h3><table>${s.rows.map((r, i) => `<tr>${r.map(cell => i === 0 ? `<th>${escHtml(String(cell ?? ""))}</th>` : `<td>${escHtml(String(cell ?? ""))}</td>`).join("")}</tr>`).join("")}</table>`).join("") +
+                    `</body></html>`;
+                  const url = URL.createObjectURL(new Blob([html], { type: "application/vnd.ms-excel" }));
+                  trigger(url, `${baseName}.xls`);
+                  setTimeout(() => URL.revokeObjectURL(url), 1000);
+                };
+                const downloadPDF = () => {
+                  // Delegate to the browser's print engine: pops a hidden
+                  // window with a print-styled copy and calls print(). User
+                  // picks "Save as PDF" from the system print dialog.
+                  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(`${tile.label} — ${scopeLabel}`)}</title><style>body{font-family:-apple-system,Arial,sans-serif;color:#1c2030;padding:32px;}h1{font-size:20px;margin:0 0 4px;}h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#a614c3;margin:0 0 20px;}h3{font-size:14px;margin:24px 0 8px;}table{border-collapse:collapse;width:100%;margin-bottom:16px;}th,td{border:1px solid #e2e4e8;padding:6px 10px;font-size:12px;text-align:left;}th{background:#f3f4f6;font-weight:600;}@media print{body{padding:0;}}</style></head><body>` +
+                    `<h2>${escHtml(scopeLabel)} · ${escHtml(periodLabel)}</h2><h1>${escHtml(tile.label)}</h1>` +
+                    sections().map(s => `<h3>${escHtml(s.title)}</h3><table>${s.rows.map((r, i) => `<tr>${r.map(cell => i === 0 ? `<th>${escHtml(String(cell ?? ""))}</th>` : `<td>${escHtml(String(cell ?? ""))}</td>`).join("")}</tr>`).join("")}</table>`).join("") +
+                    `<script>window.onload=()=>{window.print();setTimeout(()=>window.close(),500);};</script></body></html>`;
+                  const w = window.open("", "_blank", "noopener,noreferrer,width=900,height=700");
+                  if (w) { w.document.open(); w.document.write(html); w.document.close(); }
+                  else {
+                    const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+                    trigger(url, `${baseName}.html`);
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }
+                };
+                const items: { label: string; sub: string; onClick: () => void }[] = [
+                  { label: "CSV",       sub: "Plain text, opens in anything",            onClick: downloadCSV },
+                  { label: "Excel",     sub: "Formatted .xls for spreadsheets",         onClick: downloadXLS },
+                  { label: "PDF",       sub: "Print-ready — opens your system dialog", onClick: downloadPDF },
+                ];
                 return (
                   <>
                     <button type="button" onClick={() => setExportMenuOpen(o => !o)}
@@ -1312,27 +1364,22 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
                       <span className="text-[10px] ml-0.5" aria-hidden>▾</span>
                     </button>
                     {exportMenuOpen && (
-                      <div role="menu" className="absolute right-0 top-full mt-1.5 rounded-lg overflow-hidden min-w-[220px] z-10"
+                      <div role="menu" className="absolute right-0 top-full mt-1.5 rounded-lg overflow-hidden min-w-[260px] z-10"
                         style={{ background: c.card, border: `1px solid ${c.line}`, boxShadow: "0 12px 32px rgba(0,0,0,0.18)" }}>
-                        <button type="button" role="menuitem"
-                          onClick={() => { download(defaultRows(), ""); setExportMenuOpen(false); }}
-                          className="w-full text-left px-3 py-2.5 text-[13px] cursor-pointer transition-colors"
-                          style={{ background: "transparent", color: c.heading }}
-                          onMouseEnter={e => (e.currentTarget.style.background = c.track)}
-                          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                          <div className="font-medium">Just this view</div>
-                          <div className="text-[11.5px] mt-0.5" style={{ color: c.faint }}>Summary rows you see here</div>
-                        </button>
-                        <div style={{ borderTop: `1px solid ${c.line}` }} />
-                        <button type="button" role="menuitem"
-                          onClick={() => { download(tile.exportAllRows!(), "_full"); setExportMenuOpen(false); }}
-                          className="w-full text-left px-3 py-2.5 text-[13px] cursor-pointer transition-colors"
-                          style={{ background: "transparent", color: c.heading }}
-                          onMouseEnter={e => (e.currentTarget.style.background = c.track)}
-                          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                          <div className="font-medium">{allLabel}</div>
-                          <div className="text-[11.5px] mt-0.5" style={{ color: c.faint }}>Row-level data behind the summary</div>
-                        </button>
+                        <div className="px-3 py-2 text-[11px] uppercase tracking-wide" style={{ color: c.faint, background: c.track, borderBottom: `1px solid ${c.line}`, letterSpacing: "0.06em" }}>
+                          Each export includes the tab summary + this view{tile.exportAllRows ? " + full rows" : ""}
+                        </div>
+                        {items.map((it, i) => (
+                          <button key={it.label} type="button" role="menuitem"
+                            onClick={() => { it.onClick(); setExportMenuOpen(false); }}
+                            className="w-full text-left px-3 py-2.5 text-[13px] cursor-pointer transition-colors"
+                            style={{ background: "transparent", color: c.heading, borderTop: i > 0 ? `1px solid ${c.line}` : undefined }}
+                            onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                            onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                            <div className="font-medium">{it.label}</div>
+                            <div className="text-[11.5px] mt-0.5" style={{ color: c.faint }}>{it.sub}</div>
+                          </button>
+                        ))}
                       </div>
                     )}
                   </>
@@ -1536,7 +1583,7 @@ function Donut({ items, c, fmt, size = 200 }: { items: Item[]; c: Colors; fmt?: 
 // slice's name / value / share; the legend highlights in sync. The palette
 // walks a razz → razz-light gradient ordered by slice rank so the biggest
 // slice is always the deepest brand purple.
-function LobDonut({ items, c, fmt, size = 220, onPick, legendCols = 1, shortFor }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number; onPick?: (item: Item) => void; legendCols?: 1 | 2; shortFor?: (name: string) => string }) {
+function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols = 1, shortFor }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number; onPick?: (item: Item) => void; onPickTotal?: () => void; legendCols?: 1 | 2; shortFor?: (name: string) => string }) {
   const [hover, setHover] = useState<number | null>(null);
   const total = items.reduce((a, b) => a + b.value, 0) || 1;
   // Rank-sorted palette: deep razz (#5C2ED4) → razz pink (#A614C3) → light
@@ -1593,19 +1640,56 @@ function LobDonut({ items, c, fmt, size = 220, onPick, legendCols = 1, shortFor 
             />
           ))}
         </svg>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-6">
-          {focus
-            ? <>
+        {/* Center overlay: when onPickTotal is set the center is a persistent
+            clickable button sized to the donut hole so it's always reachable
+            regardless of which slice is currently hovered (previously the
+            focus branch replaced the button when any slice was hovered, which
+            meant the center was never clickable during natural mouse paths).
+            Hover state just swaps the label text inside the button. */}
+        {onPickTotal ? (
+          // The whole hole is clickable so the center is always reachable
+          // even when a slice is under the cursor, but only the "View all"
+          // caption shows a hover affordance (solid underline + darker razz)
+          // — a full-circle tint felt too heavy on top of the donut.
+          <button
+            type="button"
+            onClick={onPickTotal}
+            onMouseEnter={() => setHover(null)}
+            className="group absolute flex flex-col items-center justify-center text-center cursor-pointer rounded-full"
+            style={{ left: cx - rIn, top: cy - rIn, width: rIn * 2, height: rIn * 2, background: "transparent", border: 0 }}
+            title={`See all ${items.length} lines ranked`}
+          >
+            {focus ? (
+              <>
                 <div className="text-[11px] uppercase tracking-wide truncate max-w-full" style={{ color: c.faint }} title={focus.it.name}>{shortFor ? shortFor(focus.it.name) : focus.it.name}</div>
                 <div className="text-[22px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{fmt ? fmt(focus.it.value) : n(focus.it.value)}</div>
                 <div className="text-[12px]" style={{ color: c.razz }}>{(focus.share * 100).toFixed(1)}%</div>
               </>
-            : <>
+            ) : (
+              <>
+                <div className="text-[11px] uppercase tracking-wide" style={{ color: c.faint }}>Total</div>
+                <div className="text-[22px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{fmt ? fmt(total) : n(total)}</div>
+                <div className="text-[11px] underline decoration-dotted underline-offset-2 transition-all group-hover:decoration-solid group-hover:font-semibold" style={{ color: c.razz }}>View all {items.length} lines</div>
+              </>
+            )}
+          </button>
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-6">
+            {focus ? (
+              <>
+                <div className="text-[11px] uppercase tracking-wide truncate max-w-full" style={{ color: c.faint }} title={focus.it.name}>{shortFor ? shortFor(focus.it.name) : focus.it.name}</div>
+                <div className="text-[22px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{fmt ? fmt(focus.it.value) : n(focus.it.value)}</div>
+                <div className="text-[12px]" style={{ color: c.razz }}>{(focus.share * 100).toFixed(1)}%</div>
+              </>
+            ) : (
+              <>
                 <div className="text-[11px] uppercase tracking-wide" style={{ color: c.faint }}>Total</div>
                 <div className="text-[22px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{fmt ? fmt(total) : n(total)}</div>
                 <div className="text-[12px]" style={{ color: c.faint }}>{items.length} lines</div>
-              </>}
-        </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
       <div className={`flex-1 min-w-0 grid gap-y-1 gap-x-6 ${legendCols === 2 ? "sm:grid-cols-2" : "grid-cols-1"}`} style={{ minWidth: 220 }}>
         {items.map((it, i) => {
@@ -2248,7 +2332,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const overviewLobItems = overviewLobRanked.map(l => ({ name: l.name, value: l.value }));
       body = (
         <>
-          <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line for agency breakdown`} c={c}>
+          <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line for agency breakdown, or the center for the full ranked list`} c={c}>
             <LobDonut
               items={overviewLobItems}
               fmt={prem}
@@ -2256,6 +2340,14 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               size={240}
               legendCols={2}
               shortFor={(nm) => LOB_SHORT[nm] ?? nm}
+              onPickTotal={() => openDrilldown({
+                label: "Written premium by line",
+                text: prem(premium[0]),
+                sub: `${overviewLobItems.length} lines across every agency`,
+                detailNote: `${overviewLobRanked[0].name} leads at ${pct(overviewLobRanked[0].value / Math.max(1, premium[0]) * 100)} of the book. Click any line for its agency breakdown.`,
+                detail: premiumDetail,
+                exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...overviewLobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])],
+              })}
               onPick={(it) => {
                 const row = overviewLobRanked.find(l => l.name === it.name)!;
                 openDrilldown({
@@ -3111,7 +3203,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         });
       };
       body = (
-        <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line to see top contributors`} c={c}>
+        <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line to see top contributors, or the center for the full ranked list`} c={c}>
           <LobDonut
             items={overviewLobDonutItems}
             fmt={prem}
@@ -3119,6 +3211,14 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             size={220}
             legendCols={2}
             shortFor={(nm) => LOB_SHORT[nm] ?? nm}
+            onPickTotal={() => openDrilldown({
+              label: `${a.name} · written premium by line`,
+              text: prem(premium[0]),
+              sub: `${overviewLobDonutItems.length} lines in ${a.name}'s book`,
+              detailNote: `${agencyLobRanked[0].name} leads at ${pct(agencyLobRanked[0].value / Math.max(1, premium[0]) * 100)} of this agency's book. Click any line for its top producers.`,
+              detail: premDetail,
+              exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...agencyLobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])],
+            })}
             onPick={(it) => openOverviewLobDetail(it.name, it.value)}
           />
         </Card>
@@ -4170,7 +4270,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       </div>
 
       {picked && (
-        <TileDetail tile={picked} periodLabel={rangeInfo.label.toLowerCase()} prevLabel={rangeInfo.prev} scopeLabel={scopeLabel} rangeId={range} c={c} onClose={() => setPicked(null)} />
+        <TileDetail tile={picked} periodLabel={rangeInfo.label.toLowerCase()} prevLabel={rangeInfo.prev} scopeLabel={scopeLabel} rangeId={range} c={c} onClose={() => setPicked(null)} siblingTiles={tiles} tabName={curTab} />
       )}
     </div>
   );
