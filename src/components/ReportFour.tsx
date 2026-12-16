@@ -296,47 +296,13 @@ type Colors = {
 };
 
 // ── Building blocks ───────────────────────────────────────────────────────
-function Card({ title, note, c, children, onClick, onExport, exportName }: { title: string; note?: string; c: Colors; children: ReactNode; onClick?: () => void; onExport?: () => string[][]; exportName?: string }) {
+function Card({ title, note, c, children, onClick }: { title: string; note?: string; c: Colors; children: ReactNode; onClick?: () => void }) {
   const interactive = !!onClick;
-  // Per-card CSV export: downloads whatever rows `onExport` returns, with a
-  // filename derived from the card title. Separate from the top-level Export
-  // menu so a user can grab just this chart's data (not the whole tab).
-  const triggerExport = onExport ? (e: ReactMouseEvent) => {
-    e.stopPropagation();
-    const rows = onExport();
-    const csv = rows.map(r => r.map(cell => {
-      const s = String(cell ?? "");
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    }).join(",")).join("\n");
-    const base = (exportName ?? title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = `${base || "export"}.csv`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  } : null;
   const content = (
     <>
       <div className="flex items-baseline justify-between gap-3 flex-wrap mb-4">
         <h3 className="text-[16px] font-bold" style={{ color: c.heading }}>{title}</h3>
-        <div className="flex items-center gap-3 flex-wrap">
-          {note && <span className="text-[13px]" style={{ color: c.faint }}>{note}</span>}
-          {triggerExport && (
-            <button
-              type="button"
-              onClick={triggerExport}
-              aria-label={`Export ${title} as CSV`}
-              title={`Export ${title} as CSV`}
-              className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] font-medium cursor-pointer transition-colors"
-              style={{ color: c.razz, background: "transparent", border: `1px solid ${c.line}` }}
-              onMouseEnter={e => (e.currentTarget.style.borderColor = c.razz)}
-              onMouseLeave={e => (e.currentTarget.style.borderColor = c.line)}
-            >
-              <Download className="w-3 h-3" aria-hidden /> CSV
-            </button>
-          )}
-        </div>
+        {note && <span className="text-[13px]" style={{ color: c.faint }}>{note}</span>}
       </div>
       {children}
     </>
@@ -1783,45 +1749,6 @@ function Funnel({ steps, c, showStep }: { steps: number[]; c: Colors; showStep?:
   );
 }
 
-// Shows how an agency's (or the whole portfolio's) submissions enter the
-// system. Shares come from QUOTE_SOURCES; the count is the share applied to
-// the given submission total. Mirrors Funnel's row shape so the two cards
-// read as siblings when they sit on the same tab.
-function SubmissionsBySource({ total, c, onPick }: { total: number; c: Colors; onPick?: (source: typeof QUOTE_SOURCES[number], count: number) => void }) {
-  const rows = QUOTE_SOURCES.map(s => ({ ...s, count: Math.round(total * s.share) }));
-  const top = Math.max(1, ...rows.map(r => r.count));
-  return (
-    <div className="space-y-2.5">
-      {rows.map(r => {
-        const content = (
-          <>
-            <span className="text-[14px] truncate text-left" style={{ color: c.text }}>{r.name}</span>
-            <span className="h-3.5 rounded" style={{ background: c.track }} title={`${r.name}: ${n(r.count)} — ${r.desc}`}>
-              <span className="block h-full rounded" style={{ width: `${r.count > 0 ? Math.max(2, (r.count / top) * 100) : 0}%`, background: c.razz }} />
-            </span>
-            <span className="text-[14px] font-medium text-right" style={{ color: c.heading }}>{n(r.count)}</span>
-            <span className="text-[12.5px] text-right" style={{ color: c.faint }}>{Math.round(r.share * 100)}%</span>
-          </>
-        );
-        const cols = "minmax(0,10rem) minmax(0,1fr) 3.75rem 3rem";
-        return onPick ? (
-          <button key={r.name} type="button" onClick={() => onPick(r, r.count)}
-            className="grid items-center gap-3 w-full rounded px-1 py-1 cursor-pointer transition-colors"
-            style={{ gridTemplateColumns: cols, background: "transparent" }}
-            onMouseEnter={e => (e.currentTarget.style.background = c.track)}
-            onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-            {content}
-          </button>
-        ) : (
-          <div key={r.name} className="grid items-center gap-3" style={{ gridTemplateColumns: cols }}>
-            {content}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function Attention({ icon: Icon, count, title, body, c, onClick }: { icon: typeof UserX; count: number | string; title: string; body: string; c: Colors; onClick?: () => void }) {
   const inner = (
     <>
@@ -2207,10 +2134,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const overviewLobItems = overviewLobRanked.map(l => ({ name: l.name, value: l.value }));
       body = (
         <>
-          <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line for agency breakdown`} c={c}
-            exportName="all-agencies - written premium by line"
-            onExport={() => [["Line of business", "Premium", "% of book", "Change vs prev"], ...overviewLobRanked.map(l => [l.name, prem(l.value), ((l.value / Math.max(1, premium[0])) * 100).toFixed(1) + "%", (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])]}
-          >
+          <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line for agency breakdown`} c={c}>
             <LobDonut
               items={overviewLobItems}
               fmt={prem}
@@ -2698,11 +2622,14 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate}% view to bind`, detailNote: `Biggest drop-off: ${FUNNEL_STEPS[drop.i - 1]} → ${FUNNEL_STEPS[drop.i].toLowerCase()}, only ${r(drop.rate * 100)}% carry on.`, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])], detail: <QuoteFunnelDetail steps={steps} c={c} periodLabel={rangeInfo.label.toLowerCase()} bindRate={bindRate} /> })}>
             <Funnel steps={steps} c={c} showStep />
           </Card>
-          <Card title="Submissions by source" note={`${n(steps[2])} total · how they entered`} c={c}
-            exportName="all-agencies - submissions by source"
-            onExport={() => [["Source", "Submissions", "% of submissions", "How it works"], ...QUOTE_SOURCES.map(s => [s.name, String(Math.round(steps[2] * s.share)), Math.round(s.share * 100) + "%", s.desc])]}
-          >
-            <SubmissionsBySource total={steps[2]} c={c} />
+          <Card title="Submissions by source" note={`${n(steps[2])} total · how they entered`} c={c}>
+            <LobDonut
+              items={QUOTE_SOURCES.map(s => ({ name: s.name, value: Math.round(steps[2] * s.share) }))}
+              fmt={(v) => n(v)}
+              c={c}
+              size={200}
+              legendCols={1}
+            />
           </Card>
           <Card title="Most-used features" note={`Agencies using each, of ${snap.loggedIn[0]} logged in`} c={c}
             onClick={() => {
@@ -3042,10 +2969,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         });
       };
       body = (
-        <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line to see top contributors`} c={c}
-          exportName={`${a.name} - written premium by line`}
-          onExport={() => [["Line of business", "Premium", "% of book"], ...LOB.map(l => [l.name, prem(premium[0] * l.share), (l.share * 100).toFixed(1) + "%"])]}
-        >
+        <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line to see top contributors`} c={c}>
           <LobDonut
             items={overviewLobDonutItems}
             fmt={prem}
@@ -3422,11 +3346,14 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average · Marketplace-origin path`} c={c}>
             <Funnel steps={steps} c={c} showStep />
           </Card>
-          <Card title="Submissions by source" note={`${submissions} total · how ${a.name} filed them`} c={c}
-            exportName={`${a.name} - submissions by source`}
-            onExport={() => [["Source", "Submissions", "% of submissions", "How it works"], ...QUOTE_SOURCES.map(s => [s.name, String(Math.round(submissions * s.share)), Math.round(s.share * 100) + "%", s.desc])]}
-          >
-            <SubmissionsBySource total={submissions} c={c} />
+          <Card title="Submissions by source" note={`${submissions} total · how ${a.name} filed them`} c={c}>
+            <LobDonut
+              items={QUOTE_SOURCES.map(s => ({ name: s.name, value: Math.round(submissions * s.share) }))}
+              fmt={(v) => n(v)}
+              c={c}
+              size={200}
+              legendCols={1}
+            />
           </Card>
           <Card title="Recent policies bound" note={`${bound.length} in ${rangeInfo.label.toLowerCase()} · ${prem(boundPremiumTotal)} written`} c={c}
             onClick={() => openDrilldown({ label: "Bound policies", text: n(bound.length), sub: `${prem(boundPremiumTotal)} in written premium`, detailNote: `All policies bound by ${a.name} in ${rangeInfo.label.toLowerCase()}, ranked most recent first.`, detail: boundCardList, exportRows: policyExport(r => r.stage === "Bound") })}>
