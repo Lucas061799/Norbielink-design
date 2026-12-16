@@ -23,7 +23,7 @@ type RangeId = "7d" | "30d" | "90d" | "12m" | "ytd";
 type Scope = { kind: "all" } | { kind: "wave"; w: number } | { kind: "agency"; i: number };
 type SeriesPoint = { l: string; v: number };
 type CompareBundle = { current: SeriesPoint[]; prev?: SeriesPoint[]; lastYear?: SeriesPoint[]; fmt?: (x: number) => string };
-type Tile = { label: string; v?: Pair; text?: string; sub?: string; fmt?: (x: number) => string; lowerIsBetter?: boolean; detail?: ReactNode; detailNote?: string; exportRows?: () => string[][]; compare?: CompareBundle };
+type Tile = { label: string; v?: Pair; text?: string; sub?: string; fmt?: (x: number) => string; lowerIsBetter?: boolean; detail?: ReactNode; detailNote?: string; exportRows?: () => string[][]; exportAllRows?: () => string[][]; exportAllLabel?: string; compare?: CompareBundle };
 type Change = { tone: "up" | "down" | "warn"; text: string };
 type Item = { name: string; value: number; sub?: string };
 
@@ -1218,6 +1218,8 @@ function QuoteFunnelDetail({ steps, c, periodLabel, bindRate }: { steps: number[
 // supplied by the tile. Esc or backdrop click closes it.
 function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onClose }: { tile: Tile; periodLabel: string; prevLabel: string; scopeLabel: string; rangeId: string; c: Colors; onClose: () => void }) {
   const [compareMode, setCompareMode] = useState<"off" | "prev" | "year">("off");
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -1225,6 +1227,14 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
     document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
   }, [onClose]);
+  useEffect(() => {
+    if (!exportMenuOpen) return;
+    const onDocClick = (e: globalThis.MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) setExportMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [exportMenuOpen]);
   const v = tile.v;
   const d = v ? delta(v) : 0;
   const good = tile.lowerIsBetter ? d <= 0 : d >= 0;
@@ -1257,26 +1267,77 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
             {tile.detailNote && <div className="text-[13px] mt-1" style={{ color: c.faint }}>{tile.detailNote}</div>}
           </div>
           <div className="flex items-center gap-1.5 flex-shrink-0">
-            <button type="button" onClick={() => {
-              const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-              const esc = (v: string) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
-              const rows: string[][] = tile.exportRows
-                ? tile.exportRows()
-                : v
-                  ? [["Metric", `Current (${periodLabel})`, `Previous (${prevLabel})`, "Change %"], [tile.label, fmt(v[0]), fmt(v[1]), v[1] > 0 ? `${d >= 0 ? "+" : ""}${d.toFixed(1)}%` : "—"]]
-                  : [["Metric", "Value"], [tile.label, bigValue]];
-              const csv = rows.map(r => r.map(esc).join(",")).join("\n");
-              const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url; a.download = `${slug(scopeLabel)}_${slug(tile.label)}_${rangeId}.csv`;
-              document.body.appendChild(a); a.click(); a.remove();
-              URL.revokeObjectURL(url);
-            }} aria-label="Export this metric as CSV" title="Export this metric as CSV"
-              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium cursor-pointer" style={{ color: c.razz, background: "transparent", border: `1px solid ${c.line}` }}>
-              <Download className="w-3.5 h-3.5" strokeWidth={2.25} />
-              Export
-            </button>
+            {/* Export: default is just the current view (what the drill-down
+                shows). When the tile provides exportAllRows, offer a second
+                option that dumps the full underlying dataset, in case the
+                user needs the raw rows and not just the summary.*/}
+            <div className="relative" ref={exportMenuRef}>
+              {(() => {
+                const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+                const esc = (val: string) => /[",\n]/.test(val) ? `"${val.replace(/"/g, '""')}"` : val;
+                const defaultRows = (): string[][] => tile.exportRows
+                  ? tile.exportRows()
+                  : v
+                    ? [["Metric", `Current (${periodLabel})`, `Previous (${prevLabel})`, "Change %"], [tile.label, fmt(v[0]), fmt(v[1]), v[1] > 0 ? `${d >= 0 ? "+" : ""}${d.toFixed(1)}%` : "—"]]
+                    : [["Metric", "Value"], [tile.label, bigValue]];
+                const download = (rows: string[][], suffix: string) => {
+                  const csv = rows.map(r => r.map(esc).join(",")).join("\n");
+                  const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url; a.download = `${slug(scopeLabel)}_${slug(tile.label)}${suffix}_${rangeId}.csv`;
+                  document.body.appendChild(a); a.click(); a.remove();
+                  URL.revokeObjectURL(url);
+                };
+                const hasAll = !!tile.exportAllRows;
+                const allLabel = tile.exportAllLabel ?? "All underlying rows";
+                if (!hasAll) {
+                  return (
+                    <button type="button" onClick={() => download(defaultRows(), "")}
+                      aria-label="Export this view as CSV" title="Export this view as CSV"
+                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium cursor-pointer" style={{ color: c.razz, background: "transparent", border: `1px solid ${c.line}` }}>
+                      <Download className="w-3.5 h-3.5" strokeWidth={2.25} />
+                      Export
+                    </button>
+                  );
+                }
+                return (
+                  <>
+                    <button type="button" onClick={() => setExportMenuOpen(o => !o)}
+                      aria-haspopup="menu" aria-expanded={exportMenuOpen}
+                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[12.5px] font-medium cursor-pointer" style={{ color: c.razz, background: "transparent", border: `1px solid ${c.line}` }}>
+                      <Download className="w-3.5 h-3.5" strokeWidth={2.25} />
+                      Export
+                      <span className="text-[10px] ml-0.5" aria-hidden>▾</span>
+                    </button>
+                    {exportMenuOpen && (
+                      <div role="menu" className="absolute right-0 top-full mt-1.5 rounded-lg overflow-hidden min-w-[220px] z-10"
+                        style={{ background: c.card, border: `1px solid ${c.line}`, boxShadow: "0 12px 32px rgba(0,0,0,0.18)" }}>
+                        <button type="button" role="menuitem"
+                          onClick={() => { download(defaultRows(), ""); setExportMenuOpen(false); }}
+                          className="w-full text-left px-3 py-2.5 text-[13px] cursor-pointer transition-colors"
+                          style={{ background: "transparent", color: c.heading }}
+                          onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                          <div className="font-medium">Just this view</div>
+                          <div className="text-[11.5px] mt-0.5" style={{ color: c.faint }}>Summary rows you see here</div>
+                        </button>
+                        <div style={{ borderTop: `1px solid ${c.line}` }} />
+                        <button type="button" role="menuitem"
+                          onClick={() => { download(tile.exportAllRows!(), "_full"); setExportMenuOpen(false); }}
+                          className="w-full text-left px-3 py-2.5 text-[13px] cursor-pointer transition-colors"
+                          style={{ background: "transparent", color: c.heading }}
+                          onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                          <div className="font-medium">{allLabel}</div>
+                          <div className="text-[11.5px] mt-0.5" style={{ color: c.faint }}>Row-level data behind the summary</div>
+                        </button>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
             <button type="button" onClick={onClose} aria-label="Close"
               className="rounded-lg p-1.5 cursor-pointer" style={{ color: c.faint, background: "transparent", border: `1px solid ${c.line}` }}>
               <X className="w-4 h-4" />
@@ -2109,7 +2170,21 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       tiles = [
         { label: "Agencies active", v: agActive, detailNote: "Agencies with at least one sign-in in this range.", detail: activeAgenciesCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Last login"], ...activeList.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.lastLogin])] },
         { label: "Quotes bound", v: funnel[4], detailNote: `Policies bound through NorbieLink. ${bindRate}% end-to-end view-to-bind.`, detail: quotesBoundDetail, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
-        { label: "Written premium", v: premium, fmt: prem, detailNote: `${overviewLobRanked[0].name} leads at ${pct(overviewLobRanked[0].value / Math.max(1, premium[0]) * 100)} of the book. Click any line for agency breakdown.`, detail: premiumDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...overviewLobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])] },
+        { label: "Written premium", v: premium, fmt: prem, detailNote: `${overviewLobRanked[0].name} leads at ${pct(overviewLobRanked[0].value / Math.max(1, premium[0]) * 100)} of the book. Click any line for agency breakdown.`, detail: premiumDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...overviewLobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])], exportAllLabel: "Per-agency LOB breakdown", exportAllRows: () => {
+          // Every agency × every LOB: the raw per-agency contribution behind
+          // the LOB totals shown in the summary view. Rows kept in dollars
+          // (prem() output) so the file lines up with what the UI shows.
+          const header = ["Agency", "Contact", "Line of business", "Premium", "% of agency book"];
+          const out: string[][] = [header];
+          AGENCIES.forEach(a => {
+            const agencyPrem = premium[0] * (0.08 + ((a.name.length * 13) % 20) / 100);
+            LOB.forEach(l => {
+              const v = agencyPrem * l.share;
+              out.push([a.name, a.contact, l.name, prem(v), (l.share * 100).toFixed(1) + "%"]);
+            });
+          });
+          return out;
+        } },
         wave && scope.kind === "wave" && scope.w !== 2
           ? { label: "Never logged in", v: never, lowerIsBetter: true, detailNote: "Agencies invited but never signed in.", detail: neverLoggedInCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Joined"], ...neverList.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.since])] }
           : { label: "New agencies", v: onboarded, detailNote: `Onboarded in ${rangeInfo.label.toLowerCase()}.`, detail: newAgenciesCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Since", "Status"], ...recentOnboards.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.since, a.status])] },
@@ -2609,7 +2684,17 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         <RankedDetail rows={lobRanked} c={c} periodLabel={rangeInfo.label.toLowerCase()} valueHeader="Premium" valueFmt={prem} upLabel="lines up" downLabel="lines down" unitSingular="line" renderFocus={row => <LobFocus row={row} totalPremium={premium[0]} agencies={AGENCIES} c={c} periodLabel={rangeInfo.label.toLowerCase()} />} />
       );
       tiles = [
-        { label: "Submissions", v: funnel[2], detailNote: `Applications started in the Marketplace. ${pct((steps[2] / Math.max(1, steps[0])) * 100)} of views reach this stage.`, detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
+        { label: "Submissions", v: funnel[2], detailNote: `Applications started in the Marketplace. ${pct((steps[2] / Math.max(1, steps[0])) * 100)} of views reach this stage.`, detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])], exportAllLabel: "Per-agency submissions by source", exportAllRows: () => {
+          const header = ["Agency", "Contact", "Source", "Submissions", "% of agency submissions"];
+          const out: string[][] = [header];
+          AGENCIES.forEach(a => {
+            const agencySubs = Math.max(1, Math.round(steps[2] * (0.08 + ((a.name.length * 17) % 18) / 100)));
+            QUOTE_SOURCES.forEach(s => {
+              out.push([a.name, a.contact, s.name, String(Math.round(agencySubs * s.share)), (s.share * 100).toFixed(0) + "%"]);
+            });
+          });
+          return out;
+        } },
         { label: "Quotes returned", v: funnel[3], detailNote: `Submissions that came back with a quote. ${pct((steps[3] / Math.max(1, steps[2])) * 100)} of submissions get a quote.`, detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
         { label: "Quotes bound", v: funnel[4], detailNote: `Policies bound through NorbieLink. ${bindRate}% end-to-end view-to-bind.`, detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
         { label: "Written premium", v: premium, fmt: prem, detailNote: `${lobRanked[0].name} leads at ${pct(lobRanked[0].value / Math.max(1, premium[0]) * 100)} of the book. Click any line for agency breakdown.`, detail: premDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...lobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])] },
@@ -2621,15 +2706,21 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           <Card title="Quote funnel" note={`${bindRate}% view to bind · Marketplace-origin path`} c={c}
             onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate}% view to bind`, detailNote: `Biggest drop-off: ${FUNNEL_STEPS[drop.i - 1]} → ${FUNNEL_STEPS[drop.i].toLowerCase()}, only ${r(drop.rate * 100)}% carry on.`, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])], detail: <QuoteFunnelDetail steps={steps} c={c} periodLabel={rangeInfo.label.toLowerCase()} bindRate={bindRate} /> })}>
             <Funnel steps={steps} c={c} showStep />
-          </Card>
-          <Card title="Submissions by source" note={`${n(steps[2])} total · how they entered`} c={c}>
-            <LobDonut
-              items={QUOTE_SOURCES.map(s => ({ name: s.name, value: Math.round(steps[2] * s.share) }))}
-              fmt={(v) => n(v)}
-              c={c}
-              size={200}
-              legendCols={1}
-            />
+            {/* The "Submissions" row above = all 4.8k submissions regardless
+                of origin. The funnel's upstream stages (views / appetite) are
+                Marketplace-only, so a one-liner footer attributes submissions
+                to each source instead of carrying a redundant sibling card. */}
+            <div className="mt-4 pt-3 flex items-center gap-4 flex-wrap text-[12.5px]" style={{ borderTop: `1px solid ${c.line}`, color: c.faint }}>
+              <span style={{ color: c.heading, fontWeight: 600 }}>Submissions came in via:</span>
+              {QUOTE_SOURCES.map((s, idx) => (
+                <span key={s.name} className="inline-flex items-center gap-1.5">
+                  <span className="inline-block w-2 h-2 rounded-full" style={{ background: ["rgb(92,46,212)", "rgb(193,63,214)", "rgb(240,211,245)"][idx] }} />
+                  <span style={{ color: c.text }}>{s.name}</span>
+                  <span className="tabular-nums" style={{ color: c.heading, fontWeight: 600 }}>{n(Math.round(steps[2] * s.share))}</span>
+                  <span style={{ color: c.faint }}>({Math.round(s.share * 100)}%)</span>
+                </span>
+              ))}
+            </div>
           </Card>
           <Card title="Most-used features" note={`Agencies using each, of ${snap.loggedIn[0]} logged in`} c={c}
             onClick={() => {
@@ -3345,15 +3436,17 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         <>
           <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average · Marketplace-origin path`} c={c}>
             <Funnel steps={steps} c={c} showStep />
-          </Card>
-          <Card title="Submissions by source" note={`${submissions} total · how ${a.name} filed them`} c={c}>
-            <LobDonut
-              items={QUOTE_SOURCES.map(s => ({ name: s.name, value: Math.round(submissions * s.share) }))}
-              fmt={(v) => n(v)}
-              c={c}
-              size={200}
-              legendCols={1}
-            />
+            <div className="mt-4 pt-3 flex items-center gap-4 flex-wrap text-[12.5px]" style={{ borderTop: `1px solid ${c.line}`, color: c.faint }}>
+              <span style={{ color: c.heading, fontWeight: 600 }}>Submissions came in via:</span>
+              {QUOTE_SOURCES.map((s, idx) => (
+                <span key={s.name} className="inline-flex items-center gap-1.5">
+                  <span className="inline-block w-2 h-2 rounded-full" style={{ background: ["rgb(92,46,212)", "rgb(193,63,214)", "rgb(240,211,245)"][idx] }} />
+                  <span style={{ color: c.text }}>{s.name}</span>
+                  <span className="tabular-nums" style={{ color: c.heading, fontWeight: 600 }}>{Math.round(submissions * s.share)}</span>
+                  <span style={{ color: c.faint }}>({Math.round(s.share * 100)}%)</span>
+                </span>
+              ))}
+            </div>
           </Card>
           <Card title="Recent policies bound" note={`${bound.length} in ${rangeInfo.label.toLowerCase()} · ${prem(boundPremiumTotal)} written`} c={c}
             onClick={() => openDrilldown({ label: "Bound policies", text: n(bound.length), sub: `${prem(boundPremiumTotal)} in written premium`, detailNote: `All policies bound by ${a.name} in ${rangeInfo.label.toLowerCase()}, ranked most recent first.`, detail: boundCardList, exportRows: policyExport(r => r.stage === "Bound") })}>
