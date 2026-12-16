@@ -2167,24 +2167,16 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           <AgencyList c={c} rows={recentOnboards.map(a => ({ name: a.name, sub: `${a.contact} · ${a.users} users · wave ${a.wave + 1}`, right: a.since, tone: a.status === "Active" ? "up" as const : "warn" as const }))} />
         </Card>
       );
+      // Written premium tile used to live here but it duplicated the donut
+      // card in the body ($13.4M on both). Swapped for Avg premium per bound
+      // policy — same underlying book, but a different dimension (dollar
+      // efficiency per deal, not composition by line).
+      const avgPremOv     = funnel[4][0] > 0 ? premium[0] / funnel[4][0] : 0;
+      const avgPremOvPrev = funnel[4][1] > 0 ? premium[1] / funnel[4][1] : 0;
       tiles = [
         { label: "Agencies active", v: agActive, detailNote: "Agencies with at least one sign-in in this range.", detail: activeAgenciesCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Last login"], ...activeList.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.lastLogin])] },
         { label: "Quotes bound", v: funnel[4], detailNote: `Policies bound through NorbieLink. ${bindRate}% end-to-end view-to-bind.`, detail: quotesBoundDetail, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
-        { label: "Written premium", v: premium, fmt: prem, detailNote: `${overviewLobRanked[0].name} leads at ${pct(overviewLobRanked[0].value / Math.max(1, premium[0]) * 100)} of the book. Click any line for agency breakdown.`, detail: premiumDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...overviewLobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])], exportAllLabel: "Per-agency LOB breakdown", exportAllRows: () => {
-          // Every agency × every LOB: the raw per-agency contribution behind
-          // the LOB totals shown in the summary view. Rows kept in dollars
-          // (prem() output) so the file lines up with what the UI shows.
-          const header = ["Agency", "Contact", "Line of business", "Premium", "% of agency book"];
-          const out: string[][] = [header];
-          AGENCIES.forEach(a => {
-            const agencyPrem = premium[0] * (0.08 + ((a.name.length * 13) % 20) / 100);
-            LOB.forEach(l => {
-              const v = agencyPrem * l.share;
-              out.push([a.name, a.contact, l.name, prem(v), (l.share * 100).toFixed(1) + "%"]);
-            });
-          });
-          return out;
-        } },
+        { label: "Avg premium / bound", v: [avgPremOv, avgPremOvPrev], fmt: prem, detailNote: `Dollar size of the typical bound policy — total written premium divided by policies bound. Click to see the LOB composition behind it.`, detail: premiumDetail },
         wave && scope.kind === "wave" && scope.w !== 2
           ? { label: "Never logged in", v: never, lowerIsBetter: true, detailNote: "Agencies invited but never signed in.", detail: neverLoggedInCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Joined"], ...neverList.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.since])] }
           : { label: "New agencies", v: onboarded, detailNote: `Onboarded in ${rangeInfo.label.toLowerCase()}.`, detail: newAgenciesCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Since", "Status"], ...recentOnboards.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.since, a.status])] },
@@ -2683,22 +2675,29 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const premDetail = (
         <RankedDetail rows={lobRanked} c={c} periodLabel={rangeInfo.label.toLowerCase()} valueHeader="Premium" valueFmt={prem} upLabel="lines up" downLabel="lines down" unitSingular="line" renderFocus={row => <LobFocus row={row} totalPremium={premium[0]} agencies={AGENCIES} c={c} periodLabel={rangeInfo.label.toLowerCase()} />} />
       );
+      // Tiles used to be 3 funnel stages + Written premium, but those three
+      // stages are literally the rows of the Quote funnel card below — pure
+      // duplication. Swap in dimensions the funnel can't carry: a headline
+      // bind rate, the dollar efficiency per bound policy, plus the two
+      // outcomes worth standalone emphasis (Bound + Written premium).
+      const bindRateNow  = steps[0] > 0 ? (steps[4] / steps[0]) * 100 : 0;
+      const bindRatePrev = funnel[0][1] > 0 ? (funnel[4][1] / funnel[0][1]) * 100 : 0;
+      const avgPrem      = steps[4] > 0 ? premium[0] / steps[4]           : 0;
+      const avgPremPrev  = funnel[4][1] > 0 ? premium[1] / funnel[4][1]   : 0;
       tiles = [
-        { label: "Submissions", v: funnel[2], detailNote: `Applications started in the Marketplace. ${pct((steps[2] / Math.max(1, steps[0])) * 100)} of views reach this stage.`, detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])], exportAllLabel: "Per-agency submissions by source", exportAllRows: () => {
-          const header = ["Agency", "Contact", "Source", "Submissions", "% of agency submissions"];
+        { label: "Bind rate", v: [bindRateNow, bindRatePrev], fmt: (x) => `${x.toFixed(1)}%`, detailNote: "Portfolio-wide view-to-bind conversion across the full Marketplace funnel.", detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
+        { label: "Avg premium / bound", v: [avgPrem, avgPremPrev], fmt: prem, detailNote: "Dollar size of the typical bound policy — total written premium divided by policies bound.", detail: premDetail },
+        { label: "Written premium", v: premium, fmt: prem, detailNote: `${lobRanked[0].name} leads at ${pct(lobRanked[0].value / Math.max(1, premium[0]) * 100)} of the book. Click any line for agency breakdown.`, detail: premDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...lobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])], exportAllLabel: "Per-agency LOB breakdown", exportAllRows: () => {
+          const header = ["Agency", "Contact", "Line of business", "Premium", "% of agency book"];
           const out: string[][] = [header];
           AGENCIES.forEach(a => {
-            const agencySubs = Math.max(1, Math.round(steps[2] * (0.08 + ((a.name.length * 17) % 18) / 100)));
-            QUOTE_SOURCES.forEach(s => {
-              out.push([a.name, a.contact, s.name, String(Math.round(agencySubs * s.share)), (s.share * 100).toFixed(0) + "%"]);
-            });
+            const agencyPrem = premium[0] * (0.04 + ((a.name.length * 13) % 20) / 100);
+            LOB.forEach(l => { out.push([a.name, a.contact, l.name, prem(agencyPrem * l.share), (l.share * 100).toFixed(1) + "%"]); });
           });
           return out;
         } },
-        { label: "Quotes returned", v: funnel[3], detailNote: `Submissions that came back with a quote. ${pct((steps[3] / Math.max(1, steps[2])) * 100)} of submissions get a quote.`, detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
-        { label: "Quotes bound", v: funnel[4], detailNote: `Policies bound through NorbieLink. ${bindRate}% end-to-end view-to-bind.`, detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
-        { label: "Written premium", v: premium, fmt: prem, detailNote: `${lobRanked[0].name} leads at ${pct(lobRanked[0].value / Math.max(1, premium[0]) * 100)} of the book. Click any line for agency breakdown.`, detail: premDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...lobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])] },
       ];
+      tilesOverride = <Tiles items={tiles} c={c} onPick={setPicked} cols="lg:grid-cols-3" />;
       changes = [...movers(tiles), { tone: "warn", text: `Biggest drop-off: ${FUNNEL_STEPS[drop.i - 1]} to ${FUNNEL_STEPS[drop.i].toLowerCase()}. Only ${r(drop.rate * 100)}% carry on.` }];
       const feats = FEATURES.map(f => ({ name: f.name, value: r(Math.min(f.agencies * featK * Math.min(1.15, Math.max(0.6, activeK)), snap.loggedIn[0])), sub: `${n(f.users * featK)} users · ${f.freq}` }));
       body = (
@@ -3005,9 +3004,14 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           )}
         </Card>
       );
+      // Written premium tile dropped — it duplicates the LOB donut in the
+      // body. "Avg premium / bound" keeps the dollar story but at a different
+      // altitude (per-deal efficiency vs. book composition).
+      const avgPremAgency     = funnel[4][0] > 0 ? premium[0] / funnel[4][0] : 0;
+      const avgPremAgencyPrev = funnel[4][1] > 0 ? premium[1] / funnel[4][1] : 0;
       tiles = [
         { label: "Quotes bound", v: funnel[4], detailNote: `${a.name}'s view-to-bind funnel in ${rangeInfo.label.toLowerCase()}. ${bindRate.toFixed(1)}% end-to-end.`, detail: funnelDetail, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
-        { label: "Written premium", v: premium, fmt: prem, detailNote: `${agencyLobRanked[0].name} leads at ${pct(agencyLobRanked[0].value / Math.max(1, premium[0]) * 100)} of this agency's book.`, detail: premDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...agencyLobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])] },
+        { label: "Avg premium / bound", v: [avgPremAgency, avgPremAgencyPrev], fmt: prem, detailNote: `Dollar size of ${a.name}'s typical bound policy. Click for the LOB breakdown behind it.`, detail: premDetail },
         { label: "Active users", v: [act, actPrev], sub: `of ${a.users} users`, detailNote: "How many users signed in this range.", detail: activeUsersCard },
       ];
       // Three tiles should fill the row — override the Tiles default
@@ -3416,12 +3420,21 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         const header = ["Client", "Line of business", "Premium", "Days ago", "Stage"];
         return [header, ...policyRows.filter(filter).map(r => [r.client, r.lob, r.stage === "Submitted" ? "" : prem(r.premium$), String(r.daysAgo), r.stage])];
       };
+      // Tiles used to be Submissions / Returned / Bound / Written premium —
+      // the first three are literally the funnel rows below, the fourth has
+      // no matching card on this tab (Written premium is Overview's donut).
+      // Swap in Bind rate + Avg premium / bound so the row carries dimensions
+      // the funnel can't: conversion quality and dollar-per-deal efficiency.
+      const aBindRateNow   = steps[0] > 0 ? (steps[4] / steps[0]) * 100 : 0;
+      const aBindRatePrev  = funnel[0][1] > 0 ? (funnel[4][1] / funnel[0][1]) * 100 : 0;
+      const aAvgPremNow    = funnel[4][0] > 0 ? premium[0] / funnel[4][0] : 0;
+      const aAvgPremPrev   = funnel[4][1] > 0 ? premium[1] / funnel[4][1] : 0;
       tiles = [
-        { label: "Submissions", v: funnel[2], detailNote: `${a.name}'s started applications.`, detail: submissionsCard, exportRows: policyExport(() => true) },
-        { label: "Quotes returned", v: funnel[3], detailNote: "Submissions that came back with a quote.", detail: returnedCardList, exportRows: policyExport(r => r.stage !== "Submitted") },
-        { label: "Quotes bound", v: funnel[4], detailNote: "Policies bound in this range.", detail: boundCardList, exportRows: policyExport(r => r.stage === "Bound") },
-        { label: "Written premium", v: premium, fmt: prem, detailNote: "Bound premium, by line of business.", detail: premByLob },
+        { label: "Bind rate", v: [aBindRateNow, aBindRatePrev], fmt: (x) => `${x.toFixed(1)}%`, detailNote: `${a.name}'s view-to-bind rate. Portfolio avg is ${portalBind.toFixed(1)}%.`, detail: boundCardList },
+        { label: "Avg premium / bound", v: [aAvgPremNow, aAvgPremPrev], fmt: prem, detailNote: `Dollar size of ${a.name}'s typical bound policy.`, detail: premByLob },
+        { label: "Written premium", v: premium, fmt: prem, detailNote: `${a.name}'s total bound premium in ${rangeInfo.label.toLowerCase()}.`, detail: premByLob, exportRows: policyExport(r => r.stage === "Bound") },
       ];
+      tilesOverride = <Tiles items={tiles} c={c} onPick={setPicked} cols="lg:grid-cols-3" />;
       changes = steps[0] > 0
         ? [...movers(tiles), { tone: bindRate >= portalBind ? "up" : "warn", text: `Bind rate is ${bindRate.toFixed(1)}%. The average across all agencies is ${portalBind.toFixed(1)}%.` }]
         : [{ tone: "warn", text: `No quoting activity in ${rangeInfo.label.toLowerCase()}.` }];
