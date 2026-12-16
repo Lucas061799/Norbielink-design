@@ -2872,27 +2872,121 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           detailNote: `Users who signed in during ${rangeInfo.label.toLowerCase()}, ranked by login count.`,
           detail: activeUsersCard,
           exportRows: userExport(u => u.status === "Active") },
-        { label: "Pending invites", text: n(pendingU.length), sub: pendingU.length ? "Resend from Admin › Users" : "None pending",
-          detailNote: `Users who haven't accepted their invite yet. Invites were sent by ${a.contact}.`,
-          detail: pendingUsersCard,
-          exportRows: userExport(u => u.status === "Invite pending") },
-        { label: "On Norbielink", text: n(nlOnly), sub: nlOnly === a.users ? "Everyone" : `${pct((nlOnly / Math.max(1, a.users)) * 100)} of team`,
-          detailNote: "Users fully migrated to Norbielink — not using the legacy view at all.",
-          detail: nlUsersCard,
-          exportRows: () => [["Name", "Email", "Role", "Platform", "30-day logins", "Last active"], ...nlNamed.map(u => [u.name, u.email, u.role, "norbielink", String(u.logins30), u.lastActive])] },
-        { label: "Still on legacy", text: n(stillOnLegacy), sub: stillOnLegacy ? `${lu.legacy} only · ${lu.both} on both` : "None left", lowerIsBetter: true,
-          detailNote: "Users still touching the legacy view — including anyone on both platforms.",
-          detail: legacyUsersCard,
-          exportRows: () => [["Name", "Email", "Role", "Platform", "30-day logins", "Last active"], ...[...legacyOnlyNamed, ...bothNamed].map(u => [u.name, u.email, u.role, u.platform, String(u.logins30), u.lastActive])] },
       ];
       changes = [statusLine, pendingU.length > 0
         ? { tone: "warn", text: `${pendingU.length} of ${a.users} users haven't accepted their invite yet.` }
         : { tone: "up", text: "Every invited user has activated their account." }];
+
+      // Composite cards mirror the All-agencies Adoption view at this agency's scale.
+      // Funnel splits the invited roster into Active / Inactive (activated but not
+      // signed in this range) / Not activated (pending invites). Platform mix uses
+      // LEGACY_USAGE counts, same denominator across the three segments.
+      const RAZZ_G = "linear-gradient(90deg,#5C2ED4 0%,#A614C3 65%)";
+      const btnCls = "text-left rounded-md px-2 py-1 -mx-2 -my-1 block cursor-pointer transition-colors w-full";
+      const hoverOn = (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = c.tabBg; };
+      const hoverOff = (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = "transparent"; };
+      const funnelTotal = Math.max(1, a.users);
+      const activeN = activeU.length;
+      const inactiveN = activatedU.length - activeU.length;
+      const pendingN = pendingU.length;
+      const activeShare = (activeN / funnelTotal) * 100;
+      const inactiveShare = (inactiveN / funnelTotal) * 100;
+      const pendingShare = (pendingN / funnelTotal) * 100;
+      const activeToInvited = a.users ? (activeN / a.users) * 100 : 0;
+      const platformTotal = Math.max(1, nlOnly + lu.both + lu.legacy);
+      const nlShare = (nlOnly / platformTotal) * 100;
+      const bothShare = (lu.both / platformTotal) * 100;
+      const legacyShare = (lu.legacy / platformTotal) * 100;
+      const touchingNl = ((nlOnly + lu.both) / platformTotal) * 100;
+      const T = (label: string, text: string, detailNote: string, detail: React.ReactNode) =>
+        openDrilldown({ label, text, detailNote, detail });
+
       body = (
         <>
           <div className={grid2}>
             <Attention icon={Building2} count={a.status} title="" body={`Primary contact ${a.contact} · last login ${a.lastLogin.toLowerCase()}.`} c={c} />
             <Attention icon={CalendarDays} count={a.since} title="joined" body={`${WAVES[a.wave].long}.`} c={c} />
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* User funnel */}
+            <div className="rounded-xl p-6 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+              <div className="flex items-baseline justify-between mb-5">
+                <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>User funnel</div>
+                <div className="text-[12.5px] font-medium" style={{ color: c.razz }}>{pct(activeToInvited)} invited → active</div>
+              </div>
+              <div className="flex-1 flex flex-col">
+                <div className="flex-1 flex items-center">
+                  <div className="flex h-10 rounded-lg overflow-hidden w-full" style={{ border: `1px solid ${c.line}` }}>
+                    {activeShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold text-white" style={{ width: `${activeShare}%`, background: RAZZ_G }}>{activeShare >= 10 ? n(activeN) : ""}</div>}
+                    {inactiveShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${inactiveShare}%`, background: c.razzLight, color: c.heading }}>{inactiveShare >= 10 ? n(inactiveN) : ""}</div>}
+                    {pendingShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${pendingShare}%`, background: c.track, color: c.muted }}>{pendingShare >= 10 ? n(pendingN) : ""}</div>}
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2 mt-4">
+                  <button type="button" onClick={() => T("Active users", n(activeN), `Users who signed in during ${rangeInfo.label.toLowerCase()}.`, activeUsersCard)} className={`${btnCls} text-left`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                    <div className="flex items-center gap-1.5 text-[11px] justify-start" style={{ color: c.faint }}>
+                      <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: RAZZ_G }} />Active
+                    </div>
+                    <div className="text-[15px] font-bold tabular-nums leading-tight pl-3.5" style={{ color: c.heading }}>{n(activeN)}</div>
+                    <div className="text-[11.5px] pl-3.5" style={{ color: c.faint }}>{pct(activeShare)}</div>
+                  </button>
+                  <button type="button" onClick={() => T("Inactive users", n(inactiveN), "Activated but no sign-in in this range.", activatedUsersCard)} className={`${btnCls} text-center`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                    <div className="flex items-center gap-1.5 text-[11px] justify-center" style={{ color: c.faint }}>
+                      <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.razzLight }} />Inactive
+                    </div>
+                    <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(inactiveN)}</div>
+                    <div className="text-[11.5px]" style={{ color: c.faint }}>{pct(inactiveShare)}</div>
+                  </button>
+                  <button type="button" onClick={() => T("Pending invites", n(pendingN), `Users invited by ${a.contact} who haven't accepted yet.`, pendingUsersCard)} className={`${btnCls} text-right`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                    <div className="flex items-center gap-1.5 text-[11px] justify-end" style={{ color: c.faint }}>
+                      <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.track, border: `1px solid ${c.line}` }} />Not activated
+                    </div>
+                    <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(pendingN)}</div>
+                    <div className="text-[11.5px]" style={{ color: c.faint }}>{pct(pendingShare)}</div>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Platform mix */}
+            <div className="rounded-xl p-6 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+              <div className="flex items-baseline justify-between mb-5">
+                <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>Platform mix</div>
+                <div className="text-[12.5px] font-medium" style={{ color: c.razz }}>{pct(touchingNl)} touching Norbielink</div>
+              </div>
+              <div className="flex-1 flex flex-col">
+                <div className="flex-1 flex items-center">
+                  <div className="flex h-10 rounded-lg overflow-hidden w-full" style={{ border: `1px solid ${c.line}` }}>
+                    {nlShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold text-white" style={{ width: `${nlShare}%`, background: RAZZ_G }}>{nlShare >= 10 ? n(nlOnly) : ""}</div>}
+                    {bothShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${bothShare}%`, background: c.razzLight, color: c.heading }}>{bothShare >= 10 ? n(lu.both) : ""}</div>}
+                    {legacyShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${legacyShare}%`, background: c.track, color: c.muted }}>{legacyShare >= 10 ? n(lu.legacy) : ""}</div>}
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2 mt-4">
+                  <button type="button" onClick={() => T("On Norbielink", n(nlOnly), "Users fully migrated to Norbielink.", nlUsersCard)} className={`${btnCls} text-left`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                    <div className="flex items-center gap-1.5 text-[11px] justify-start" style={{ color: c.faint }}>
+                      <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: RAZZ_G }} />Norbielink
+                    </div>
+                    <div className="text-[15px] font-bold tabular-nums leading-tight pl-3.5" style={{ color: c.heading }}>{n(nlOnly)}</div>
+                    <div className="text-[11.5px] pl-3.5" style={{ color: c.faint }}>{pct(nlShare)}</div>
+                  </button>
+                  <button type="button" onClick={() => T("On both", n(lu.both), "Users touching both Norbielink and the legacy view.", legacyUsersCard)} className={`${btnCls} text-center`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                    <div className="flex items-center gap-1.5 text-[11px] justify-center" style={{ color: c.faint }}>
+                      <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.razzLight }} />Both
+                    </div>
+                    <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(lu.both)}</div>
+                    <div className="text-[11.5px]" style={{ color: c.faint }}>{pct(bothShare)}</div>
+                  </button>
+                  <button type="button" onClick={() => T("Still on legacy", n(stillOnLegacy), `${lu.legacy} legacy only · ${lu.both} on both.`, legacyUsersCard)} className={`${btnCls} text-right`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                    <div className="flex items-center gap-1.5 text-[11px] justify-end" style={{ color: c.faint }}>
+                      <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.track, border: `1px solid ${c.line}` }} />Legacy
+                    </div>
+                    <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(lu.legacy)}</div>
+                    <div className="text-[11.5px]" style={{ color: c.faint }}>{pct(legacyShare)}</div>
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
           <Card title="Users" note={`${a.users} invited · ${activeU.length} active · ${pendingU.length} pending`} c={c}>
             <AgencyList c={c} rows={roster.map(u => ({
