@@ -1860,7 +1860,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
     // brand teal (more legible on #161A33). Used by trend arrows, status pills,
     // Active labels. For text that should carry the full brand accent treatment
     // (razz gradient in light, teal in dark), apply brandAccentText(c).
-    up: isDark ? BRAND_TEAL_DARK : "#A614C3",
+    up: isDark ? "#4ADE80" : "#16A34A",
     down: isDark ? "#F87171" : "#B91C1C",
     warn: isDark ? "#FBBF24" : "#B45309",
     tabBg: isDark ? "rgba(166,20,195,0.16)" : "rgba(166,20,195,0.08)",
