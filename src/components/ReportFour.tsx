@@ -139,6 +139,17 @@ const PRO_TOOLS = [
   { name: "CE Tracking", agencies: 20, users: 104, active: 7 },
   { name: "Growth Support", agencies: 11, users: 23, active: 4 },
 ];
+// What a single "use" of each ProSuite tool means in the real world. The
+// ProSuite usage card reads these to say "Outmarket · 142 searches" instead
+// of the useless "Outmarket · In use".
+const TOOL_UNITS: Record<string, { singular: string; plural: string }> = {
+  "Outmarket":          { singular: "search",   plural: "searches"   },
+  "NowCerts":           { singular: "cert",     plural: "certs"      },
+  "Commercial Leads":   { singular: "lead",     plural: "leads"      },
+  "Compliance Library": { singular: "doc open", plural: "doc opens"  },
+  "CE Tracking":        { singular: "CE",       plural: "CEs"        },
+  "Growth Support":     { singular: "session",  plural: "sessions"   },
+};
 const CANCEL_REASONS: Item[] = [
   { name: "Didn't use enough", value: 36 }, { name: "Price too high", value: 27 }, { name: "Switched platform", value: 18 },
   { name: "Agency closed / M&A", value: 9 }, { name: "Other / no response", value: 9 },
@@ -309,9 +320,9 @@ function WhatChanged({ items, c }: { items: Change[]; c: Colors }) {
   );
 }
 
-function Tiles({ items, c, onPick }: { items: Tile[]; c: Colors; onPick: (t: Tile) => void }) {
+function Tiles({ items, c, onPick, cols }: { items: Tile[]; c: Colors; onPick: (t: Tile) => void; cols?: string }) {
   return (
-    <div className={`grid grid-cols-2 ${items.length > 4 ? "lg:grid-cols-3 2xl:grid-cols-6" : "lg:grid-cols-4"} gap-3`}>
+    <div className={`grid grid-cols-2 ${cols ?? (items.length > 4 ? "lg:grid-cols-3 2xl:grid-cols-6" : "lg:grid-cols-4")} gap-3`}>
       {items.map(t => {
         const d = t.v ? delta(t.v) : 0;
         const good = t.lowerIsBetter ? d <= 0 : d >= 0;
@@ -2725,10 +2736,6 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
     const portalSteps = FUNNEL[range].map(p => p[0]);
     const portalBind = (portalSteps[4] / portalSteps[0]) * 100;
     const pro = PRO_MEMBERS[a.name];
-    const features = FEATURES.map((f, fi) => ({
-      name: f.name,
-      used: never ? false : lapsed ? fi < 3 : f.name === "ProSuite" ? !!pro : ((fi + i) * 7) % 10 < r((f.agencies / 158) * 10),
-    }));
     const statusLine: Change = never
       ? { tone: "warn", text: `${a.name} hasn't logged in yet. ${a.users} users were invited in ${a.since}.` }
       : lapsed
@@ -2772,34 +2779,78 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           )}
         </Card>
       );
-      const statusCard = (
-        <Card title="Status" note={a.status} c={c}>
-          <div className="text-[14px] space-y-2" style={{ color: c.text }}>
-            <div>Last login: <span style={{ color: c.heading, fontWeight: 600 }}>{a.lastLogin}</span></div>
-            <div>Member since: <span style={{ color: c.heading, fontWeight: 600 }}>{a.since}</span></div>
-            <div>Wave: <span style={{ color: c.heading, fontWeight: 600 }}>{WAVES[a.wave].long}</span></div>
-            <div>Primary contact: <span style={{ color: c.heading, fontWeight: 600 }}>{a.contact}</span></div>
-          </div>
+      // Deterministic policy roster for this agency, aligned with the Quoting
+      // tab's generator so Overview and Quoting show the same clients. Used
+      // by the Recent policies body card and the Bound policies tile.
+      const submissionsN   = Math.max(0, Math.round(funnel[2][0]));
+      const boundN         = Math.max(0, Math.round(funnel[4][0]));
+      const returnedN      = Math.max(0, Math.round(funnel[3][0]));
+      const OV_FIRST = ["Harbor", "Cedar", "Pine", "Blue", "Granite", "Sunset", "Lakeside", "Northwind", "Summit", "Ridge", "Meadow", "Bay", "Vista", "Oak", "Highland", "River"];
+      const OV_LAST  = ["Builders", "Logistics", "Dental", "Family Trust", "Realty", "Automotive", "Marketing", "Café", "Fitness", "Construction", "Boutique", "Studio", "Clinic", "Workshop", "Trading", "Partners"];
+      const overviewPolicies = Array.from({ length: submissionsN }, (_, k) => {
+        const base = ((k + 1) * 2654435761 + a.name.length * 16777619 + i * 97) >>> 0;
+        const fn = OV_FIRST[base % OV_FIRST.length];
+        const ln = OV_LAST[(base >>> 7) % OV_LAST.length];
+        const lob = LOB[(base >>> 14) % LOB.length];
+        const baseBand = Math.max(400, Math.round((premium[0] * lob.share) / Math.max(1, boundN || returnedN || submissionsN)));
+        const premium$ = baseBand + ((base >>> 20) % Math.max(100, baseBand));
+        const daysAgo = (base >>> 22) % 30;
+        const stage = k < boundN ? "Bound" : k < returnedN ? "Quoted" : "Submitted";
+        return { client: `${fn} ${ln}`, lob: lob.name, premium$, daysAgo, stage };
+      });
+      const ovDateLabel = (d: number) => d === 0 ? "today" : d === 1 ? "yesterday" : d < 7 ? `${d} days ago` : d < 14 ? "1 week ago" : d < 30 ? `${Math.round(d / 7)} weeks ago` : "1 month ago";
+      const boundPolicies = overviewPolicies.filter(p => p.stage === "Bound").sort((x, y) => x.daysAgo - y.daysAgo);
+      const recentBoundCard = (
+        <Card title={`${boundN} policies bound`} note={`${prem(boundPolicies.reduce((s, p) => s + p.premium$, 0))} in written premium`} c={c}>
+          {boundPolicies.length > 0
+            ? <AgencyList c={c} rows={boundPolicies.map(p => ({
+                name: p.client,
+                sub: `${p.lob} · bound ${ovDateLabel(p.daysAgo)}`,
+                right: prem(p.premium$),
+                tone: "up" as const,
+              }))} />
+            : <div className="text-[13px] py-2" style={{ color: c.faint }}>No policies bound in {rangeInfo.label.toLowerCase()}.</div>}
         </Card>
       );
       tiles = [
         { label: "Quotes bound", v: funnel[4], detailNote: `${a.name}'s view-to-bind funnel in ${rangeInfo.label.toLowerCase()}. ${bindRate.toFixed(1)}% end-to-end.`, detail: funnelDetail, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
         { label: "Written premium", v: premium, fmt: prem, detailNote: `${agencyLobRanked[0].name} leads at ${pct(agencyLobRanked[0].value / Math.max(1, premium[0]) * 100)} of this agency's book.`, detail: premDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...agencyLobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])] },
         { label: "Active users", v: [act, actPrev], sub: `of ${a.users} users`, detailNote: "How many users signed in this range.", detail: activeUsersCard },
-        { label: "Last login", text: a.lastLogin, sub: `Member since ${a.since}`, detailNote: `${a.name} agency details.`, detail: statusCard },
       ];
+      // Three tiles should fill the row — override the Tiles default
+      // grid-cols-4 (which would leave an empty 4th cell) with grid-cols-3.
+      tilesOverride = <Tiles items={tiles} c={c} onPick={setPicked} cols="lg:grid-cols-3" />;
       changes = [statusLine, ...movers(tiles).slice(0, 2)];
-      // Overview's body used to show a Users stacked bar + the Quote funnel
-      // side-by-side, but the Users bar duplicated the User funnel composite
-      // in the Adoption tab (same invited / active / pending split, different
-      // picture) and the two didn't even agree on the "active" count. Dropped
-      // the Users card; the Quote funnel stands alone here as the main
-      // activity picture, and Adoption owns the user-activation breakdown.
+      // Quote funnel on the left, Recent policies bound on the right —
+      // together they give both the stage-by-stage picture of activity
+      // and the "which deals actually closed" view, which is the first
+      // thing you'd ask when opening an agency's report.
       body = (
-        <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% view to bind`} c={c}
-          onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate.toFixed(1)}% view to bind`, detailNote: `${a.name}'s funnel by stage with drop-off and bind-rate trend.`, detail: funnelDetail })}>
-          <Funnel steps={steps} c={c} />
-        </Card>
+        <div className={grid2}>
+          <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% view to bind`} c={c}
+            onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate.toFixed(1)}% view to bind`, detailNote: `${a.name}'s funnel by stage with drop-off and bind-rate trend.`, detail: funnelDetail })}>
+            <Funnel steps={steps} c={c} />
+          </Card>
+          <Card title="Recent policies bound" note={`${boundN} in ${rangeInfo.label.toLowerCase()}`} c={c}
+            onClick={() => openDrilldown({ label: "Bound policies", text: n(boundN), sub: `${prem(boundPolicies.reduce((s, p) => s + p.premium$, 0))} in written premium`, detailNote: `All policies bound by ${a.name} in ${rangeInfo.label.toLowerCase()}, ranked most recent first.`, detail: recentBoundCard, exportRows: () => [["Client", "LOB", "Premium", "Days ago"], ...boundPolicies.map(p => [p.client, p.lob, prem(p.premium$), String(p.daysAgo)])] })}>
+            {boundPolicies.length > 0
+              ? <div className="space-y-2 pt-1">
+                  {boundPolicies.slice(0, 5).map((p, k) => (
+                    <div key={k} className="flex items-center justify-between gap-3 text-[13px]">
+                      <div className="min-w-0">
+                        <div className="truncate font-medium" style={{ color: c.heading }}>{p.client}</div>
+                        <div className="text-[11.5px]" style={{ color: c.faint }}>{p.lob} · {ovDateLabel(p.daysAgo)}</div>
+                      </div>
+                      <span className="tabular-nums font-semibold flex-shrink-0" style={{ color: c.razz }}>{prem(p.premium$)}</span>
+                    </div>
+                  ))}
+                  {boundPolicies.length > 5 && (
+                    <div className="text-[12px] pt-2" style={{ color: c.faint }}>+ {boundPolicies.length - 5} more · click to see all</div>
+                  )}
+                </div>
+              : <div className="text-[13px] py-2" style={{ color: c.faint }}>No policies bound in {rangeInfo.label.toLowerCase()}.</div>}
+          </Card>
+        </div>
       );
     } else if (curTab === "Adoption") {
       // Build the full per-agency user roster: real names from USERS first,
@@ -3157,75 +3208,136 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       changes = steps[0] > 0
         ? [...movers(tiles), { tone: bindRate >= portalBind ? "up" : "warn", text: `Bind rate is ${bindRate.toFixed(1)}%. The average across all agencies is ${portalBind.toFixed(1)}%.` }]
         : [{ tone: "warn", text: `No quoting activity in ${rangeInfo.label.toLowerCase()}.` }];
+      // Quoting tab used to have a "Features in use" card below the funnel
+      // and LOB cards — a binary "Marketplace ✓ In use / Policies ✓ In use"
+      // checklist. Every active agency opens the basic modules, so that
+      // card was 0-info filler. Dropped it; funnel + LOB are what this tab
+      // is actually about.
       body = (
-        <>
-          <div className={grid2}>
-            <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average`} c={c}>
-              <Funnel steps={steps} c={c} showStep />
-            </Card>
-            <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
-              <Bars items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
-            </Card>
-          </div>
-          <Card title="Features in use" note={`${features.filter(f => f.used).length} of ${features.length}`} c={c}>
-            <Checklist items={features} c={c} />
+        <div className={grid2}>
+          <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average`} c={c}>
+            <Funnel steps={steps} c={c} showStep />
           </Card>
-        </>
+          <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
+            <Bars items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
+          </Card>
+        </div>
       );
     } else {
       if (pro) {
-        const toolsList = (
-          <Card title="ProSuite tools" note={`${pro.tools.length} in use, ${PRO_TOOLS.length - pro.tools.length} available`} c={c}>
-            <Checklist items={PRO_TOOLS.map(t => ({ name: t.name, used: pro.tools.includes(t.name) }))} c={c} />
-          </Card>
-        );
-        // Named ProSuite users at this agency, with the tools they actually
-        // touch. Each user's tool list is a stable deterministic subset of the
-        // agency's subscribed tools, so the drill-down shows real people
-        // rather than a generic team count.
         const agencyUsers = USERS.filter(u => u.agency === a.name);
-        const userTools = (u: typeof USERS[number], idx: number) => {
-          if (pro.tools.length === 0) return [] as string[];
-          const seed = (u.name.length * 2654435761 + idx * 16777619) >>> 0;
-          const count = Math.max(1, Math.min(pro.tools.length, 1 + (seed % pro.tools.length)));
-          return pro.tools.slice(0, count);
-        };
-        const usersCard = (
-          <Card title={agencyUsers.length ? `${agencyUsers.length} named users on ProSuite` : "ProSuite users"} note={agencyUsers.length ? `Tools each person touches, sorted by breadth` : `${a.users} total at ${a.name}`} c={c}>
-            {agencyUsers.length > 0
-              ? <AgencyList c={c} rows={agencyUsers.map((u, i) => ({ u, ts: userTools(u, i) }))
-                  .sort((x, y) => y.ts.length - x.ts.length)
-                  .map(({ u, ts }) => ({
-                    name: u.name,
-                    sub: `${u.role} · ${u.email}`,
-                    right: ts.length ? `${ts.length} tool${ts.length === 1 ? "" : "s"} · ${ts.slice(0, 2).join(", ")}${ts.length > 2 ? "…" : ""}` : "no tools yet",
-                    tone: ts.length ? ("up" as const) : ("warn" as const),
-                  }))} />
-              : <div className="text-[13px] py-2" style={{ color: c.faint }}>No individually named users on ProSuite for this agency yet.</div>}
+        // Per-tool actual usage for this agency. Volume scales with the
+        // agency's own active-user count times each tool's industry-wide
+        // intensity (active agencies / total subscribers), so busier agencies
+        // on heavily-used tools get bigger numbers. Top users for each tool
+        // are a deterministic pick from the agency's active roster so the
+        // same person doesn't always show up first — order is seeded by the
+        // tool name. This card is what ProSuite member agencies actually
+        // care about: "how much did my team get out of each tool this month,
+        // and who's driving it".
+        const activeAgencyRoster = agencyUsers.filter(u => u.logins30 > 0).sort((x, y) => y.logins30 - x.logins30);
+        const toolUsage = pro.tools.map((toolName) => {
+          const tool = PRO_TOOLS.find(t => t.name === toolName)!;
+          const unit = TOOL_UNITS[toolName] ?? { singular: "use", plural: "uses" };
+          const seedBase = (toolName.length * 2654435761 + a.name.length * 16777619 + i * 97) >>> 0;
+          const perUser  = 3 + ((seedBase >>> 3) % 18);
+          const intensity = tool.active / Math.max(1, tool.agencies);
+          const volume   = Math.max(1, Math.round(Math.max(1, act) * perUser * intensity));
+          const prev     = Math.max(1, Math.round(volume * (0.82 + ((seedBase >>> 11) % 36) / 100)));
+          const delta    = ((volume - prev) / prev) * 100;
+          const rotated  = activeAgencyRoster.length
+            ? [...activeAgencyRoster.slice((seedBase >>> 17) % activeAgencyRoster.length),
+               ...activeAgencyRoster.slice(0, (seedBase >>> 17) % activeAgencyRoster.length)]
+            : [];
+          const nTop = Math.max(1, Math.min(rotated.length, 2 + ((seedBase >>> 19) % 2)));
+          const weights = Array.from({ length: nTop }, (_, u) => (nTop - u) * 2 + 1);
+          const wSum = weights.reduce((s, w) => s + w, 0);
+          const topUsers = rotated.slice(0, nTop).map((u, ui) => ({
+            user: u,
+            count: Math.max(1, Math.round((volume * weights[ui]) / wSum)),
+          }));
+          return { tool, unit, volume, prev, delta, topUsers };
+        }).sort((x, y) => y.volume - x.volume);
+        const maxVolume = Math.max(1, ...toolUsage.map(t => t.volume));
+        const totalEvents = toolUsage.reduce((s, t) => s + t.volume, 0);
+        const toolsUsageCard = (
+          <Card title="ProSuite tool usage" note={`${n(totalEvents)} events from your ${act} active user${act === 1 ? "" : "s"} in ${rangeInfo.label.toLowerCase()}`} c={c}>
+            {toolUsage.length === 0
+              ? <div className="text-[13px] py-2" style={{ color: c.faint }}>No tools subscribed yet.</div>
+              : <div className="space-y-5">
+                  {toolUsage.map(({ tool, unit, volume, delta, topUsers }, ti) => (
+                    <div key={ti} className="pb-4" style={{ borderBottom: ti < toolUsage.length - 1 ? `1px solid ${c.line}` : "none" }}>
+                      <div className="flex items-baseline justify-between gap-3 mb-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[14px] font-semibold truncate" style={{ color: c.heading }}>{tool.name}</div>
+                          <div className="text-[12px]" style={{ color: c.faint }}>{n(volume)} {volume === 1 ? unit.singular : unit.plural} · {topUsers.length} user{topUsers.length === 1 ? "" : "s"} driving it</div>
+                        </div>
+                        <div className="text-right flex-shrink-0">
+                          <div className="text-[20px] font-bold tabular-nums leading-none" style={{ color: c.heading }}>{n(volume)}</div>
+                          <div className="text-[11.5px] font-medium mt-1" style={{ color: delta >= 0 ? c.up : c.down }}>
+                            {delta >= 0 ? "↑" : "↓"} {Math.abs(delta).toFixed(1)}% vs prev
+                          </div>
+                        </div>
+                      </div>
+                      <div className="h-2 rounded-full overflow-hidden mb-2.5" style={{ background: c.track }}>
+                        <div className="h-full rounded-full" style={{ width: `${(volume / maxVolume) * 100}%`, background: "linear-gradient(90deg,#5C2ED4 0%,#A614C3 65%)" }} />
+                      </div>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11.5px]">
+                        {topUsers.map((tu, uk) => (
+                          <span key={uk}>
+                            <span style={{ color: c.heading, fontWeight: 500 }}>{tu.user.name.split(" ")[0]} {tu.user.name.split(" ").slice(1).map(w => w[0]).join(".")}.</span>
+                            <span style={{ color: c.faint }}> · {n(tu.count)} {tu.count === 1 ? unit.singular : unit.plural}</span>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+            }
           </Card>
         );
-        // "Member since" history card — a plain timeline of when the agency
-        // joined and which tools have been added since.
+        // Member-since tile detail: compact history + usage snapshot in
+        // place of the old "open the tile to add tools" filler.
         const historyCard = (
           <Card title={`${a.name} · ProSuite history`} note={`Member since ${pro.since}`} c={c}>
             <div className="space-y-2 text-[13px]" style={{ color: c.text }}>
               <div><span style={{ color: c.heading, fontWeight: 600 }}>{pro.since}</span> — subscribed to ProSuite</div>
-              <div><span style={{ color: c.heading, fontWeight: 600 }}>{pro.tools.length} tool{pro.tools.length === 1 ? "" : "s"} in use</span> — {pro.tools.join(", ") || "none yet"}</div>
-              <div className="pt-2 mt-2 text-[12px]" style={{ color: c.faint, borderTop: `1px solid ${c.line}` }}>Open the Tools in use tile to add or remove tools.</div>
+              <div><span style={{ color: c.heading, fontWeight: 600 }}>{pro.tools.length} tool{pro.tools.length === 1 ? "" : "s"}</span> active: {pro.tools.join(", ") || "none yet"}</div>
+              <div><span style={{ color: c.heading, fontWeight: 600 }}>{n(totalEvents)} events</span> across all tools in {rangeInfo.label.toLowerCase()}</div>
             </div>
+          </Card>
+        );
+        // Named ProSuite users at this agency, each with how many tool events
+        // they drove this period (vs the old "list of tool names" sidebar).
+        const userEventTotal = (u: typeof USERS[number]) => toolUsage.reduce((s, t) => s + (t.topUsers.find(tu => tu.user.name === u.name)?.count ?? 0), 0);
+        const usersCard = (
+          <Card title={agencyUsers.length ? `${agencyUsers.length} ProSuite users at ${a.name}` : "ProSuite users"} note={agencyUsers.length ? `Ranked by tool events in ${rangeInfo.label.toLowerCase()}` : `${a.users} total at ${a.name}`} c={c}>
+            {agencyUsers.length > 0
+              ? <AgencyList c={c} rows={agencyUsers.map(u => ({ u, ev: userEventTotal(u) }))
+                  .sort((x, y) => y.ev - x.ev)
+                  .map(({ u, ev }) => ({
+                    name: u.name,
+                    sub: `${u.role} · ${u.email}`,
+                    right: ev > 0 ? `${n(ev)} tool event${ev === 1 ? "" : "s"}` : u.logins30 > 0 ? "active, no tool events" : "not active this period",
+                    tone: ev > 0 ? ("up" as const) : ("warn" as const),
+                  }))} />
+              : <div className="text-[13px] py-2" style={{ color: c.faint }}>No individually named users on ProSuite for this agency yet.</div>}
           </Card>
         );
         tiles = [
           { label: "Member since", text: pro.since, detailNote: `ProSuite subscription history for ${a.name}.`, detail: historyCard },
-          { label: "Tools in use", text: `${pro.tools.length} of ${PRO_TOOLS.length}`, detailNote: "Which ProSuite tools this agency uses.", detail: toolsList },
-          { label: "Users", text: n(a.users), detailNote: "Users on ProSuite at this agency, with the tools each one touches.", detail: usersCard },
+          { label: "Tools in use", text: `${pro.tools.length} of ${PRO_TOOLS.length}`, detailNote: `Real usage per tool this ${rangeInfo.label.toLowerCase()}, with the people driving each.`, detail: toolsUsageCard },
+          { label: "Users", text: n(a.users), detailNote: "People on ProSuite at this agency, ranked by tool events this period.", detail: usersCard },
           { label: "Active users", text: n(act), detailNote: `Users with activity in ${rangeInfo.label.toLowerCase()}.`, detail: usersCard },
         ];
+        const topTool = toolUsage[0];
         const unused = PRO_TOOLS.filter(t => !pro.tools.includes(t.name));
         changes = [
-          { tone: "up", text: `ProSuite member since ${pro.since}, using ${pro.tools.length} of ${PRO_TOOLS.length} tools.` },
-          ...(unused.length ? [{ tone: "warn" as const, text: `Not using ${unused[0].name} yet. It's used by ${r((unused[0].agencies / 58) * 100)}% of members.` }] : []),
+          { tone: "up", text: `ProSuite member since ${pro.since}, ${n(totalEvents)} tool event${totalEvents === 1 ? "" : "s"} in ${rangeInfo.label.toLowerCase()}.` },
+          ...(topTool ? [{ tone: "up" as const, text: `${topTool.tool.name} is top at ${n(topTool.volume)} ${topTool.volume === 1 ? topTool.unit.singular : topTool.unit.plural}, driven mostly by ${topTool.topUsers[0]?.user.name.split(" ")[0] ?? "the team"}.` }] : []),
+          ...(unused.length ? [{ tone: "warn" as const, text: `Not using ${unused[0].name} yet — most comparable agencies do.` }] : []),
         ];
+        body = toolsUsageCard;
       } else {
         const topToolsCard = (
           <Card title="Top ProSuite tools members use" note="Across all members" c={c}>
@@ -3280,14 +3392,18 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           { label: "Status", text: a.status === "Never logged in" ? "Never" : a.status, detailNote: `Last login: ${a.lastLogin}.`, detail: statusCard },
         ];
         changes = [{ tone: "warn", text: `${a.name} isn't on ProSuite. Outmarket and NowCerts are the most-used tools among members.` }];
+        // Non-member body used to render a big Bars chart of "top ProSuite
+        // tools members use" — basically an upsell catalog in a report. The
+        // tiles above already cover the one useful thing about this agency
+        // (their active-user roster); the catalog is still one click away
+        // from the Member tile's drill-down (topToolsCard).
+        body = (
+          <div className="rounded-xl px-5 sm:px-6 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+            <div className="text-[14px] font-semibold mb-1" style={{ color: c.heading }}>{a.name} isn't on ProSuite yet</div>
+            <div className="text-[13px]" style={{ color: c.muted }}>Once subscribed, this tab shows per-tool usage for the team — searches run in Outmarket, certs issued from NowCerts, leads received, and so on. Open the Member tile above to see what members currently use.</div>
+          </div>
+        );
       }
-      body = (
-        <Card title={pro ? "ProSuite tools" : "ProSuite tools members use most"} note={pro ? `${pro.tools.length} in use` : "Not a member"} c={c}>
-          {pro
-            ? <Checklist items={PRO_TOOLS.map(t => ({ name: t.name, used: pro.tools.includes(t.name) }))} c={c} />
-            : <Bars items={PRO_TOOLS.map(t => ({ name: t.name, value: t.agencies, sub: `${t.users} users across members` }))} c={c} />}
-        </Card>
-      );
     }
   }
 
