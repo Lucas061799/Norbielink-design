@@ -1884,6 +1884,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
 
   let changes: Change[] = [];
   let tiles: Tile[] = [];
+  let tilesOverride: ReactNode | null = null;
   let body: ReactNode = null;
   const grid2 = "grid grid-cols-1 lg:grid-cols-2 gap-4";
 
@@ -2193,6 +2194,133 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           detail: bothList,
           exportRows: () => [["Name", "Email", "Agency", "Role", "Last active", "30-day logins"], ...bothUsers.map(u => [u.name, u.email, u.agency, u.role, u.lastActive, String(u.logins30)])] },
       ];
+
+      // ── Composite tile row (3 cards instead of 9 flat ones) ──────────────
+      // Three stories: did agencies adopt it, did users progress through the
+      // funnel, and are users off legacy. Each sub-stat is clickable and
+      // opens the same drill-down as the old tile it replaced, so no detail
+      // is lost. The flat `tiles` array above still drives movers / exports.
+      {
+        const T = (label: string) => tiles.find(x => x.label === label)!;
+        const adoptionPct = (snap.loggedIn[0] / Math.max(1, snap.total[0])) * 100;
+        const adoptionDelta = delta(snap.loggedIn);
+        const neverDelta = delta(never);
+        const activatedRate = (snap.activated[0] / Math.max(1, snap.invited[0])) * 100;
+        const activeFromActivated = (usersActive[0] / Math.max(1, snap.activated[0])) * 100;
+        const overallRate = (usersActive[0] / Math.max(1, snap.invited[0])) * 100;
+        const platformTotal = Math.max(1, legacyTotal + nlTotal + bothTotal);
+        const nlShare = (nlTotal / platformTotal) * 100;
+        const bothShare = (bothTotal / platformTotal) * 100;
+        const legacyShare = (legacyTotal / platformTotal) * 100;
+        const nlDelta = delta([nlTotal, nlPrev]);
+        const legacyDelta = delta([legacyTotal, legacyPrev]);
+        const bothDelta = delta([bothTotal, bothPrev]);
+        const RAZZ_G = "linear-gradient(90deg,#5C2ED4 0%,#A614C3 65%)";
+        const btnCls = "text-left rounded-md px-2 py-1 -mx-2 -my-1 block cursor-pointer transition-colors w-full";
+        const hoverOn = (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = c.tabBg; };
+        const hoverOff = (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = "transparent"; };
+        const trendText = (d: number, lowerIsBetter: boolean) => {
+          const good = lowerIsBetter ? d <= 0 : d >= 0;
+          return <span className="inline-flex items-center gap-0.5 text-[11.5px] font-medium" style={{ color: good ? c.up : c.down }}>
+            {d >= 0 ? <ArrowUp className="w-3 h-3" strokeWidth={2.5}/> : <ArrowDown className="w-3 h-3" strokeWidth={2.5}/>}
+            {Math.abs(d).toFixed(1)}%
+          </span>;
+        };
+
+        tilesOverride = (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+            {/* Agency adoption */}
+            <div className="rounded-xl p-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+              <div className="flex items-baseline justify-between mb-3">
+                <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>Agency adoption</div>
+                {trendText(adoptionDelta, false)}
+              </div>
+              <button type="button" onClick={() => setPicked(T("Have logged in"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                <div className="text-[32px] font-bold leading-none tabular-nums" style={{ color: c.heading }}>
+                  {n(snap.loggedIn[0])}
+                  <span className="text-[20px] font-medium" style={{ color: c.faint }}> / {n(snap.total[0])}</span>
+                </div>
+                <div className="text-[13px] mt-1" style={{ color: c.muted }}>{pct(adoptionPct)} agencies have logged in</div>
+              </button>
+              <div className="mt-4 h-2 rounded-full overflow-hidden" style={{ background: c.track }}>
+                <div className="h-full" style={{ width: `${adoptionPct}%`, background: RAZZ_G }} />
+              </div>
+              <button type="button" onClick={() => setPicked(T("Never logged in"))} className={`${btnCls} mt-3`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                <div className="flex items-center gap-2 text-[12.5px]" style={{ color: c.muted }}>
+                  <span><span className="font-semibold tabular-nums" style={{ color: c.heading }}>{n(never[0])}</span> never signed in</span>
+                  {trendText(neverDelta, true)}
+                </div>
+              </button>
+            </div>
+
+            {/* User funnel */}
+            <div className="rounded-xl p-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+              <div className="flex items-baseline justify-between mb-3">
+                <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>User funnel</div>
+                <div className="text-[12.5px]" style={{ color: c.faint }}>{pct(overallRate)} invited → active</div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { label: "Invited",   val: snap.invited[0],   tile: "Users invited",   conv: null as number | null },
+                  { label: "Activated", val: snap.activated[0], tile: "Users activated", conv: activatedRate },
+                  { label: "Active",    val: usersActive[0],    tile: "Users active",    conv: activeFromActivated },
+                ].map(s => {
+                  const widthPct = (s.val / Math.max(1, snap.invited[0])) * 100;
+                  return (
+                    <button key={s.label} type="button" onClick={() => setPicked(T(s.tile))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                      <div className="text-[11.5px] uppercase tracking-wide" style={{ color: c.faint }}>{s.label}</div>
+                      <div className="text-[22px] font-bold leading-tight tabular-nums mt-0.5" style={{ color: c.heading }}>{n(s.val)}</div>
+                      <div className="text-[11px] mt-0.5" style={{ color: c.muted, minHeight: 14 }}>
+                        {s.conv !== null ? `${pct(s.conv)} from prev` : " "}
+                      </div>
+                      <div className="mt-2 h-1.5 rounded-full overflow-hidden" style={{ background: c.track }}>
+                        <div className="h-full" style={{ width: `${widthPct}%`, background: RAZZ_G }} />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Platform mix */}
+            <div className="rounded-xl p-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+              <div className="flex items-baseline justify-between mb-3">
+                <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>Platform mix</div>
+                <div className="text-[12.5px]" style={{ color: c.faint }}>{pct(nlShare + bothShare)} touching Norbielink</div>
+              </div>
+              <div className="flex h-7 rounded-md overflow-hidden" style={{ border: `1px solid ${c.line}` }}>
+                {nlShare > 0 && <div className="flex items-center justify-center text-[11px] font-semibold text-white" style={{ width: `${nlShare}%`, background: RAZZ_G }}>{nlShare >= 10 ? n(nlTotal) : ""}</div>}
+                {bothShare > 0 && <div className="flex items-center justify-center text-[11px] font-semibold" style={{ width: `${bothShare}%`, background: c.warn, color: "#fff" }}>{bothShare >= 10 ? n(bothTotal) : ""}</div>}
+                {legacyShare > 0 && <div className="flex items-center justify-center text-[11px] font-semibold" style={{ width: `${legacyShare}%`, background: c.track, color: c.muted }}>{legacyShare >= 10 ? n(legacyTotal) : ""}</div>}
+              </div>
+              <div className="grid grid-cols-3 gap-2 mt-3">
+                <button type="button" onClick={() => setPicked(T("Migrated to Norbielink"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                  <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
+                    <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: RAZZ_G }} />Norbielink
+                  </div>
+                  <div className="text-[16px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(nlTotal)}</div>
+                  {trendText(nlDelta, false)}
+                </button>
+                <button type="button" onClick={() => setPicked(T("Norbielink + legacy"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                  <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
+                    <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.warn }} />Both
+                  </div>
+                  <div className="text-[16px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(bothTotal)}</div>
+                  {trendText(bothDelta, true)}
+                </button>
+                <button type="button" onClick={() => setPicked(T("Still on legacy"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                  <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
+                    <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.track, border: `1px solid ${c.line}` }} />Legacy
+                  </div>
+                  <div className="text-[16px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(legacyTotal)}</div>
+                  {trendText(legacyDelta, true)}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
       changes = [...movers(tiles), { tone: "warn", text: `${n(pending)} user invites are still pending, ${pct((pending / snap.invited[0]) * 100)} of everyone invited.` }];
       const waveAgenciesCard = (
         <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}>
@@ -3261,7 +3389,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
 
       <div className="space-y-4 pb-6">
         <WhatChanged items={changes} c={c} />
-        <Tiles items={tiles} c={c} onPick={setPicked} />
+        {tilesOverride ?? <Tiles items={tiles} c={c} onPick={setPicked} />}
         {body}
       </div>
 
