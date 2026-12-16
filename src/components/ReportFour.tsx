@@ -2285,12 +2285,12 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                   { label: "Active",    val: activeN,    tile: "Users active",    conv: activeFromActivated,   dropoff: { n: activatedN - activeN,    text: "have gone inactive" } },
                 ];
                 return (
-                  <div className="flex-1 flex flex-col justify-between">
+                  <div className="flex-1 flex flex-col justify-evenly">
                     {stages.map(s => {
                       const widthPct = Math.max(2, (s.val / Math.max(1, invitedN)) * 100);
                       return (
                         <button key={s.label} type="button" onClick={() => setPicked(T(s.tile))}
-                          className="block w-full text-left rounded-md px-2 py-1.5 -mx-2 cursor-pointer transition-colors"
+                          className="block w-full text-left rounded-md px-2 py-1.5 -mx-2 -my-1.5 cursor-pointer transition-colors"
                           onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                           <div className="flex items-baseline justify-between gap-2">
                             <div className="flex items-baseline gap-2 min-w-0">
