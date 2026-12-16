@@ -2238,8 +2238,8 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         tilesOverride = (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
             {/* Agency adoption */}
-            <div className="rounded-xl p-5 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
-              <div className="flex items-baseline justify-between mb-3">
+            <div className="rounded-xl p-6 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+              <div className="flex items-baseline justify-between mb-5">
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>Agency adoption</div>
                 {trendText(adoptionDelta, false)}
               </div>
@@ -2270,8 +2270,8 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             {/* User funnel — horizontal descending bars, each stage shows its
                 conversion from the previous stage and the drop-off count
                 underneath so the actionable loss is right next to the metric. */}
-            <div className="rounded-xl p-5 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
-              <div className="flex items-baseline justify-between mb-4">
+            <div className="rounded-xl p-6 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+              <div className="flex items-baseline justify-between mb-5">
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>User funnel</div>
                 <div className="text-[12.5px]" style={{ color: c.faint }}>{pct(overallRate)} invited → active</div>
               </div>
@@ -2299,7 +2299,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                                 <span className="text-[11.5px] font-medium" style={{ color: c.faint }}>{pct(s.conv)} of prev</span>
                               )}
                             </div>
-                            <span className="text-[18px] font-bold tabular-nums leading-none" style={{ color: c.heading }}>{n(s.val)}</span>
+                            <span className="text-[16px] font-bold tabular-nums leading-none" style={{ color: c.heading }}>{n(s.val)}</span>
                           </div>
                           <div className="mt-1.5 h-2 rounded-full overflow-hidden" style={{ background: c.track }}>
                             <div className="h-full rounded-full" style={{ width: `${widthPct}%`, background: RAZZ_G }} />
@@ -2318,17 +2318,17 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             </div>
 
             {/* Platform mix */}
-            <div className="rounded-xl p-5 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
-              <div className="flex items-baseline justify-between mb-3">
+            <div className="rounded-xl p-6 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+              <div className="flex items-baseline justify-between mb-5">
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>Platform mix</div>
                 <div className="text-[12.5px]" style={{ color: c.faint }}>{pct(nlShare + bothShare)} touching Norbielink</div>
               </div>
               <div className="flex-1 flex flex-col">
                 <div className="flex-1 flex items-center">
-                  <div className="flex h-12 rounded-lg overflow-hidden w-full" style={{ border: `1px solid ${c.line}` }}>
-                  {nlShare > 0 && <div className="flex items-center justify-center text-[13px] font-semibold text-white" style={{ width: `${nlShare}%`, background: RAZZ_G }}>{nlShare >= 10 ? n(nlTotal) : ""}</div>}
-                  {bothShare > 0 && <div className="flex items-center justify-center text-[13px] font-semibold" style={{ width: `${bothShare}%`, background: c.razzLight, color: c.heading }}>{bothShare >= 10 ? n(bothTotal) : ""}</div>}
-                  {legacyShare > 0 && <div className="flex items-center justify-center text-[13px] font-semibold" style={{ width: `${legacyShare}%`, background: c.track, color: c.muted }}>{legacyShare >= 10 ? n(legacyTotal) : ""}</div>}
+                  <div className="flex h-10 rounded-lg overflow-hidden w-full" style={{ border: `1px solid ${c.line}` }}>
+                  {nlShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold text-white" style={{ width: `${nlShare}%`, background: RAZZ_G }}>{nlShare >= 10 ? n(nlTotal) : ""}</div>}
+                  {bothShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${bothShare}%`, background: c.razzLight, color: c.heading }}>{bothShare >= 10 ? n(bothTotal) : ""}</div>}
+                  {legacyShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${legacyShare}%`, background: c.track, color: c.muted }}>{legacyShare >= 10 ? n(legacyTotal) : ""}</div>}
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2 mt-4">
@@ -2336,21 +2336,21 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                     <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
                       <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: RAZZ_G }} />Norbielink
                     </div>
-                    <div className="text-[16px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(nlTotal)}</div>
+                    <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(nlTotal)}</div>
                     {trendText(nlDelta, false)}
                   </button>
                   <button type="button" onClick={() => setPicked(T("Norbielink + legacy"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                     <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
                       <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.razzLight }} />Both
                     </div>
-                    <div className="text-[16px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(bothTotal)}</div>
+                    <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(bothTotal)}</div>
                     {trendText(bothDelta, true)}
                   </button>
                   <button type="button" onClick={() => setPicked(T("Still on legacy"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                     <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
                       <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.track, border: `1px solid ${c.line}` }} />Legacy
                     </div>
-                    <div className="text-[16px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(legacyTotal)}</div>
+                    <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(legacyTotal)}</div>
                     {trendText(legacyDelta, true)}
                   </button>
                 </div>
