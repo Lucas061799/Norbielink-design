@@ -2291,9 +2291,9 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                   <div className="flex-1 flex flex-col">
                     <div className="flex-1 flex items-center">
                       <div className="flex h-10 rounded-lg overflow-hidden w-full" style={{ border: `1px solid ${c.line}` }}>
-                        {activeShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold text-white" style={{ width: `${activeShare}%`, background: RAZZ_G }}>{activeShare >= 10 ? n(activeN) : ""}</div>}
-                        {inactiveShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${inactiveShare}%`, background: c.razzLight, color: c.heading }}>{inactiveShare >= 10 ? n(inactiveN) : ""}</div>}
-                        {notActivatedShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${notActivatedShare}%`, background: c.track, color: c.muted }}>{notActivatedShare >= 10 ? n(notActivatedN) : ""}</div>}
+                        {activeShare > 0 && <button type="button" title="Users active" onClick={() => setPicked(T("Users active"))} className="flex items-center justify-center text-[12px] font-semibold text-white cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${activeShare}%`, background: RAZZ_G, border: 0 }}>{activeShare >= 10 ? n(activeN) : ""}</button>}
+                        {inactiveShare > 0 && <button type="button" title="Users activated but inactive" onClick={() => setPicked(T("Users activated"))} className="flex items-center justify-center text-[12px] font-semibold cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${inactiveShare}%`, background: c.razzLight, color: c.heading, border: 0 }}>{inactiveShare >= 10 ? n(inactiveN) : ""}</button>}
+                        {notActivatedShare > 0 && <button type="button" title="Users not activated" onClick={() => setPicked(T("Users invited"))} className="flex items-center justify-center text-[12px] font-semibold cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${notActivatedShare}%`, background: c.track, color: c.muted, border: 0 }}>{notActivatedShare >= 10 ? n(notActivatedN) : ""}</button>}
                       </div>
                     </div>
                     <div className="grid grid-cols-3 gap-2 mt-4">
@@ -2333,9 +2333,9 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <div className="flex-1 flex flex-col">
                 <div className="flex-1 flex items-center">
                   <div className="flex h-10 rounded-lg overflow-hidden w-full" style={{ border: `1px solid ${c.line}` }}>
-                  {nlShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold text-white" style={{ width: `${nlShare}%`, background: RAZZ_G }}>{nlShare >= 10 ? n(nlTotal) : ""}</div>}
-                  {bothShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${bothShare}%`, background: c.razzLight, color: c.heading }}>{bothShare >= 10 ? n(bothTotal) : ""}</div>}
-                  {legacyShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${legacyShare}%`, background: c.track, color: c.muted }}>{legacyShare >= 10 ? n(legacyTotal) : ""}</div>}
+                  {nlShare > 0 && <button type="button" title="Migrated to Norbielink" onClick={() => setPicked(T("Migrated to Norbielink"))} className="flex items-center justify-center text-[12px] font-semibold text-white cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${nlShare}%`, background: RAZZ_G, border: 0 }}>{nlShare >= 10 ? n(nlTotal) : ""}</button>}
+                  {bothShare > 0 && <button type="button" title="Norbielink + legacy" onClick={() => setPicked(T("Norbielink + legacy"))} className="flex items-center justify-center text-[12px] font-semibold cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${bothShare}%`, background: c.razzLight, color: c.heading, border: 0 }}>{bothShare >= 10 ? n(bothTotal) : ""}</button>}
+                  {legacyShare > 0 && <button type="button" title="Still on legacy" onClick={() => setPicked(T("Still on legacy"))} className="flex items-center justify-center text-[12px] font-semibold cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${legacyShare}%`, background: c.track, color: c.muted, border: 0 }}>{legacyShare >= 10 ? n(legacyTotal) : ""}</button>}
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2 mt-4">
@@ -2926,9 +2926,9 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <div className="flex-1 flex flex-col">
                 <div className="flex-1 flex items-center">
                   <div className="flex h-10 rounded-lg overflow-hidden w-full" style={{ border: `1px solid ${c.line}` }}>
-                    {activeShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold text-white" style={{ width: `${activeShare}%`, background: RAZZ_G }}>{activeShare >= 10 ? n(activeN) : ""}</div>}
-                    {inactiveShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${inactiveShare}%`, background: c.razzLight, color: c.heading }}>{inactiveShare >= 10 ? n(inactiveN) : ""}</div>}
-                    {pendingShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${pendingShare}%`, background: c.track, color: c.muted }}>{pendingShare >= 10 ? n(pendingN) : ""}</div>}
+                    {activeShare > 0 && <button type="button" title="Active users" onClick={() => T("Active users", n(activeN), `Users who signed in during ${rangeInfo.label.toLowerCase()}.`, activeUsersCard)} className="flex items-center justify-center text-[12px] font-semibold text-white cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${activeShare}%`, background: RAZZ_G, border: 0 }}>{activeShare >= 10 ? n(activeN) : ""}</button>}
+                    {inactiveShare > 0 && <button type="button" title="Inactive users" onClick={() => T("Inactive users", n(inactiveN), "Activated but no sign-in in this range.", activatedUsersCard)} className="flex items-center justify-center text-[12px] font-semibold cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${inactiveShare}%`, background: c.razzLight, color: c.heading, border: 0 }}>{inactiveShare >= 10 ? n(inactiveN) : ""}</button>}
+                    {pendingShare > 0 && <button type="button" title="Pending invites" onClick={() => T("Pending invites", n(pendingN), `Users invited by ${a.contact} who haven't accepted yet.`, pendingUsersCard)} className="flex items-center justify-center text-[12px] font-semibold cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${pendingShare}%`, background: c.track, color: c.muted, border: 0 }}>{pendingShare >= 10 ? n(pendingN) : ""}</button>}
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2 mt-4">
@@ -2966,9 +2966,9 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <div className="flex-1 flex flex-col">
                 <div className="flex-1 flex items-center">
                   <div className="flex h-10 rounded-lg overflow-hidden w-full" style={{ border: `1px solid ${c.line}` }}>
-                    {nlShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold text-white" style={{ width: `${nlShare}%`, background: RAZZ_G }}>{nlShare >= 10 ? n(nlOnly) : ""}</div>}
-                    {bothShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${bothShare}%`, background: c.razzLight, color: c.heading }}>{bothShare >= 10 ? n(lu.both) : ""}</div>}
-                    {legacyShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${legacyShare}%`, background: c.track, color: c.muted }}>{legacyShare >= 10 ? n(lu.legacy) : ""}</div>}
+                    {nlShare > 0 && <button type="button" title="On Norbielink" onClick={() => T("On Norbielink", n(nlOnly), "Users fully migrated to Norbielink.", nlUsersCard)} className="flex items-center justify-center text-[12px] font-semibold text-white cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${nlShare}%`, background: RAZZ_G, border: 0 }}>{nlShare >= 10 ? n(nlOnly) : ""}</button>}
+                    {bothShare > 0 && <button type="button" title="On both" onClick={() => T("On both", n(lu.both), "Users touching both Norbielink and the legacy view.", legacyUsersCard)} className="flex items-center justify-center text-[12px] font-semibold cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${bothShare}%`, background: c.razzLight, color: c.heading, border: 0 }}>{bothShare >= 10 ? n(lu.both) : ""}</button>}
+                    {legacyShare > 0 && <button type="button" title="Still on legacy" onClick={() => T("Still on legacy", n(stillOnLegacy), `${lu.legacy} legacy only · ${lu.both} on both.`, legacyUsersCard)} className="flex items-center justify-center text-[12px] font-semibold cursor-pointer transition-opacity hover:opacity-85" style={{ width: `${legacyShare}%`, background: c.track, color: c.muted, border: 0 }}>{legacyShare >= 10 ? n(lu.legacy) : ""}</button>}
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2 mt-4">
