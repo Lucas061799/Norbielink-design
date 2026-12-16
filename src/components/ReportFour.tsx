@@ -1349,10 +1349,14 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
                     setTimeout(() => URL.revokeObjectURL(url), 1000);
                   }
                 };
-                const items: { label: string; sub: string; onClick: () => void }[] = [
-                  { label: "CSV",       sub: "Plain text, opens in anything",            onClick: downloadCSV },
-                  { label: "Excel",     sub: "Formatted .xls for spreadsheets",         onClick: downloadXLS },
-                  { label: "PDF",       sub: "Print-ready — opens your system dialog", onClick: downloadPDF },
+                // Match the outer Reports page Export dropdown exactly:
+                // same labels, icons, subtitles, widths. The one difference
+                // is the detail-scoped content (tab summary + this drill-down
+                // + full rows), which we surface in a small header strip.
+                const items: { label: string; sub: string; Icon: typeof TableIcon; onClick: () => void }[] = [
+                  { label: "Export as CSV",   sub: "Raw data, universal format",   Icon: TableIcon,       onClick: downloadCSV },
+                  { label: "Export as Excel", sub: "Styled tables, opens in Excel", Icon: FileSpreadsheet, onClick: downloadXLS },
+                  { label: "Export as PDF",   sub: "Branded, print-ready",         Icon: FileText,        onClick: downloadPDF },
                 ];
                 return (
                   <>
@@ -1364,20 +1368,23 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
                       <span className="text-[10px] ml-0.5" aria-hidden>▾</span>
                     </button>
                     {exportMenuOpen && (
-                      <div role="menu" className="absolute right-0 top-full mt-1.5 rounded-lg overflow-hidden min-w-[260px] z-10"
-                        style={{ background: c.card, border: `1px solid ${c.line}`, boxShadow: "0 12px 32px rgba(0,0,0,0.18)" }}>
-                        <div className="px-3 py-2 text-[11px] uppercase tracking-wide" style={{ color: c.faint, background: c.track, borderBottom: `1px solid ${c.line}`, letterSpacing: "0.06em" }}>
-                          Each export includes the tab summary + this view{tile.exportAllRows ? " + full rows" : ""}
+                      <div role="menu" className="absolute right-0 top-full mt-1.5 rounded-lg overflow-hidden z-10"
+                        style={{ width: 260, background: c.card, border: `1px solid ${c.line}`, boxShadow: "0 12px 32px rgba(0,0,0,0.18)" }}>
+                        <div className="px-3.5 py-2 text-[11px] uppercase tracking-wide whitespace-nowrap" style={{ color: c.faint, background: c.track, borderBottom: `1px solid ${c.line}`, letterSpacing: "0.06em" }}>
+                          Tab summary + this view{tile.exportAllRows ? " + full rows" : ""}
                         </div>
-                        {items.map((it, i) => (
+                        {items.map((it) => (
                           <button key={it.label} type="button" role="menuitem"
                             onClick={() => { it.onClick(); setExportMenuOpen(false); }}
-                            className="w-full text-left px-3 py-2.5 text-[13px] cursor-pointer transition-colors"
-                            style={{ background: "transparent", color: c.heading, borderTop: i > 0 ? `1px solid ${c.line}` : undefined }}
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left cursor-pointer transition-colors"
+                            style={{ fontFamily: FONT, background: "transparent" }}
                             onMouseEnter={e => (e.currentTarget.style.background = c.track)}
                             onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                            <div className="font-medium">{it.label}</div>
-                            <div className="text-[11.5px] mt-0.5" style={{ color: c.faint }}>{it.sub}</div>
+                            <it.Icon className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
+                            <span className="flex-1 min-w-0">
+                              <span className="block text-[14px]" style={{ color: c.text, fontWeight: 500 }}>{it.label}</span>
+                              <span className="block text-[12px] whitespace-nowrap" style={{ color: c.faint }}>{it.sub}</span>
+                            </span>
                           </button>
                         ))}
                       </div>
@@ -4223,26 +4230,26 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <Option key={x.id} label={x.label} selected={x.id === range} onClick={() => { setRange(x.id); setRangeOpen(false); }} c={c} />
             ))}
           </Dropdown>
-          <Dropdown icon={Download} label="Export" open={exportOpen} setOpen={o => { setExportOpen(o); setScopeOpen(false); setRangeOpen(false); }} width={220} c={c}>
+          <Dropdown icon={Download} label="Export" open={exportOpen} setOpen={o => { setExportOpen(o); setScopeOpen(false); setRangeOpen(false); }} width={260} c={c}>
             <button type="button" onClick={exportCsv} className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left cursor-pointer" style={{ fontFamily: FONT, background: "transparent" }}>
               <TableIcon className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px]" style={{ color: c.text, fontWeight: 500 }}>Export as CSV</span>
-                <span className="block text-[12px]" style={{ color: c.faint }}>Raw data, universal format</span>
+                <span className="block text-[12px] whitespace-nowrap" style={{ color: c.faint }}>Raw data, universal format</span>
               </span>
             </button>
             <button type="button" onClick={exportExcel} className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left cursor-pointer" style={{ fontFamily: FONT, background: "transparent" }}>
               <FileSpreadsheet className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px]" style={{ color: c.text, fontWeight: 500 }}>Export as Excel</span>
-                <span className="block text-[12px]" style={{ color: c.faint }}>Styled tables, opens in Excel</span>
+                <span className="block text-[12px] whitespace-nowrap" style={{ color: c.faint }}>Styled tables, opens in Excel</span>
               </span>
             </button>
             <button type="button" onClick={exportPdf} className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left cursor-pointer" style={{ fontFamily: FONT, background: "transparent" }}>
               <FileText className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
               <span className="flex-1 min-w-0">
                 <span className="block text-[14px]" style={{ color: c.text, fontWeight: 500 }}>Export as PDF</span>
-                <span className="block text-[12px]" style={{ color: c.faint }}>Branded, print-ready</span>
+                <span className="block text-[12px] whitespace-nowrap" style={{ color: c.faint }}>Branded, print-ready</span>
               </span>
             </button>
           </Dropdown>
