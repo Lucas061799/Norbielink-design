@@ -1644,6 +1644,62 @@ function AgencyList({ rows, c }: { rows: { name: string; sub: string; right?: st
   );
 }
 
+// Pending-invites list with a quick "Resend" action per row and a bulk
+// "Resend all" at the top. Local state tracks which invites have been resent
+// so the manager gets immediate feedback without a network round-trip in this
+// sample app.
+function PendingInvitesList({
+  rows, c, inviter,
+}: {
+  rows: { name: string; role: string; email: string; invitedOn: string }[];
+  c: Colors;
+  inviter: string;
+}) {
+  const [resent, setResent] = useState<Set<string>>(new Set());
+  const resendOne = (email: string) => setResent(prev => { const nx = new Set(prev); nx.add(email); return nx; });
+  const resendAll = () => setResent(new Set(rows.map(r => r.email)));
+  const allDone = resent.size >= rows.length && rows.length > 0;
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3 pb-3 mb-2" style={{ borderBottom: `1px solid ${c.line}` }}>
+        <div className="text-[12.5px]" style={{ color: c.faint }}>
+          {resent.size > 0 ? `${resent.size} of ${rows.length} resent this session` : `Sent by ${inviter} · click Resend to send again`}
+        </div>
+        <button type="button" onClick={resendAll} disabled={allDone}
+          className="text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
+          style={{ fontFamily: FONT, background: allDone ? "transparent" : c.razz, color: allDone ? c.faint : "#fff", border: allDone ? `1px solid ${c.line}` : "none", cursor: allDone ? "default" : "pointer" }}>
+          {allDone ? "All resent" : "Resend all"}
+        </button>
+      </div>
+      {rows.map((r, i) => {
+        const done = resent.has(r.email);
+        return (
+          <div key={r.email + i} className="flex items-center gap-3 py-2.5" style={{ borderTop: i === 0 ? undefined : `1px solid ${c.line}` }}>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] truncate" style={{ color: c.text, fontWeight: 600 }}>{r.name}</div>
+              <div className="text-[12.5px] truncate" style={{ color: c.faint }}>{r.role} · {r.email}</div>
+            </div>
+            <span className="text-[11.5px] flex-shrink-0 hidden sm:inline" style={{ color: c.faint }}>invite sent {r.invitedOn}</span>
+            {done ? (
+              <span className="flex items-center gap-1 text-[12px] font-semibold flex-shrink-0" style={{ color: c.up }}>
+                <Check className="w-3.5 h-3.5" strokeWidth={2.5} /> Resent
+              </span>
+            ) : (
+              <button type="button" onClick={() => resendOne(r.email)}
+                className="flex items-center gap-1 text-[12px] font-semibold px-2.5 py-1 rounded-md transition-colors flex-shrink-0"
+                style={{ fontFamily: FONT, border: `1px solid ${c.line}`, color: c.razz, background: "transparent", cursor: "pointer" }}
+                onMouseEnter={e => { e.currentTarget.style.background = "rgba(166,20,195,0.08)"; e.currentTarget.style.borderColor = c.razz; }}
+                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.borderColor = c.line; }}>
+                <RefreshCw className="w-3 h-3" /> Resend
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // Used / not used list for one agency (features or ProSuite tools).
 function Checklist({ items, c }: { items: { name: string; used: boolean }[]; c: Colors }) {
   return (
@@ -2425,13 +2481,10 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </Card>
       );
       const pendingUsersCard = (
-        <Card title={pendingU.length ? `${n(pendingU.length)} pending invites` : "No pending invites"} note={pendingU.length ? `Sent by ${a.contact} · resend from Admin › Users` : "Everyone has activated"} c={c}>
-          <AgencyList c={c} rows={pendingU.map(u => ({
-            name: u.name,
-            sub: `${u.role} · ${u.email}`,
-            right: `invite sent ${u.invitedOn} · by ${u.inviter}`,
-            tone: "warn" as const,
-          }))} />
+        <Card title={pendingU.length ? `${n(pendingU.length)} pending invites` : "No pending invites"} note={pendingU.length ? `Click Resend to send a fresh invite email` : "Everyone has activated"} c={c}>
+          {pendingU.length > 0
+            ? <PendingInvitesList c={c} inviter={a.contact} rows={pendingU.map(u => ({ name: u.name, role: u.role, email: u.email, invitedOn: u.invitedOn }))} />
+            : <div className="text-[13px] py-2" style={{ color: c.faint }}>Every invited user has activated their account.</div>}
         </Card>
       );
 
