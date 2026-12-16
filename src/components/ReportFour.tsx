@@ -2068,8 +2068,16 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                  style={{ background: c.tabBg, border: `1px solid ${c.line}` }}>
               <div className="text-[12.5px]" style={{ color: c.text }}>
                 <span style={{ color: c.heading, fontWeight: 700 }}>{n(localPending)} pending</span>
-                <span style={{ color: c.faint }}> across these agencies · listed below with a Resend action</span>
+                <span style={{ color: c.faint }}> across these agencies</span>
               </div>
+              <button type="button"
+                onClick={() => document.getElementById("report04-pending-invites")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="text-[11.5px] font-semibold px-3 py-1 rounded-md flex items-center gap-1 flex-shrink-0 transition-colors"
+                style={{ fontFamily: FONT, color: c.razz, background: "transparent", border: `1px solid ${c.razz}`, cursor: "pointer" }}
+                onMouseEnter={e => { e.currentTarget.style.background = "rgba(166,20,195,0.08)"; }}
+                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}>
+                View all <ChevronDown className="w-3 h-3" strokeWidth={2.5} />
+              </button>
             </div>
           )}
           <AgencyList c={c} rows={AGENCIES.map(a => {
@@ -2084,7 +2092,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             };
           })} />
           {localPending > 0 && (
-            <div className="mt-6 pt-4" style={{ borderTop: `1px solid ${c.line}` }}>
+            <div id="report04-pending-invites" className="mt-6 pt-4 scroll-mt-4" style={{ borderTop: `1px solid ${c.line}` }}>
               <h4 className="text-[14px] font-bold mb-2" style={{ color: c.heading }}>Pending invites</h4>
               <PendingInvitesList c={c} inviter="each agency's primary contact" rows={aggregatedPending.slice(0, 40).map(p => ({
                 name: p.name,
@@ -2235,17 +2243,21 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>Agency adoption</div>
                 {trendText(adoptionDelta, false)}
               </div>
-              <div className="flex-1 flex flex-col justify-center">
-                <button type="button" onClick={() => setPicked(T("Have logged in"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
-                  <div className="text-[32px] font-bold leading-none tabular-nums" style={{ color: c.heading }}>
-                    {n(snap.loggedIn[0])}
-                    <span className="text-[20px] font-medium" style={{ color: c.faint }}> / {n(snap.total[0])}</span>
+              <div className="flex-1 flex flex-col">
+                {/* Main — hero + bar, centered in the available space */}
+                <div className="flex-1 flex flex-col justify-center">
+                  <button type="button" onClick={() => setPicked(T("Have logged in"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                    <div className="text-[32px] font-bold leading-none tabular-nums" style={{ color: c.heading }}>
+                      {n(snap.loggedIn[0])}
+                      <span className="text-[20px] font-medium" style={{ color: c.faint }}> / {n(snap.total[0])}</span>
+                    </div>
+                    <div className="text-[13px] mt-1" style={{ color: c.muted }}>{pct(adoptionPct)} agencies have logged in</div>
+                  </button>
+                  <div className="mt-4 h-2 rounded-full overflow-hidden" style={{ background: c.track }}>
+                    <div className="h-full" style={{ width: `${adoptionPct}%`, background: RAZZ_G }} />
                   </div>
-                  <div className="text-[13px] mt-1" style={{ color: c.muted }}>{pct(adoptionPct)} agencies have logged in</div>
-                </button>
-                <div className="mt-4 h-2 rounded-full overflow-hidden" style={{ background: c.track }}>
-                  <div className="h-full" style={{ width: `${adoptionPct}%`, background: RAZZ_G }} />
                 </div>
+                {/* Footer — anchored to the bottom so all three cards share the baseline */}
                 <button type="button" onClick={() => setPicked(T("Never logged in"))} className={`${btnCls} mt-4`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                   <div className="flex items-center gap-2 text-[12.5px]" style={{ color: c.muted }}>
                     <span><span className="font-semibold tabular-nums" style={{ color: c.heading }}>{n(never[0])}</span> never signed in</span>
@@ -2273,7 +2285,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                   { label: "Active",    val: activeN,    tile: "Users active",    conv: activeFromActivated,   dropoff: { n: activatedN - activeN,    text: "have gone inactive" } },
                 ];
                 return (
-                  <div className="flex-1 flex flex-col justify-center space-y-3">
+                  <div className="flex-1 flex flex-col justify-between">
                     {stages.map(s => {
                       const widthPct = Math.max(2, (s.val / Math.max(1, invitedN)) * 100);
                       return (
@@ -2311,11 +2323,13 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>Platform mix</div>
                 <div className="text-[12.5px]" style={{ color: c.faint }}>{pct(nlShare + bothShare)} touching Norbielink</div>
               </div>
-              <div className="flex-1 flex flex-col justify-center">
-                <div className="flex h-12 rounded-lg overflow-hidden" style={{ border: `1px solid ${c.line}` }}>
+              <div className="flex-1 flex flex-col">
+                <div className="flex-1 flex items-center">
+                  <div className="flex h-12 rounded-lg overflow-hidden w-full" style={{ border: `1px solid ${c.line}` }}>
                   {nlShare > 0 && <div className="flex items-center justify-center text-[13px] font-semibold text-white" style={{ width: `${nlShare}%`, background: RAZZ_G }}>{nlShare >= 10 ? n(nlTotal) : ""}</div>}
                   {bothShare > 0 && <div className="flex items-center justify-center text-[13px] font-semibold" style={{ width: `${bothShare}%`, background: c.razzLight, color: c.heading }}>{bothShare >= 10 ? n(bothTotal) : ""}</div>}
                   {legacyShare > 0 && <div className="flex items-center justify-center text-[13px] font-semibold" style={{ width: `${legacyShare}%`, background: c.track, color: c.muted }}>{legacyShare >= 10 ? n(legacyTotal) : ""}</div>}
+                  </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2 mt-4">
                   <button type="button" onClick={() => setPicked(T("Migrated to Norbielink"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
