@@ -2228,9 +2228,9 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         };
 
         tilesOverride = (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
             {/* Agency adoption */}
-            <div className="rounded-xl p-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+            <div className="rounded-xl p-5 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
               <div className="flex items-baseline justify-between mb-3">
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>Agency adoption</div>
                 {trendText(adoptionDelta, false)}
@@ -2245,7 +2245,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <div className="mt-4 h-2 rounded-full overflow-hidden" style={{ background: c.track }}>
                 <div className="h-full" style={{ width: `${adoptionPct}%`, background: RAZZ_G }} />
               </div>
-              <button type="button" onClick={() => setPicked(T("Never logged in"))} className={`${btnCls} mt-3`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+              <button type="button" onClick={() => setPicked(T("Never logged in"))} className={`${btnCls} mt-auto pt-3`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                 <div className="flex items-center gap-2 text-[12.5px]" style={{ color: c.muted }}>
                   <span><span className="font-semibold tabular-nums" style={{ color: c.heading }}>{n(never[0])}</span> never signed in</span>
                   {trendText(neverDelta, true)}
@@ -2256,7 +2256,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             {/* User funnel — horizontal descending bars, each stage shows its
                 conversion from the previous stage and the drop-off count
                 underneath so the actionable loss is right next to the metric. */}
-            <div className="rounded-xl p-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+            <div className="rounded-xl p-5 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
               <div className="flex items-baseline justify-between mb-4">
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>User funnel</div>
                 <div className="text-[12.5px]" style={{ color: c.faint }}>{pct(overallRate)} invited → active</div>
@@ -2304,7 +2304,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             </div>
 
             {/* Platform mix */}
-            <div className="rounded-xl p-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+            <div className="rounded-xl p-5 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
               <div className="flex items-baseline justify-between mb-3">
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>Platform mix</div>
                 <div className="text-[12.5px]" style={{ color: c.faint }}>{pct(nlShare + bothShare)} touching Norbielink</div>
@@ -2314,7 +2314,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                 {bothShare > 0 && <div className="flex items-center justify-center text-[11px] font-semibold" style={{ width: `${bothShare}%`, background: c.warn, color: "#fff" }}>{bothShare >= 10 ? n(bothTotal) : ""}</div>}
                 {legacyShare > 0 && <div className="flex items-center justify-center text-[11px] font-semibold" style={{ width: `${legacyShare}%`, background: c.track, color: c.muted }}>{legacyShare >= 10 ? n(legacyTotal) : ""}</div>}
               </div>
-              <div className="grid grid-cols-3 gap-2 mt-3">
+              <div className="grid grid-cols-3 gap-2 mt-auto pt-3">
                 <button type="button" onClick={() => setPicked(T("Migrated to Norbielink"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                   <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
                     <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: RAZZ_G }} />Norbielink
