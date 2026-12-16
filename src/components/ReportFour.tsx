@@ -2333,19 +2333,132 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </div>
       );
     } else if (curTab === "Adoption") {
-      const usersCard = (
-        <Card title="Users" note={`${a.users} invited`} c={c}>
-          <Stacked c={c} legend={["Active", "Activated, not active", "Invite pending"]} rows={[{ name: a.name, total: a.users, parts: [act, activated - act], note: `${act} of ${a.users} active` }]} />
+      // Build the full per-agency user roster: real names from USERS first,
+      // then deterministic synthetic teammates to reach `a.users` total. Each
+      // row has concrete status/invite/activation/login fields so every tile
+      // in this tab shows real people, not a generic bar.
+      type UStatus = "Active" | "Activated, not active" | "Invite pending";
+      type AUser = { name: string; email: string; role: string; status: UStatus; invitedOn: string; activatedOn?: string; lastLogin?: string; logins30: number; inviter: string };
+      const FIRST = ["Alex", "Jordan", "Taylor", "Morgan", "Casey", "Riley", "Jamie", "Avery", "Quinn", "Sam", "Reese", "Devon"];
+      const LAST = ["Chen", "Walker", "Nguyen", "Patel", "Brown", "Garcia", "Davis", "Rodriguez", "Wilson", "Kim", "Fisher", "Hayes"];
+      const ROLES = ["Producer", "CSR", "Admin", "Marketing"];
+      const daysAgoLabel = (d: number) => d === 0 ? "Today" : d === 1 ? "Yesterday" : d < 7 ? `${d} days ago` : d < 14 ? "1 week ago" : d < 30 ? `${Math.round(d / 7)} weeks ago` : d < 60 ? "1 month ago" : `${Math.round(d / 30)} months ago`;
+      const named = USERS.filter(u => u.agency === a.name);
+      const roster: AUser[] = [];
+      named.forEach(u => {
+        const status: UStatus = never ? "Invite pending" : u.logins30 > 0 ? "Active" : "Activated, not active";
+        roster.push({ name: u.name, email: u.email, role: u.role, status, invitedOn: a.since, activatedOn: never ? undefined : a.since, lastLogin: status === "Invite pending" ? undefined : u.lastActive, logins30: u.logins30, inviter: a.contact });
+      });
+      // Synthetic teammates for the remainder. Seeded so every render is stable.
+      // Use a multiplicative hash so (fn, ln, role) distribute evenly instead
+      // of cycling through a small subset when the stride divides the pool.
+      const remainder = Math.max(0, a.users - roster.length);
+      const used = new Set(roster.map(u => u.name));
+      for (let k = 0; k < remainder; k++) {
+        const base = ((k + 1) * 2654435761 + a.name.length * 16777619 + i * 97) >>> 0;
+        let fnIdx = base % FIRST.length;
+        let lnIdx = (base >>> 7) % LAST.length;
+        let name = `${FIRST[fnIdx]} ${LAST[lnIdx]}`;
+        let attempt = 0;
+        while (used.has(name) && attempt < FIRST.length * LAST.length) {
+          attempt++;
+          fnIdx = (fnIdx + 1) % FIRST.length;
+          if (fnIdx === base % FIRST.length) lnIdx = (lnIdx + 1) % LAST.length;
+          name = `${FIRST[fnIdx]} ${LAST[lnIdx]}`;
+        }
+        used.add(name);
+        const fn = FIRST[fnIdx];
+        const ln = LAST[lnIdx];
+        const email = `${fn.toLowerCase()}.${ln.toLowerCase()}@${a.name.toLowerCase().replace(/[^a-z]/g, "")}.com`;
+        const role = ROLES[(base >>> 14) % ROLES.length];
+        const r = (base >>> 20) % 100;
+        let status: UStatus;
+        let activatedOn: string | undefined;
+        let lastLogin: string | undefined;
+        let logins30 = 0;
+        if (never) {
+          status = "Invite pending";
+        } else if (lapsed) {
+          status = r < 70 ? "Activated, not active" : "Invite pending";
+          if (status === "Activated, not active") { activatedOn = a.since; lastLogin = daysAgoLabel(45 + (r % 30)); }
+        } else {
+          if (r < 65)      { status = "Active";                 activatedOn = a.since; lastLogin = daysAgoLabel(r % 10); logins30 = 3 + (r % 18); }
+          else if (r < 85) { status = "Activated, not active";  activatedOn = a.since; lastLogin = daysAgoLabel(24 + (r % 20)); }
+          else             { status = "Invite pending"; }
+        }
+        roster.push({ name, email, role, status, invitedOn: a.since, activatedOn, lastLogin, logins30, inviter: a.contact });
+      }
+
+      const activeU    = roster.filter(u => u.status === "Active");
+      const activatedU = roster.filter(u => u.status !== "Invite pending");
+      const pendingU   = roster.filter(u => u.status === "Invite pending");
+      const toneFor = (s: UStatus) => s === "Active" ? "up" as const : s === "Invite pending" ? "warn" as const : "warn" as const;
+
+      const invitedUsersCard = (
+        <Card title={`${n(a.users)} users invited`} note={`All invited by ${a.contact} starting ${a.since}`} c={c}>
+          <AgencyList c={c} rows={roster.map(u => ({
+            name: u.name,
+            sub: `${u.role} · ${u.email}`,
+            right: u.status,
+            tone: toneFor(u.status),
+          }))} />
         </Card>
       );
+      const activatedUsersCard = (
+        <Card title={`${n(activatedU.length)} of ${n(a.users)} users activated`} note={activatedU.length ? `Completed sign-up · ${pct((activatedU.length / a.users) * 100)} activation rate` : "No activations yet"} c={c}>
+          <AgencyList c={c} rows={activatedU.map(u => ({
+            name: u.name,
+            sub: `${u.role} · ${u.email} · activated ${u.activatedOn}`,
+            right: u.lastLogin ? `last login ${u.lastLogin.toLowerCase()}` : "",
+            tone: toneFor(u.status),
+          }))} />
+        </Card>
+      );
+      const activeUsersCard = (
+        <Card title={`${n(activeU.length)} users active`} note={`In ${rangeInfo.label.toLowerCase()} · ranked by logins`} c={c}>
+          <AgencyList c={c} rows={activeU.sort((x, y) => y.logins30 - x.logins30).map(u => ({
+            name: u.name,
+            sub: `${u.role} · ${u.email}`,
+            right: `${u.logins30} logins · ${(u.lastLogin ?? "").toLowerCase()}`,
+            tone: "up" as const,
+          }))} />
+        </Card>
+      );
+      const pendingUsersCard = (
+        <Card title={pendingU.length ? `${n(pendingU.length)} pending invites` : "No pending invites"} note={pendingU.length ? `Sent by ${a.contact} · resend from Admin › Users` : "Everyone has activated"} c={c}>
+          <AgencyList c={c} rows={pendingU.map(u => ({
+            name: u.name,
+            sub: `${u.role} · ${u.email}`,
+            right: `invite sent ${u.invitedOn} · by ${u.inviter}`,
+            tone: "warn" as const,
+          }))} />
+        </Card>
+      );
+
+      const userExport = (filter: (u: AUser) => boolean) => () => {
+        const header = ["Name", "Email", "Role", "Status", "Invited on", "Activated on", "Last login", "30-day logins", "Invited by"];
+        return [header, ...roster.filter(filter).map(u => [u.name, u.email, u.role, u.status, u.invitedOn, u.activatedOn ?? "", u.lastLogin ?? "", String(u.logins30), u.inviter])];
+      };
       tiles = [
-        { label: "Users invited", text: n(a.users), sub: `Since ${a.since}`, detailNote: `Total invites sent to ${a.name}.`, detail: usersCard },
-        { label: "Users activated", text: n(activated), sub: `${pct(a.users ? (activated / a.users) * 100 : 0)} of invited`, detailNote: "Users who completed sign-up.", detail: usersCard },
-        { label: "Active users", v: [act, actPrev], detailNote: `Users with activity in ${rangeInfo.label.toLowerCase()}.`, detail: usersCard },
-        { label: "Pending invites", text: n(pending), sub: pending ? "Resend from Admin › Users" : "None pending", detailNote: "Invited users who haven't activated yet.", detail: usersCard },
+        { label: "Users invited", text: n(a.users), sub: `Since ${a.since}`,
+          detailNote: `All ${a.users} users invited to ${a.name}, with status and activation details.`,
+          detail: invitedUsersCard,
+          exportRows: userExport(() => true) },
+        { label: "Users activated", text: n(activatedU.length), sub: `${pct(a.users ? (activatedU.length / a.users) * 100 : 0)} of invited`,
+          detailNote: "Users who completed sign-up — includes everyone except pending invites.",
+          detail: activatedUsersCard,
+          exportRows: userExport(u => u.status !== "Invite pending") },
+        { label: "Active users", v: [act, actPrev],
+          detailNote: `Users who signed in during ${rangeInfo.label.toLowerCase()}, ranked by login count.`,
+          detail: activeUsersCard,
+          exportRows: userExport(u => u.status === "Active") },
+        { label: "Pending invites", text: n(pendingU.length), sub: pendingU.length ? "Resend from Admin › Users" : "None pending",
+          detailNote: `Users who haven't accepted their invite yet. Invites were sent by ${a.contact}.`,
+          detail: pendingUsersCard,
+          exportRows: userExport(u => u.status === "Invite pending") },
       ];
-      changes = [statusLine, pending > 0
-        ? { tone: "warn", text: `${pending} of ${a.users} users haven't accepted their invite yet.` }
+      changes = [statusLine, pendingU.length > 0
+        ? { tone: "warn", text: `${pendingU.length} of ${a.users} users haven't accepted their invite yet.` }
         : { tone: "up", text: "Every invited user has activated their account." }];
       body = (
         <>
@@ -2353,8 +2466,13 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             <Attention icon={Building2} count={a.status} title="" body={`Primary contact ${a.contact} · last login ${a.lastLogin.toLowerCase()}.`} c={c} />
             <Attention icon={CalendarDays} count={a.since} title="joined" body={`${WAVES[a.wave].long}.`} c={c} />
           </div>
-          <Card title="Users" note={`${a.users} invited`} c={c}>
-            <Stacked c={c} legend={["Active", "Activated, not active", "Invite pending"]} rows={[{ name: a.name, total: a.users, parts: [act, activated - act], note: `${act} of ${a.users} active` }]} />
+          <Card title="Users" note={`${a.users} invited · ${activeU.length} active · ${pendingU.length} pending`} c={c}>
+            <AgencyList c={c} rows={roster.map(u => ({
+              name: u.name,
+              sub: `${u.role} · ${u.email}`,
+              right: u.status === "Active" ? `${u.logins30} logins · ${(u.lastLogin ?? "").toLowerCase()}` : u.status === "Invite pending" ? `invite sent ${u.invitedOn}` : u.lastLogin ? `last login ${u.lastLogin.toLowerCase()}` : "activated",
+              tone: toneFor(u.status),
+            }))} />
           </Card>
         </>
       );
