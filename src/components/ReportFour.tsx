@@ -148,6 +148,67 @@ const AGENCIES: { name: string; contact: string; users: number; status: Status; 
   { name: "Vanguard Agency", contact: "Sofia Mendes", users: 4, status: "Never logged in", since: "Oct 2026", lastLogin: "Never", wave: 2 },
   { name: "Oakfield Brokers", contact: "Derek Yoon", users: 10, status: "Active", since: "May 2025", lastLogin: "4 days ago", wave: 1 },
 ];
+// Legacy portal vs NorbieLink — per agency, how many of the agency's users log
+// into which platform in a 30-day window. `both` means the user was active on
+// both; it's a strict subset of legacy and norbielink individually (not added
+// twice). Agencies that never logged in have 0 across the board.
+const LEGACY_USAGE: Record<string, { legacy: number; norbielink: number; both: number }> = {
+  "Summit Risk Partners":    { legacy: 2, norbielink: 12, both: 2 },
+  "Harbor & Vale Insurance": { legacy: 1, norbielink: 8,  both: 1 },
+  "Cedar Ridge Agency":      { legacy: 0, norbielink: 5,  both: 0 },
+  "Blue Harbor Brokers":     { legacy: 3, norbielink: 8,  both: 2 },
+  "Northgate Assurance":     { legacy: 6, norbielink: 18, both: 4 },
+  "Pine Street Insurance":   { legacy: 5, norbielink: 0,  both: 0 },
+  "Meridian Coverage Group": { legacy: 2, norbielink: 15, both: 2 },
+  "Lakeside Underwriters":   { legacy: 6, norbielink: 2,  both: 1 },
+  "Ironwood Insurance":      { legacy: 1, norbielink: 6,  both: 1 },
+  "Crestline Risk":          { legacy: 0, norbielink: 0,  both: 0 },
+  "Vanguard Agency":         { legacy: 0, norbielink: 0,  both: 0 },
+  "Oakfield Brokers":        { legacy: 3, norbielink: 7,  both: 2 },
+};
+
+// Individual users — synthetic named list drawn from the agencies' primary
+// contacts plus plausible teammates, so the user-drilldown shows real-looking
+// names and personal activity, not just agency totals.
+type UserPlatform = "legacy" | "norbielink" | "both";
+const USERS: { name: string; email: string; agency: string; role: string; platform: UserPlatform; lastActive: string; logins30: number }[] = [
+  // Summit Risk Partners
+  { name: "Dana Pruitt",    email: "dana@summitrisk.com",   agency: "Summit Risk Partners",    role: "Principal", platform: "both",       lastActive: "Today",       logins30: 24 },
+  { name: "Elena Vasquez",  email: "elena@summitrisk.com",  agency: "Summit Risk Partners",    role: "Producer",  platform: "norbielink", lastActive: "Today",       logins30: 19 },
+  { name: "Ryan Caldwell",  email: "ryan@summitrisk.com",   agency: "Summit Risk Partners",    role: "CSR",       platform: "norbielink", lastActive: "Yesterday",   logins30: 15 },
+  { name: "Hugo Martin",    email: "hugo@summitrisk.com",   agency: "Summit Risk Partners",    role: "Producer",  platform: "legacy",     lastActive: "3 days ago",  logins30: 7  },
+  // Harbor & Vale
+  { name: "Marcus Reed",    email: "marcus@harborvale.com", agency: "Harbor & Vale Insurance", role: "Principal", platform: "both",       lastActive: "Yesterday",   logins30: 21 },
+  { name: "Katya Ivanov",   email: "katya@harborvale.com",  agency: "Harbor & Vale Insurance", role: "Producer",  platform: "norbielink", lastActive: "Today",       logins30: 16 },
+  { name: "James Whitfield",email: "james@harborvale.com",  agency: "Harbor & Vale Insurance", role: "CSR",       platform: "norbielink", lastActive: "2 days ago",  logins30: 11 },
+  // Cedar Ridge
+  { name: "Priya Nair",     email: "priya@cedarridge.com",  agency: "Cedar Ridge Agency",      role: "Principal", platform: "norbielink", lastActive: "3 days ago",  logins30: 12 },
+  { name: "Theo Park",      email: "theo@cedarridge.com",   agency: "Cedar Ridge Agency",      role: "Producer",  platform: "norbielink", lastActive: "1 week ago",  logins30: 8  },
+  // Blue Harbor
+  { name: "Owen Clarke",    email: "owen@blueharbor.com",   agency: "Blue Harbor Brokers",     role: "Principal", platform: "both",       lastActive: "2 days ago",  logins30: 17 },
+  { name: "Isabella Romero",email: "isa@blueharbor.com",    agency: "Blue Harbor Brokers",     role: "Producer",  platform: "norbielink", lastActive: "Today",       logins30: 14 },
+  { name: "Patrick O'Hara", email: "pat@blueharbor.com",    agency: "Blue Harbor Brokers",     role: "Producer",  platform: "legacy",     lastActive: "5 days ago",  logins30: 5  },
+  // Northgate
+  { name: "Hannah Boyd",    email: "hannah@northgate.com",  agency: "Northgate Assurance",     role: "Principal", platform: "both",       lastActive: "Today",       logins30: 28 },
+  { name: "Daniel Kim",     email: "daniel@northgate.com",  agency: "Northgate Assurance",     role: "Producer",  platform: "norbielink", lastActive: "Today",       logins30: 22 },
+  { name: "Lauren Pierce",  email: "lauren@northgate.com",  agency: "Northgate Assurance",     role: "CSR",       platform: "legacy",     lastActive: "4 days ago",  logins30: 9  },
+  // Pine Street — legacy-only agency
+  { name: "Luis Ortega",    email: "luis@pinestreet.com",   agency: "Pine Street Insurance",   role: "Principal", platform: "legacy",     lastActive: "6 weeks ago", logins30: 2  },
+  { name: "Carmen Diaz",    email: "carmen@pinestreet.com", agency: "Pine Street Insurance",   role: "CSR",       platform: "legacy",     lastActive: "2 months ago",logins30: 1  },
+  // Meridian
+  { name: "Grace Lin",      email: "grace@meridian.com",    agency: "Meridian Coverage Group", role: "Principal", platform: "both",       lastActive: "Today",       logins30: 26 },
+  { name: "Noah Fischer",   email: "noah@meridian.com",     agency: "Meridian Coverage Group", role: "Producer",  platform: "norbielink", lastActive: "Today",       logins30: 20 },
+  // Lakeside
+  { name: "Trevor Shaw",    email: "trevor@lakeside.com",   agency: "Lakeside Underwriters",   role: "Principal", platform: "legacy",     lastActive: "9 weeks ago", logins30: 2  },
+  { name: "Mei Zhou",       email: "mei@lakeside.com",      agency: "Lakeside Underwriters",   role: "Producer",  platform: "legacy",     lastActive: "2 months ago",logins30: 1  },
+  // Ironwood
+  { name: "Nadia Khan",     email: "nadia@ironwood.com",    agency: "Ironwood Insurance",      role: "Principal", platform: "both",       lastActive: "1 week ago",  logins30: 10 },
+  { name: "Samir Patel",    email: "samir@ironwood.com",    agency: "Ironwood Insurance",      role: "Producer",  platform: "norbielink", lastActive: "4 days ago",  logins30: 9  },
+  // Oakfield
+  { name: "Derek Yoon",     email: "derek@oakfield.com",    agency: "Oakfield Brokers",        role: "Principal", platform: "both",       lastActive: "4 days ago",  logins30: 13 },
+  { name: "Aisha Rahman",   email: "aisha@oakfield.com",    agency: "Oakfield Brokers",        role: "Producer",  platform: "norbielink", lastActive: "2 days ago",  logins30: 11 },
+];
+
 const PRO_MEMBERS: Record<string, { since: string; tools: string[] }> = {
   "Summit Risk Partners": { since: "Feb 2026", tools: ["Outmarket", "NowCerts", "Commercial Leads", "CE Tracking"] },
   "Harbor & Vale Insurance": { since: "Mar 2026", tools: ["Outmarket", "NowCerts", "Compliance Library"] },
@@ -1845,6 +1906,61 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           <AgencyList c={c} rows={activeAgencies.map(a => ({ name: a.name, sub: `${a.contact} · last active ${a.lastLogin.toLowerCase()}`, right: `${a.users} users`, tone: "up" as const }))} />
         </Card>
       );
+
+      // Legacy vs Norbielink migration — totals and prev-period synthetics
+      // trending down on legacy, up on Norbielink.
+      const legacyTotal   = AGENCIES.reduce((s, a) => s + (LEGACY_USAGE[a.name]?.legacy ?? 0), 0);
+      const nlTotal       = AGENCIES.reduce((s, a) => s + (LEGACY_USAGE[a.name]?.norbielink ?? 0), 0);
+      const bothTotal     = AGENCIES.reduce((s, a) => s + (LEGACY_USAGE[a.name]?.both ?? 0), 0);
+      const legacyPrev    = Math.round(legacyTotal * 1.22); // migration: more on legacy a month ago
+      const nlPrev        = Math.round(nlTotal * 0.86);     // fewer on Norbielink a month ago
+      // Agencies sorted by remaining legacy footprint (biggest holdouts first).
+      const legacyRanked = AGENCIES
+        .map(a => ({ a, u: LEGACY_USAGE[a.name] }))
+        .filter(x => x.u && (x.u.legacy > 0 || x.u.norbielink > 0))
+        .sort((a, b) => b.u!.legacy - a.u!.legacy);
+      const legacyUsersList = (
+        <Card title={`${n(legacyTotal)} users still on legacy`} note={`${n(bothTotal)} on both · ${n(nlTotal)} fully on Norbielink`} c={c}>
+          <AgencyList c={c} rows={legacyRanked.filter(x => x.u!.legacy > 0).map(x => ({
+            name: x.a.name,
+            sub: `${x.a.contact} · ${x.u!.norbielink} on Norbielink${x.u!.both ? ` · ${x.u!.both} on both` : ""}`,
+            right: `${x.u!.legacy} on legacy`,
+            tone: x.u!.norbielink === 0 ? "warn" as const : "warn" as const,
+          }))} />
+        </Card>
+      );
+      const nlUsersList = (
+        <Card title={`${n(nlTotal)} users migrated to Norbielink`} note={`${n(bothTotal)} still use legacy too · ${n(legacyTotal)} haven't migrated`} c={c}>
+          <AgencyList c={c} rows={AGENCIES
+            .map(a => ({ a, u: LEGACY_USAGE[a.name] }))
+            .filter(x => x.u && x.u.norbielink > 0)
+            .sort((a, b) => b.u!.norbielink - a.u!.norbielink)
+            .map(x => ({
+              name: x.a.name,
+              sub: `${x.a.contact} · ${x.u!.legacy} still on legacy${x.u!.both ? ` · ${x.u!.both} on both` : ""}`,
+              right: `${x.u!.norbielink} on Norbielink`,
+              tone: "up" as const,
+            }))} />
+        </Card>
+      );
+
+      // Individual users — the manager asked to see per-person stats, not just
+      // aggregated per-agency counts.
+      const usersSorted = [...USERS].sort((a, b) => b.logins30 - a.logins30);
+      const platformLabel = (p: UserPlatform) => p === "both" ? "Legacy + Norbielink" : p === "norbielink" ? "Norbielink" : "Legacy only";
+      const platformTone = (p: UserPlatform) => p === "both" ? "up" as const : p === "norbielink" ? "up" as const : "warn" as const;
+      const individualUsersList = (
+        <Card title={`${USERS.length} named users`} note={`Ranked by activity in ${rangeInfo.label.toLowerCase()}`} c={c}>
+          <AgencyList c={c} rows={usersSorted.map(u => ({
+            name: u.name,
+            sub: `${u.role} · ${u.agency} · ${platformLabel(u.platform)}`,
+            right: `${u.logins30} logins · ${u.lastActive.toLowerCase()}`,
+            tone: platformTone(u.platform),
+          }))} />
+        </Card>
+      );
+      const usersPrev = Math.round(USERS.length * 0.92);
+
       tiles = [
         { label: "Agencies tracked", v: snap.total, detailNote: "Every agency with a NorbieLink account.", detail: allAgenciesList, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Status", "Since", "Last login"], ...AGENCIES.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.status, a.since, a.lastLogin])] },
         { label: "Have logged in", v: snap.loggedIn, detailNote: "Agencies that have signed in at least once.", detail: loggedInAgenciesList, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Status", "Last login"], ...loggedInAgencies.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.status, a.lastLogin])] },
@@ -1852,6 +1968,18 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         { label: "Users invited", v: snap.invited, detailNote: "Invites sent across all agencies.", detail: invitedUsersList, exportRows: () => [["Agency", "Contact", "Users invited", "Invited on"], ...AGENCIES.map(a => [a.name, a.contact, String(a.users), a.since])] },
         { label: "Users activated", v: snap.activated, detailNote: "Invited users who completed sign-up.", detail: activatedUsersList, exportRows: () => [["Agency", "Contact", "Users", "Status", "Last login"], ...loggedInAgencies.map(a => [a.name, a.contact, String(a.users), a.status, a.lastLogin])] },
         { label: "Users active", v: usersActive, detailNote: `Users with activity in ${rangeInfo.label.toLowerCase()}.`, detail: activeUsersList, exportRows: () => [["Agency", "Contact", "Users", "Last active"], ...activeAgencies.map(a => [a.name, a.contact, String(a.users), a.lastLogin])] },
+        { label: "Still on legacy", v: [legacyTotal, legacyPrev], lowerIsBetter: true,
+          detailNote: `Users who signed into the legacy portal in ${rangeInfo.label.toLowerCase()}. Should trend down as agencies migrate.`,
+          detail: legacyUsersList,
+          exportRows: () => [["Agency", "Contact", "On legacy", "On Norbielink", "On both"], ...legacyRanked.map(x => [x.a.name, x.a.contact, String(x.u!.legacy), String(x.u!.norbielink), String(x.u!.both)])] },
+        { label: "Migrated to Norbielink", v: [nlTotal, nlPrev],
+          detailNote: `Users active on Norbielink in ${rangeInfo.label.toLowerCase()}. Higher is better.`,
+          detail: nlUsersList,
+          exportRows: () => [["Agency", "Contact", "On Norbielink", "Still on legacy", "On both"], ...legacyRanked.map(x => [x.a.name, x.a.contact, String(x.u!.norbielink), String(x.u!.legacy), String(x.u!.both)])] },
+        { label: "Individual users", v: [USERS.length, usersPrev],
+          detailNote: "Every named user with activity, ranked by 30-day logins. Drill down to see role, agency, and platform.",
+          detail: individualUsersList,
+          exportRows: () => [["Name", "Email", "Agency", "Role", "Platform", "Last active", "30-day logins"], ...usersSorted.map(u => [u.name, u.email, u.agency, u.role, platformLabel(u.platform), u.lastActive, String(u.logins30)])] },
       ];
       changes = [...movers(tiles), { tone: "warn", text: `${n(pending)} user invites are still pending, ${pct((pending / snap.invited[0]) * 100)} of everyone invited.` }];
       const waveAgenciesCard = (
