@@ -1450,7 +1450,7 @@ function Donut({ items, c, fmt, size = 200 }: { items: Item[]; c: Colors; fmt?: 
 // slice's name / value / share; the legend highlights in sync. The palette
 // walks a razz → razz-light gradient ordered by slice rank so the biggest
 // slice is always the deepest brand purple.
-function LobDonut({ items, c, fmt, size = 220 }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number }) {
+function LobDonut({ items, c, fmt, size = 220, onPick, legendCols = 1 }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number; onPick?: (item: Item) => void; legendCols?: 1 | 2 }) {
   const [hover, setHover] = useState<number | null>(null);
   const total = items.reduce((a, b) => a + b.value, 0) || 1;
   // Rank-sorted palette: deep razz (#5C2ED4) → razz pink (#A614C3) → light
@@ -1502,7 +1502,8 @@ function LobDonut({ items, c, fmt, size = 220 }: { items: Item[]; c: Colors; fmt
               d={d}
               fill={palette[i]}
               onMouseEnter={() => setHover(i)}
-              style={{ cursor: "pointer", transition: "d 120ms ease-out", stroke: c.card, strokeWidth: 1 }}
+              onClick={() => onPick?.(items[i])}
+              style={{ cursor: onPick ? "pointer" : "default", transition: "d 120ms ease-out", stroke: c.card, strokeWidth: 1 }}
             />
           ))}
         </svg>
@@ -1520,21 +1521,26 @@ function LobDonut({ items, c, fmt, size = 220 }: { items: Item[]; c: Colors; fmt
               </>}
         </div>
       </div>
-      <div className="flex-1 min-w-0 grid grid-cols-1 gap-y-1" style={{ minWidth: 220 }}>
-        {items.map((it, i) => (
-          <div
-            key={it.name}
-            onMouseEnter={() => setHover(i)}
-            onMouseLeave={() => setHover(null)}
-            className="flex items-center gap-2.5 text-[12.5px] rounded px-1.5 py-0.5 cursor-default transition-colors"
-            style={{ background: hover === i ? c.track : "transparent" }}
-          >
-            <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: palette[i] }} />
-            <span className="flex-1 truncate" style={{ color: c.text }} title={it.name}>{it.name}</span>
-            <span className="tabular-nums font-medium flex-shrink-0" style={{ color: c.heading }}>{fmt ? fmt(it.value) : n(it.value)}</span>
-            <span className="tabular-nums flex-shrink-0 text-right" style={{ color: c.faint, width: 42 }}>{((it.value / total) * 100).toFixed(1)}%</span>
-          </div>
-        ))}
+      <div className={`flex-1 min-w-0 grid gap-y-1 gap-x-6 ${legendCols === 2 ? "sm:grid-cols-2" : "grid-cols-1"}`} style={{ minWidth: 220 }}>
+        {items.map((it, i) => {
+          const Row = onPick ? "button" : "div";
+          return (
+            <Row
+              key={it.name}
+              type={onPick ? ("button" as const) : undefined}
+              onMouseEnter={() => setHover(i)}
+              onMouseLeave={() => setHover(null)}
+              onClick={onPick ? () => onPick(it) : undefined}
+              className={`flex items-center gap-2.5 text-[12.5px] rounded px-1.5 py-0.5 transition-colors w-full text-left ${onPick ? "cursor-pointer" : "cursor-default"}`}
+              style={{ background: hover === i ? c.track : "transparent", border: 0 }}
+            >
+              <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: palette[i] }} />
+              <span className="flex-1 truncate" style={{ color: c.text }} title={it.name}>{it.name}</span>
+              <span className="tabular-nums font-medium flex-shrink-0" style={{ color: c.heading }}>{fmt ? fmt(it.value) : n(it.value)}</span>
+              <span className="tabular-nums flex-shrink-0 text-right" style={{ color: c.faint, width: 42 }}>{((it.value / total) * 100).toFixed(1)}%</span>
+            </Row>
+          );
+        })}
       </div>
     </div>
   );
@@ -3303,20 +3309,79 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       changes = steps[0] > 0
         ? [...movers(tiles), { tone: bindRate >= portalBind ? "up" : "warn", text: `Bind rate is ${bindRate.toFixed(1)}%. The average across all agencies is ${portalBind.toFixed(1)}%.` }]
         : [{ tone: "warn", text: `No quoting activity in ${rangeInfo.label.toLowerCase()}.` }];
+      // Per-LOB top-contributor drill-down: when the user clicks a donut
+      // slice (or its legend row), show who at this agency actually wrote
+      // that line's premium — producer-level accountability that the
+      // $ / % view can't surface on its own. Shares per user within each
+      // LOB are deterministic from the user's login activity and a
+      // name+LOB seed, so the same slice always shows the same top
+      // contributor across reloads. Total across users matches the
+      // LOB's donut value.
+      const agencyRoster = USERS.filter(u => u.agency === a.name);
+      const quotingActive = agencyRoster.filter(u => u.logins30 > 0);
+      const producerPool  = quotingActive.length > 0 ? quotingActive : agencyRoster;
+      const lobContributors = (lobName: string, lobValue: number) => {
+        if (producerPool.length === 0) return [] as { user: typeof USERS[number]; amount: number }[];
+        const weights = producerPool.map(u => {
+          const seed = (u.name.length * 2654435761 + lobName.length * 16777619 + i * 97) >>> 0;
+          const jitter = 0.6 + ((seed >>> 3) % 80) / 100;
+          const base = Math.max(1, u.logins30);
+          return base * jitter;
+        });
+        const sum = weights.reduce((s, w) => s + w, 0) || 1;
+        return producerPool.map((u, idx) => ({ user: u, amount: (weights[idx] / sum) * lobValue }))
+          .sort((x, y) => y.amount - x.amount);
+      };
+      const openLobDetail = (lobName: string, lobValue: number) => {
+        const rows = lobContributors(lobName, lobValue);
+        const topShare = rows.length && lobValue > 0 ? (rows[0].amount / lobValue) * 100 : 0;
+        const detail = (
+          <Card title={`${lobName} · top contributors`} note={`${prem(lobValue)} written · ${rows.length} producer${rows.length === 1 ? "" : "s"} contributed`} c={c}>
+            {rows.length > 0
+              ? <AgencyList c={c} rows={rows.map(r => ({
+                  name: r.user.name,
+                  sub: `${r.user.role} · ${r.user.email}`,
+                  right: `${prem(r.amount)} · ${lobValue > 0 ? ((r.amount / lobValue) * 100).toFixed(1) : "0.0"}%`,
+                  tone: "up" as const,
+                }))} />
+              : <div className="text-[13px] py-2" style={{ color: c.faint }}>No active producers on this line in {rangeInfo.label.toLowerCase()}.</div>}
+          </Card>
+        );
+        openDrilldown({
+          label: `${lobName} written`,
+          text: prem(lobValue),
+          sub: rows[0] ? `${rows[0].user.name.split(" ")[0]} leads at ${topShare.toFixed(1)}%` : `${a.name}`,
+          detailNote: `Who at ${a.name} wrote ${lobName} premium in ${rangeInfo.label.toLowerCase()}.`,
+          detail,
+          exportRows: () => [["Producer", "Role", "Email", "Premium", "% of LOB"], ...rows.map(r => [r.user.name, r.user.role, r.user.email, prem(r.amount), lobValue > 0 ? ((r.amount / lobValue) * 100).toFixed(1) + "%" : "0%"])],
+        });
+      };
       // Quoting tab used to have a "Features in use" card below the funnel
       // and LOB cards — a binary "Marketplace ✓ In use / Policies ✓ In use"
       // checklist. Every active agency opens the basic modules, so that
       // card was 0-info filler. Dropped it; funnel + LOB are what this tab
       // is actually about.
+      // Stacked (not side-by-side) — a 5-row funnel and a 15-slice donut
+      // with a tall legend never match heights in a grid row, which reads
+      // as broken. Full-width each gives both their natural shape: funnel
+      // horizontal and compact, donut centred with a 2-column legend that
+      // keeps the card roughly the same visual weight as the funnel row.
       body = (
-        <div className={grid2}>
+        <>
           <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average`} c={c}>
             <Funnel steps={steps} c={c} showStep />
           </Card>
-          <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
-            <LobDonut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
+          <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line to see top contributors`} c={c}>
+            <LobDonut
+              items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))}
+              fmt={prem}
+              c={c}
+              size={240}
+              legendCols={2}
+              onPick={(it) => openLobDetail(it.name, it.value)}
+            />
           </Card>
-        </div>
+        </>
       );
     } else {
       if (pro) {
