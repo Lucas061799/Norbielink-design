@@ -2253,33 +2253,54 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               </button>
             </div>
 
-            {/* User funnel */}
+            {/* User funnel — horizontal descending bars, each stage shows its
+                conversion from the previous stage and the drop-off count
+                underneath so the actionable loss is right next to the metric. */}
             <div className="rounded-xl p-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
-              <div className="flex items-baseline justify-between mb-3">
+              <div className="flex items-baseline justify-between mb-4">
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>User funnel</div>
                 <div className="text-[12.5px]" style={{ color: c.faint }}>{pct(overallRate)} invited → active</div>
               </div>
-              <div className="grid grid-cols-3 gap-2">
-                {[
-                  { label: "Invited",   val: snap.invited[0],   tile: "Users invited",   conv: null as number | null },
-                  { label: "Activated", val: snap.activated[0], tile: "Users activated", conv: activatedRate },
-                  { label: "Active",    val: usersActive[0],    tile: "Users active",    conv: activeFromActivated },
-                ].map(s => {
-                  const widthPct = (s.val / Math.max(1, snap.invited[0])) * 100;
-                  return (
-                    <button key={s.label} type="button" onClick={() => setPicked(T(s.tile))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
-                      <div className="text-[11.5px] uppercase tracking-wide" style={{ color: c.faint }}>{s.label}</div>
-                      <div className="text-[22px] font-bold leading-tight tabular-nums mt-0.5" style={{ color: c.heading }}>{n(s.val)}</div>
-                      <div className="text-[11px] mt-0.5" style={{ color: c.muted, minHeight: 14 }}>
-                        {s.conv !== null ? `${pct(s.conv)} from prev` : " "}
-                      </div>
-                      <div className="mt-2 h-1.5 rounded-full overflow-hidden" style={{ background: c.track }}>
-                        <div className="h-full" style={{ width: `${widthPct}%`, background: RAZZ_G }} />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+              {(() => {
+                const invitedN   = snap.invited[0];
+                const activatedN = snap.activated[0];
+                const activeN    = usersActive[0];
+                const stages = [
+                  { label: "Invited",   val: invitedN,   tile: "Users invited",   conv: null as number | null, dropoff: null as { n: number; text: string } | null },
+                  { label: "Activated", val: activatedN, tile: "Users activated", conv: activatedRate,         dropoff: { n: invitedN - activatedN,   text: "never activated" } },
+                  { label: "Active",    val: activeN,    tile: "Users active",    conv: activeFromActivated,   dropoff: { n: activatedN - activeN,    text: "have gone inactive" } },
+                ];
+                return (
+                  <div className="space-y-3">
+                    {stages.map(s => {
+                      const widthPct = Math.max(2, (s.val / Math.max(1, invitedN)) * 100);
+                      return (
+                        <button key={s.label} type="button" onClick={() => setPicked(T(s.tile))}
+                          className="block w-full text-left rounded-md px-2 py-1.5 -mx-2 cursor-pointer transition-colors"
+                          onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                          <div className="flex items-baseline justify-between gap-2">
+                            <div className="flex items-baseline gap-2 min-w-0">
+                              <span className="text-[13px] font-semibold" style={{ color: c.heading }}>{s.label}</span>
+                              {s.conv !== null && (
+                                <span className="text-[11.5px] font-medium" style={{ color: c.faint }}>{pct(s.conv)} of prev</span>
+                              )}
+                            </div>
+                            <span className="text-[18px] font-bold tabular-nums leading-none" style={{ color: c.heading }}>{n(s.val)}</span>
+                          </div>
+                          <div className="mt-1.5 h-2 rounded-full overflow-hidden" style={{ background: c.track }}>
+                            <div className="h-full rounded-full" style={{ width: `${widthPct}%`, background: RAZZ_G }} />
+                          </div>
+                          {s.dropoff && s.dropoff.n > 0 && (
+                            <div className="text-[11.5px] mt-1" style={{ color: c.faint }}>
+                              <span className="tabular-nums" style={{ color: c.warn, fontWeight: 600 }}>−{n(s.dropoff.n)}</span>{" "}{s.dropoff.text}
+                            </div>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Platform mix */}
