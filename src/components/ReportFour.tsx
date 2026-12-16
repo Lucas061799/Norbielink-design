@@ -2267,51 +2267,57 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               </div>
             </div>
 
-            {/* User funnel — horizontal descending bars, each stage shows its
-                conversion from the previous stage and the drop-off count
-                underneath so the actionable loss is right next to the metric. */}
+            {/* User funnel — stepped waterfall: just the three numbers as rows,
+                with compact "↓ conv% · drop-off" transitions between them. No
+                per-stage bar — the Agency adoption card already shows a bar for
+                the comparable metric, and stacking three bars here crowds the
+                card.  */}
             <div className="rounded-xl p-6 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
               <div className="flex items-baseline justify-between mb-5">
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>User funnel</div>
-                <div className="text-[12.5px]" style={{ color: c.faint }}>{pct(overallRate)} invited → active</div>
+                <div className="text-[12.5px] font-medium" style={{ color: c.razz }}>{pct(overallRate)} invited → active</div>
               </div>
               {(() => {
                 const invitedN   = snap.invited[0];
                 const activatedN = snap.activated[0];
                 const activeN    = usersActive[0];
                 const stages = [
-                  { label: "Invited",   val: invitedN,   tile: "Users invited",   conv: null as number | null, dropoff: null as { n: number; text: string } | null },
-                  { label: "Activated", val: activatedN, tile: "Users activated", conv: activatedRate,         dropoff: { n: invitedN - activatedN,   text: "never activated" } },
-                  { label: "Active",    val: activeN,    tile: "Users active",    conv: activeFromActivated,   dropoff: { n: activatedN - activeN,    text: "have gone inactive" } },
+                  { label: "Invited",   val: invitedN,   tile: "Users invited" },
+                  { label: "Activated", val: activatedN, tile: "Users activated" },
+                  { label: "Active",    val: activeN,    tile: "Users active" },
                 ];
+                const transitions = [
+                  { conv: activatedRate,       drop: invitedN - activatedN,   text: "never activated" },
+                  { conv: activeFromActivated, drop: activatedN - activeN,    text: "have gone inactive" },
+                ];
+                const Stage = (s: typeof stages[number]) => (
+                  <button type="button" onClick={() => setPicked(T(s.tile))}
+                    className="block w-full text-left rounded-md px-2 py-1 -mx-2 -my-1 cursor-pointer transition-colors"
+                    onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[14px] font-semibold" style={{ color: c.heading }}>{s.label}</span>
+                      <span className="text-[22px] font-bold tabular-nums leading-none" style={{ color: c.heading }}>{n(s.val)}</span>
+                    </div>
+                  </button>
+                );
+                const Transition = (t: typeof transitions[number]) => (
+                  <div className="flex items-center justify-between gap-2 pl-3 text-[11.5px]">
+                    <span style={{ color: c.faint }}>↓ {pct(t.conv)} converted</span>
+                    {t.drop > 0 && (
+                      <span>
+                        <span className="tabular-nums" style={{ color: c.warn, fontWeight: 600 }}>−{n(t.drop)}</span>
+                        <span style={{ color: c.faint }}> {t.text}</span>
+                      </span>
+                    )}
+                  </div>
+                );
                 return (
-                  <div className="flex-1 flex flex-col justify-evenly">
-                    {stages.map(s => {
-                      const widthPct = Math.max(2, (s.val / Math.max(1, invitedN)) * 100);
-                      return (
-                        <button key={s.label} type="button" onClick={() => setPicked(T(s.tile))}
-                          className="block w-full text-left rounded-md px-2 py-1.5 -mx-2 -my-1.5 cursor-pointer transition-colors"
-                          onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
-                          <div className="flex items-baseline justify-between gap-2">
-                            <div className="flex items-baseline gap-2 min-w-0">
-                              <span className="text-[13px] font-semibold" style={{ color: c.heading }}>{s.label}</span>
-                              {s.conv !== null && (
-                                <span className="text-[11.5px] font-medium" style={{ color: c.faint }}>{pct(s.conv)} of prev</span>
-                              )}
-                            </div>
-                            <span className="text-[16px] font-bold tabular-nums leading-none" style={{ color: c.heading }}>{n(s.val)}</span>
-                          </div>
-                          <div className="mt-1.5 h-2 rounded-full overflow-hidden" style={{ background: c.track }}>
-                            <div className="h-full rounded-full" style={{ width: `${widthPct}%`, background: RAZZ_G }} />
-                          </div>
-                          {s.dropoff && s.dropoff.n > 0 && (
-                            <div className="text-[11.5px] mt-1" style={{ color: c.faint }}>
-                              <span className="tabular-nums" style={{ color: c.warn, fontWeight: 600 }}>−{n(s.dropoff.n)}</span>{" "}{s.dropoff.text}
-                            </div>
-                          )}
-                        </button>
-                      );
-                    })}
+                  <div className="flex-1 flex flex-col justify-between">
+                    {Stage(stages[0])}
+                    {Transition(transitions[0])}
+                    {Stage(stages[1])}
+                    {Transition(transitions[1])}
+                    {Stage(stages[2])}
                   </div>
                 );
               })()}
@@ -2321,7 +2327,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             <div className="rounded-xl p-6 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
               <div className="flex items-baseline justify-between mb-5">
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>Platform mix</div>
-                <div className="text-[12.5px]" style={{ color: c.faint }}>{pct(nlShare + bothShare)} touching Norbielink</div>
+                <div className="text-[12.5px] font-medium" style={{ color: c.razz }}>{pct(nlShare + bothShare)} touching Norbielink</div>
               </div>
               <div className="flex-1 flex flex-col">
                 <div className="flex-1 flex items-center">
