@@ -139,9 +139,10 @@ const FEATURES = [
 // Quoting tab shows the full breakdown as a sibling card so the funnel's
 // "Submissions" count ties back to real traffic rather than feeling off.
 const QUOTE_SOURCES = [
-  { name: "Marketplace",              share: 0.68, desc: "Found a market in the Marketplace, then submitted." },
-  { name: "Norbielink direct",        share: 0.22, desc: "Submitted straight from the Quotes section — carrier already picked." },
-  { name: "Admin submitted",          share: 0.10, desc: "Keyed in by the BTIS Admin team on the agency's behalf." },
+  { name: "Marketplace",              share: 0.54, desc: "Found a market in the Marketplace, then submitted." },
+  { name: "Norbielink direct",        share: 0.19, desc: "Submitted straight from the Quotes section — carrier already picked." },
+  { name: "Legacy view",              share: 0.19, desc: "Routed in from the pre-Norbielink legacy portal; still live for agencies that haven't migrated." },
+  { name: "Admin submitted",          share: 0.08, desc: "Keyed in by the BTIS Admin team on the agency's behalf." },
 ];
 // Compact labels for the long LOB names. Used by the donut's centre label
 // when hovered — the full names overflow the inner circle and get cut off;
@@ -1810,6 +1811,52 @@ function Funnel({ steps, c, showStep }: { steps: number[]; c: Colors; showStep?:
   );
 }
 
+// Drill-down for the Avg premium tile. Distinct from Written premium (LOB
+// ranking) and from Bind rate (funnel) — this one answers "how big is the
+// typical deal, and how spread out are deal sizes?" by binning bound policies
+// into size buckets and showing the distribution plus the mean.
+function PremiumDistributionDetail({ boundCount, totalPremium, avgPremium, c, periodLabel }: {
+  boundCount: number; totalPremium: number; avgPremium: number; c: Colors; periodLabel: string;
+}) {
+  // Synthetic lognormal-ish distribution around the mean. Buckets in $K.
+  // Shares were picked to reproduce an industry-plausible policy-size mix
+  // (lots of small-biz deals, fat tail of enterprise lines).
+  const buckets = [
+    { label: "Under $5K",   min: 0,    max: 0.005,  share: 0.38 },
+    { label: "$5K–$15K",    min: 0.005, max: 0.015, share: 0.31 },
+    { label: "$15K–$50K",   min: 0.015, max: 0.050, share: 0.19 },
+    { label: "$50K–$150K",  min: 0.050, max: 0.150, share: 0.09 },
+    { label: "$150K+",      min: 0.150, max: Infinity, share: 0.03 },
+  ];
+  const rows = buckets.map(b => {
+    const count = Math.round(boundCount * b.share);
+    const midpoint = isFinite(b.max) ? (b.min + b.max) / 2 : b.min * 1.6;
+    const revenue = count * midpoint;
+    return { ...b, count, revenue };
+  });
+  const totalRev = rows.reduce((s, x) => s + x.revenue, 0) || 1;
+  const maxCount = Math.max(1, ...rows.map(r => r.count));
+  return (
+    <Card title="Bound policies by premium size" note={`${n(boundCount)} policies · mean ${prem(avgPremium)} · ${prem(totalPremium)} total in ${periodLabel}`} c={c}>
+      <div className="space-y-2.5">
+        {rows.map(r => (
+          <div key={r.label} className="grid items-center gap-3" style={{ gridTemplateColumns: "minmax(0,9rem) minmax(0,1fr) 4rem 5rem" }}>
+            <span className="text-[13.5px]" style={{ color: c.text }}>{r.label}</span>
+            <span className="h-3 rounded" style={{ background: c.track }}>
+              <span className="block h-full rounded" style={{ width: `${Math.max(2, (r.count / maxCount) * 100)}%`, background: c.razz }} />
+            </span>
+            <span className="text-[13.5px] font-medium text-right tabular-nums" style={{ color: c.heading }}>{n(r.count)}</span>
+            <span className="text-[12px] text-right" style={{ color: c.faint }}>{((r.revenue / totalRev) * 100).toFixed(0)}% of $</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 pt-3 text-[12.5px]" style={{ borderTop: `1px solid ${c.line}`, color: c.faint }}>
+        Small-business deals drive policy count, but the <span style={{ color: c.heading, fontWeight: 600 }}>top {rows[rows.length - 1].label}</span> band contributes <span style={{ color: c.heading, fontWeight: 600 }}>{((rows[rows.length - 1].revenue / totalRev) * 100).toFixed(0)}%</span> of premium dollars. Lift the mean by converting more of those.
+      </div>
+    </Card>
+  );
+}
+
 function Attention({ icon: Icon, count, title, body, c, onClick }: { icon: typeof UserX; count: number | string; title: string; body: string; c: Colors; onClick?: () => void }) {
   const inner = (
     <>
@@ -2176,7 +2223,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       tiles = [
         { label: "Agencies active", v: agActive, detailNote: "Agencies with at least one sign-in in this range.", detail: activeAgenciesCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Last login"], ...activeList.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.lastLogin])] },
         { label: "Quotes bound", v: funnel[4], detailNote: `Policies bound through NorbieLink. ${bindRate}% end-to-end view-to-bind.`, detail: quotesBoundDetail, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
-        { label: "Avg premium / bound", v: [avgPremOv, avgPremOvPrev], fmt: prem, detailNote: `Dollar size of the typical bound policy — total written premium divided by policies bound. Click to see the LOB composition behind it.`, detail: premiumDetail },
+        { label: "Avg premium / bound", v: [avgPremOv, avgPremOvPrev], fmt: prem, detailNote: "Dollar size of the typical bound policy. Click to see how bound policies spread across premium-size bands.", detail: <PremiumDistributionDetail boundCount={Math.round(funnel[4][0])} totalPremium={premium[0]} avgPremium={avgPremOv} c={c} periodLabel={rangeInfo.label.toLowerCase()} /> },
         wave && scope.kind === "wave" && scope.w !== 2
           ? { label: "Never logged in", v: never, lowerIsBetter: true, detailNote: "Agencies invited but never signed in.", detail: neverLoggedInCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Joined"], ...neverList.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.since])] }
           : { label: "New agencies", v: onboarded, detailNote: `Onboarded in ${rangeInfo.label.toLowerCase()}.`, detail: newAgenciesCard, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Since", "Status"], ...recentOnboards.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.since, a.status])] },
@@ -2686,7 +2733,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const avgPremPrev  = funnel[4][1] > 0 ? premium[1] / funnel[4][1]   : 0;
       tiles = [
         { label: "Bind rate", v: [bindRateNow, bindRatePrev], fmt: (x) => `${x.toFixed(1)}%`, detailNote: "Portfolio-wide view-to-bind conversion across the full Marketplace funnel.", detail: funnelDetailCard, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
-        { label: "Avg premium / bound", v: [avgPrem, avgPremPrev], fmt: prem, detailNote: "Dollar size of the typical bound policy — total written premium divided by policies bound.", detail: premDetail },
+        { label: "Avg premium / bound", v: [avgPrem, avgPremPrev], fmt: prem, detailNote: "Dollar size of the typical bound policy. Click to see how bound policies spread across premium-size bands.", detail: <PremiumDistributionDetail boundCount={Math.round(funnel[4][0])} totalPremium={premium[0]} avgPremium={avgPrem} c={c} periodLabel={rangeInfo.label.toLowerCase()} /> },
         { label: "Written premium", v: premium, fmt: prem, detailNote: `${lobRanked[0].name} leads at ${pct(lobRanked[0].value / Math.max(1, premium[0]) * 100)} of the book. Click any line for agency breakdown.`, detail: premDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...lobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])], exportAllLabel: "Per-agency LOB breakdown", exportAllRows: () => {
           const header = ["Agency", "Contact", "Line of business", "Premium", "% of agency book"];
           const out: string[][] = [header];
@@ -2713,7 +2760,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <span style={{ color: c.heading, fontWeight: 600 }}>Submissions came in via:</span>
               {QUOTE_SOURCES.map((s, idx) => (
                 <span key={s.name} className="inline-flex items-center gap-1.5">
-                  <span className="inline-block w-2 h-2 rounded-full" style={{ background: ["rgb(92,46,212)", "rgb(193,63,214)", "rgb(240,211,245)"][idx] }} />
+                  <span className="inline-block w-2 h-2 rounded-full" style={{ background: ["rgb(92,46,212)", "rgb(166,20,195)", "rgb(217,137,230)", "rgb(240,211,245)"][idx] }} />
                   <span style={{ color: c.text }}>{s.name}</span>
                   <span className="tabular-nums" style={{ color: c.heading, fontWeight: 600 }}>{n(Math.round(steps[2] * s.share))}</span>
                   <span style={{ color: c.faint }}>({Math.round(s.share * 100)}%)</span>
@@ -3011,7 +3058,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const avgPremAgencyPrev = funnel[4][1] > 0 ? premium[1] / funnel[4][1] : 0;
       tiles = [
         { label: "Quotes bound", v: funnel[4], detailNote: `${a.name}'s view-to-bind funnel in ${rangeInfo.label.toLowerCase()}. ${bindRate.toFixed(1)}% end-to-end.`, detail: funnelDetail, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
-        { label: "Avg premium / bound", v: [avgPremAgency, avgPremAgencyPrev], fmt: prem, detailNote: `Dollar size of ${a.name}'s typical bound policy. Click for the LOB breakdown behind it.`, detail: premDetail },
+        { label: "Avg premium / bound", v: [avgPremAgency, avgPremAgencyPrev], fmt: prem, detailNote: `Dollar size of ${a.name}'s typical bound policy. Click to see how bound policies spread across premium-size bands.`, detail: <PremiumDistributionDetail boundCount={Math.round(funnel[4][0])} totalPremium={premium[0]} avgPremium={avgPremAgency} c={c} periodLabel={rangeInfo.label.toLowerCase()} /> },
         { label: "Active users", v: [act, actPrev], sub: `of ${a.users} users`, detailNote: "How many users signed in this range.", detail: activeUsersCard },
       ];
       // Three tiles should fill the row — override the Tiles default
@@ -3431,7 +3478,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const aAvgPremPrev   = funnel[4][1] > 0 ? premium[1] / funnel[4][1] : 0;
       tiles = [
         { label: "Bind rate", v: [aBindRateNow, aBindRatePrev], fmt: (x) => `${x.toFixed(1)}%`, detailNote: `${a.name}'s view-to-bind rate. Portfolio avg is ${portalBind.toFixed(1)}%.`, detail: boundCardList },
-        { label: "Avg premium / bound", v: [aAvgPremNow, aAvgPremPrev], fmt: prem, detailNote: `Dollar size of ${a.name}'s typical bound policy.`, detail: premByLob },
+        { label: "Avg premium / bound", v: [aAvgPremNow, aAvgPremPrev], fmt: prem, detailNote: `Dollar size of ${a.name}'s typical bound policy. Click to see how bound policies spread across premium-size bands.`, detail: <PremiumDistributionDetail boundCount={Math.round(funnel[4][0])} totalPremium={premium[0]} avgPremium={aAvgPremNow} c={c} periodLabel={rangeInfo.label.toLowerCase()} /> },
         { label: "Written premium", v: premium, fmt: prem, detailNote: `${a.name}'s total bound premium in ${rangeInfo.label.toLowerCase()}.`, detail: premByLob, exportRows: policyExport(r => r.stage === "Bound") },
       ];
       tilesOverride = <Tiles items={tiles} c={c} onPick={setPicked} cols="lg:grid-cols-3" />;
@@ -3453,7 +3500,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <span style={{ color: c.heading, fontWeight: 600 }}>Submissions came in via:</span>
               {QUOTE_SOURCES.map((s, idx) => (
                 <span key={s.name} className="inline-flex items-center gap-1.5">
-                  <span className="inline-block w-2 h-2 rounded-full" style={{ background: ["rgb(92,46,212)", "rgb(193,63,214)", "rgb(240,211,245)"][idx] }} />
+                  <span className="inline-block w-2 h-2 rounded-full" style={{ background: ["rgb(92,46,212)", "rgb(166,20,195)", "rgb(217,137,230)", "rgb(240,211,245)"][idx] }} />
                   <span style={{ color: c.text }}>{s.name}</span>
                   <span className="tabular-nums" style={{ color: c.heading, fontWeight: 600 }}>{Math.round(submissions * s.share)}</span>
                   <span style={{ color: c.faint }}>({Math.round(s.share * 100)}%)</span>
