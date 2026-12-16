@@ -2301,22 +2301,22 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                         <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
                           <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: RAZZ_G }} />Active
                         </div>
-                        <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(activeN)}</div>
-                        <div className="text-[11.5px]" style={{ color: c.faint }}>{pct(activeShare)}</div>
+                        <div className="text-[15px] font-bold tabular-nums leading-tight pl-3.5" style={{ color: c.heading }}>{n(activeN)}</div>
+                        <div className="text-[11.5px] pl-3.5" style={{ color: c.faint }}>{pct(activeShare)}</div>
                       </button>
                       <button type="button" onClick={() => setPicked(T("Users activated"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                         <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
                           <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.razzLight }} />Inactive
                         </div>
-                        <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(inactiveN)}</div>
-                        <div className="text-[11.5px]" style={{ color: c.faint }}>{pct(inactiveShare)}</div>
+                        <div className="text-[15px] font-bold tabular-nums leading-tight pl-3.5" style={{ color: c.heading }}>{n(inactiveN)}</div>
+                        <div className="text-[11.5px] pl-3.5" style={{ color: c.faint }}>{pct(inactiveShare)}</div>
                       </button>
                       <button type="button" onClick={() => setPicked(T("Users invited"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                         <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
                           <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.track, border: `1px solid ${c.line}` }} />Not activated
                         </div>
-                        <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(notActivatedN)}</div>
-                        <div className="text-[11.5px]" style={{ color: c.faint }}>{pct(notActivatedShare)}</div>
+                        <div className="text-[15px] font-bold tabular-nums leading-tight pl-3.5" style={{ color: c.heading }}>{n(notActivatedN)}</div>
+                        <div className="text-[11.5px] pl-3.5" style={{ color: c.faint }}>{pct(notActivatedShare)}</div>
                       </button>
                     </div>
                   </div>
@@ -2343,22 +2343,22 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                     <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
                       <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: RAZZ_G }} />Norbielink
                     </div>
-                    <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(nlTotal)}</div>
-                    {trendText(nlDelta, false)}
+                    <div className="text-[15px] font-bold tabular-nums leading-tight pl-3.5" style={{ color: c.heading }}>{n(nlTotal)}</div>
+                    <div className="pl-3.5">{trendText(nlDelta, false)}</div>
                   </button>
                   <button type="button" onClick={() => setPicked(T("Norbielink + legacy"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                     <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
                       <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.razzLight }} />Both
                     </div>
-                    <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(bothTotal)}</div>
-                    {trendText(bothDelta, true)}
+                    <div className="text-[15px] font-bold tabular-nums leading-tight pl-3.5" style={{ color: c.heading }}>{n(bothTotal)}</div>
+                    <div className="pl-3.5">{trendText(bothDelta, true)}</div>
                   </button>
                   <button type="button" onClick={() => setPicked(T("Still on legacy"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                     <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
                       <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.track, border: `1px solid ${c.line}` }} />Legacy
                     </div>
-                    <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(legacyTotal)}</div>
-                    {trendText(legacyDelta, true)}
+                    <div className="text-[15px] font-bold tabular-nums leading-tight pl-3.5" style={{ color: c.heading }}>{n(legacyTotal)}</div>
+                    <div className="pl-3.5">{trendText(legacyDelta, true)}</div>
                   </button>
                 </div>
               </div>
