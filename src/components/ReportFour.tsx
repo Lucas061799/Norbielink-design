@@ -1944,22 +1944,23 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </Card>
       );
 
-      // Individual users — the manager asked to see per-person stats, not just
-      // aggregated per-agency counts.
-      const usersSorted = [...USERS].sort((a, b) => b.logins30 - a.logins30);
-      const platformLabel = (p: UserPlatform) => p === "both" ? "Legacy + Norbielink" : p === "norbielink" ? "Norbielink" : "Legacy only";
-      const platformTone = (p: UserPlatform) => p === "both" ? "up" as const : p === "norbielink" ? "up" as const : "warn" as const;
-      const individualUsersList = (
-        <Card title={`${USERS.length} named users`} note={`Ranked by activity in ${rangeInfo.label.toLowerCase()}`} c={c}>
-          <AgencyList c={c} rows={usersSorted.map(u => ({
+      // Users on both platforms — transitional state while an agency is
+      // migrating. Drill-down shows the named users still straddling both so
+      // the manager can see exactly who to coach off legacy.
+      const platformLabel = (p: UserPlatform) => p === "both" ? "Norbielink + legacy" : p === "norbielink" ? "Norbielink" : "Legacy only";
+      const platformTone = (p: UserPlatform) => p === "both" ? "warn" as const : p === "norbielink" ? "up" as const : "warn" as const;
+      const bothUsers = USERS.filter(u => u.platform === "both").sort((a, b) => b.logins30 - a.logins30);
+      const bothList = (
+        <Card title={`${n(bothTotal)} users on both platforms`} note={`${bothUsers.length} named · the rest are rolled up by agency`} c={c}>
+          <AgencyList c={c} rows={bothUsers.map(u => ({
             name: u.name,
-            sub: `${u.role} · ${u.agency} · ${platformLabel(u.platform)}`,
+            sub: `${u.role} · ${u.agency}`,
             right: `${u.logins30} logins · ${u.lastActive.toLowerCase()}`,
-            tone: platformTone(u.platform),
+            tone: "warn" as const,
           }))} />
         </Card>
       );
-      const usersPrev = Math.round(USERS.length * 0.92);
+      const bothPrev = Math.round(bothTotal * 1.08); // transitional — slowly shrinks as people drop legacy
 
       tiles = [
         { label: "Agencies tracked", v: snap.total, detailNote: "Every agency with a NorbieLink account.", detail: allAgenciesList, exportRows: () => [["Agency", "Contact", "Users", "Wave", "Status", "Since", "Last login"], ...AGENCIES.map(a => [a.name, a.contact, String(a.users), String(a.wave + 1), a.status, a.since, a.lastLogin])] },
@@ -1976,10 +1977,10 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           detailNote: `Users active on Norbielink in ${rangeInfo.label.toLowerCase()}. Higher is better.`,
           detail: nlUsersList,
           exportRows: () => [["Agency", "Contact", "On Norbielink", "Still on legacy", "On both"], ...legacyRanked.map(x => [x.a.name, x.a.contact, String(x.u!.norbielink), String(x.u!.legacy), String(x.u!.both)])] },
-        { label: "Individual users", v: [USERS.length, usersPrev],
-          detailNote: "Every named user with activity, ranked by 30-day logins. Drill down to see role, agency, and platform.",
-          detail: individualUsersList,
-          exportRows: () => [["Name", "Email", "Agency", "Role", "Platform", "Last active", "30-day logins"], ...usersSorted.map(u => [u.name, u.email, u.agency, u.role, platformLabel(u.platform), u.lastActive, String(u.logins30)])] },
+        { label: "Norbielink + legacy", v: [bothTotal, bothPrev], lowerIsBetter: true,
+          detailNote: "Users signing into both platforms this period — a transitional state. Coach these users off legacy to complete the migration.",
+          detail: bothList,
+          exportRows: () => [["Name", "Email", "Agency", "Role", "Last active", "30-day logins"], ...bothUsers.map(u => [u.name, u.email, u.agency, u.role, u.lastActive, String(u.logins30)])] },
       ];
       changes = [...movers(tiles), { tone: "warn", text: `${n(pending)} user invites are still pending, ${pct((pending / snap.invited[0]) * 100)} of everyone invited.` }];
       const waveAgenciesCard = (
