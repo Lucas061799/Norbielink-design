@@ -2643,6 +2643,46 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </Card>
       );
 
+      // Platform usage — how many of this agency's users are on Norbielink vs
+      // still touching the legacy view. LEGACY_USAGE carries the agency-level
+      // counts; USERS gives the named people for the drill-downs.
+      const lu = LEGACY_USAGE[a.name] ?? { legacy: 0, norbielink: 0, both: 0 };
+      const platformNamed = (p: UserPlatform) => USERS.filter(u => u.agency === a.name && u.platform === p);
+      const nlNamed = platformNamed("norbielink");
+      const legacyOnlyNamed = platformNamed("legacy");
+      const bothNamed = platformNamed("both");
+      const stillOnLegacy = lu.legacy + lu.both; // anyone touching legacy
+      const nlOnly = lu.norbielink;
+      const platformRow = (users: typeof USERS, labelFor: (u: typeof USERS[number]) => string) =>
+        users.map(u => ({
+          name: u.name,
+          sub: `${u.role} · ${u.email}`,
+          right: labelFor(u),
+          tone: "up" as const,
+        }));
+      const nlUsersCard = (
+        <Card title={`${n(nlOnly)} users on Norbielink`} note={nlNamed.length < nlOnly ? `${nlNamed.length} named · ${nlOnly - nlNamed.length} more rolled up` : "Fully migrated off legacy"} c={c}>
+          {nlNamed.length > 0
+            ? <AgencyList c={c} rows={platformRow(nlNamed, u => `${u.logins30} logins · ${u.lastActive.toLowerCase()}`)} />
+            : <div className="text-[13px] py-2" style={{ color: c.faint }}>No named users on Norbielink yet for this agency.</div>}
+        </Card>
+      );
+      const legacyUsersCard = (
+        <Card title={stillOnLegacy ? `${n(stillOnLegacy)} users still on legacy` : "No one on legacy"} note={stillOnLegacy ? `${lu.legacy} legacy only · ${lu.both} on both` : "Entire team is on Norbielink"} c={c}>
+          {stillOnLegacy > 0
+            ? <AgencyList c={c} rows={[
+                ...platformRow(legacyOnlyNamed, u => `legacy only · ${u.logins30} logins`),
+                ...bothNamed.map(u => ({
+                  name: u.name,
+                  sub: `${u.role} · ${u.email}`,
+                  right: `on both · ${u.logins30} logins`,
+                  tone: "warn" as const,
+                })),
+              ]} />
+            : <div className="text-[13px] py-2" style={{ color: c.faint }}>No users are still on the legacy view.</div>}
+        </Card>
+      );
+
       const userExport = (filter: (u: AUser) => boolean) => () => {
         const header = ["Name", "Email", "Role", "Status", "Invited on", "Activated on", "Last login", "30-day logins", "Invited by"];
         return [header, ...roster.filter(filter).map(u => [u.name, u.email, u.role, u.status, u.invitedOn, u.activatedOn ?? "", u.lastLogin ?? "", String(u.logins30), u.inviter])];
@@ -2664,6 +2704,14 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           detailNote: `Users who haven't accepted their invite yet. Invites were sent by ${a.contact}.`,
           detail: pendingUsersCard,
           exportRows: userExport(u => u.status === "Invite pending") },
+        { label: "On Norbielink", text: n(nlOnly), sub: nlOnly === a.users ? "Everyone" : `${pct((nlOnly / Math.max(1, a.users)) * 100)} of team`,
+          detailNote: "Users fully migrated to Norbielink — not using the legacy view at all.",
+          detail: nlUsersCard,
+          exportRows: () => [["Name", "Email", "Role", "Platform", "30-day logins", "Last active"], ...nlNamed.map(u => [u.name, u.email, u.role, "norbielink", String(u.logins30), u.lastActive])] },
+        { label: "Still on legacy", text: n(stillOnLegacy), sub: stillOnLegacy ? `${lu.legacy} only · ${lu.both} on both` : "None left", lowerIsBetter: true,
+          detailNote: "Users still touching the legacy view — including anyone on both platforms.",
+          detail: legacyUsersCard,
+          exportRows: () => [["Name", "Email", "Role", "Platform", "30-day logins", "Last active"], ...[...legacyOnlyNamed, ...bothNamed].map(u => [u.name, u.email, u.role, u.platform, String(u.logins30), u.lastActive])] },
       ];
       changes = [statusLine, pendingU.length > 0
         ? { tone: "warn", text: `${pendingU.length} of ${a.users} users haven't accepted their invite yet.` }
