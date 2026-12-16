@@ -2789,17 +2789,17 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         { label: "Last login", text: a.lastLogin, sub: `Member since ${a.since}`, detailNote: `${a.name} agency details.`, detail: statusCard },
       ];
       changes = [statusLine, ...movers(tiles).slice(0, 2)];
+      // Overview's body used to show a Users stacked bar + the Quote funnel
+      // side-by-side, but the Users bar duplicated the User funnel composite
+      // in the Adoption tab (same invited / active / pending split, different
+      // picture) and the two didn't even agree on the "active" count. Dropped
+      // the Users card; the Quote funnel stands alone here as the main
+      // activity picture, and Adoption owns the user-activation breakdown.
       body = (
-        <div className={grid2}>
-          <Card title="Users" note={`${a.users} invited`} c={c}
-            onClick={() => openDrilldown({ label: "Active users", text: `${act} active`, sub: `of ${a.users} invited`, detailNote: "Users at this agency signed in during this range.", detail: activeUsersCard })}>
-            <Stacked c={c} legend={["Active", "Activated, not active", "Invite pending"]} rows={[{ name: a.name, total: a.users, parts: [act, activated - act], note: `${act} of ${a.users} active` }]} />
-          </Card>
-          <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% view to bind`} c={c}
-            onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate.toFixed(1)}% view to bind`, detailNote: `${a.name}'s funnel by stage with drop-off and bind-rate trend.`, detail: funnelDetail })}>
-            <Funnel steps={steps} c={c} />
-          </Card>
-        </div>
+        <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% view to bind`} c={c}
+          onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate.toFixed(1)}% view to bind`, detailNote: `${a.name}'s funnel by stage with drop-off and bind-rate trend.`, detail: funnelDetail })}>
+          <Funnel steps={steps} c={c} />
+        </Card>
       );
     } else if (curTab === "Adoption") {
       // Build the full per-agency user roster: real names from USERS first,
