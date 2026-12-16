@@ -131,6 +131,18 @@ const FEATURES = [
   { name: "ProSuite", agencies: 58, users: 190, freq: "11 / mo" },
   { name: "Chat with Norbie", agencies: 41, users: 97, freq: "3 / mo" },
 ];
+// Compact labels for the long LOB names. Used by the donut's centre label
+// when hovered — the full names overflow the inner circle and get cut off;
+// the legend still shows the full name. If a name isn't in the map, the
+// full name is used (short enough to fit).
+const LOB_SHORT: Record<string, string> = {
+  "Contractor General Liability":   "Contractor GL",
+  "Non-Contractors GL/BOP":         "Non-Ctr GL/BOP",
+  "Professional Liability":         "Pro Liability",
+  "Home Based Business":            "Home-Based Biz",
+  "Pollution Liability":            "Pollution",
+  "Boat/Marina Contractors GL":     "Marina Ctr GL",
+};
 const PRO_TOOLS = [
   { name: "Outmarket", agencies: 48, users: 190, active: 37 },
   { name: "NowCerts", agencies: 42, users: 165, active: 32 },
@@ -272,13 +284,47 @@ type Colors = {
 };
 
 // ── Building blocks ───────────────────────────────────────────────────────
-function Card({ title, note, c, children, onClick }: { title: string; note?: string; c: Colors; children: ReactNode; onClick?: () => void }) {
+function Card({ title, note, c, children, onClick, onExport, exportName }: { title: string; note?: string; c: Colors; children: ReactNode; onClick?: () => void; onExport?: () => string[][]; exportName?: string }) {
   const interactive = !!onClick;
+  // Per-card CSV export: downloads whatever rows `onExport` returns, with a
+  // filename derived from the card title. Separate from the top-level Export
+  // menu so a user can grab just this chart's data (not the whole tab).
+  const triggerExport = onExport ? (e: ReactMouseEvent) => {
+    e.stopPropagation();
+    const rows = onExport();
+    const csv = rows.map(r => r.map(cell => {
+      const s = String(cell ?? "");
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }).join(",")).join("\n");
+    const base = (exportName ?? title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `${base || "export"}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } : null;
   const content = (
     <>
       <div className="flex items-baseline justify-between gap-3 flex-wrap mb-4">
         <h3 className="text-[16px] font-bold" style={{ color: c.heading }}>{title}</h3>
-        {note && <span className="text-[13px]" style={{ color: c.faint }}>{note}</span>}
+        <div className="flex items-center gap-3 flex-wrap">
+          {note && <span className="text-[13px]" style={{ color: c.faint }}>{note}</span>}
+          {triggerExport && (
+            <button
+              type="button"
+              onClick={triggerExport}
+              aria-label={`Export ${title} as CSV`}
+              title={`Export ${title} as CSV`}
+              className="flex items-center gap-1 rounded-md px-2 py-0.5 text-[11.5px] font-medium cursor-pointer transition-colors"
+              style={{ color: c.razz, background: "transparent", border: `1px solid ${c.line}` }}
+              onMouseEnter={e => (e.currentTarget.style.borderColor = c.razz)}
+              onMouseLeave={e => (e.currentTarget.style.borderColor = c.line)}
+            >
+              <Download className="w-3 h-3" aria-hidden /> CSV
+            </button>
+          )}
+        </div>
       </div>
       {children}
     </>
@@ -1450,7 +1496,7 @@ function Donut({ items, c, fmt, size = 200 }: { items: Item[]; c: Colors; fmt?: 
 // slice's name / value / share; the legend highlights in sync. The palette
 // walks a razz → razz-light gradient ordered by slice rank so the biggest
 // slice is always the deepest brand purple.
-function LobDonut({ items, c, fmt, size = 220, onPick, legendCols = 1 }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number; onPick?: (item: Item) => void; legendCols?: 1 | 2 }) {
+function LobDonut({ items, c, fmt, size = 220, onPick, legendCols = 1, shortFor }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number; onPick?: (item: Item) => void; legendCols?: 1 | 2; shortFor?: (name: string) => string }) {
   const [hover, setHover] = useState<number | null>(null);
   const total = items.reduce((a, b) => a + b.value, 0) || 1;
   // Rank-sorted palette: deep razz (#5C2ED4) → razz pink (#A614C3) → light
@@ -1510,7 +1556,7 @@ function LobDonut({ items, c, fmt, size = 220, onPick, legendCols = 1 }: { items
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-6">
           {focus
             ? <>
-                <div className="text-[11px] uppercase tracking-wide truncate max-w-full" style={{ color: c.faint }} title={focus.it.name}>{focus.it.name}</div>
+                <div className="text-[11px] uppercase tracking-wide truncate max-w-full" style={{ color: c.faint }} title={focus.it.name}>{shortFor ? shortFor(focus.it.name) : focus.it.name}</div>
                 <div className="text-[22px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{fmt ? fmt(focus.it.value) : n(focus.it.value)}</div>
                 <div className="text-[12px]" style={{ color: c.razz }}>{(focus.share * 100).toFixed(1)}%</div>
               </>
@@ -2102,17 +2148,50 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         right: `${pct((r(w.active[0] * activeK) / w.total[0]) * 100)}`,
         tone: (r(w.active[0] * activeK) / w.total[0]) < 0.4 ? "warn" as const : "up" as const,
       }));
+      // Internal Overview was wave-mix + funnel only. "Which lines of
+      // business is the whole book writing, and how much from each" is
+      // just as important for the people running Norbielink as it is for
+      // an individual agency, so the LOB donut goes below as a full-width
+      // card. Clicking a slice opens the same per-LOB rank + agency
+      // breakdown the Written premium tile already drills into, so the
+      // donut is a faster visual shortcut to the same data.
+      const overviewLobItems = overviewLobRanked.map(l => ({ name: l.name, value: l.value }));
       body = (
-        <div className={grid2}>
-          <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}
-            onClick={() => openDrilldown({ label: wave ? `${wave.name} agencies` : "Agencies by wave", text: `${snap.total[0]}`, sub: "Total tracked", detailNote: "Active rate per wave. Lower rates flag waves that may need re-engagement.", detail: <Card title="Active rate by wave" c={c}><AgencyList c={c} rows={weakestWaves} /></Card> })}>
-            <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
+        <>
+          <div className={grid2}>
+            <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}
+              onClick={() => openDrilldown({ label: wave ? `${wave.name} agencies` : "Agencies by wave", text: `${snap.total[0]}`, sub: "Total tracked", detailNote: "Active rate per wave. Lower rates flag waves that may need re-engagement.", detail: <Card title="Active rate by wave" c={c}><AgencyList c={c} rows={weakestWaves} /></Card> })}>
+              <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
+            </Card>
+            <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}
+              onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate}% view to bind`, detailNote: `Where people drop off between ${FUNNEL_STEPS[0]} and ${FUNNEL_STEPS[4]}.`, detail: <Card title="Quote funnel · detail" note={`${bindRate}% view to bind`} c={c}><Funnel steps={steps} c={c} showStep /></Card> })}>
+              <Funnel steps={steps} c={c} />
+            </Card>
+          </div>
+          <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line for agency breakdown`} c={c}
+            exportName="all-agencies - written premium by line"
+            onExport={() => [["Line of business", "Premium", "% of book", "Change vs prev"], ...overviewLobRanked.map(l => [l.name, prem(l.value), ((l.value / Math.max(1, premium[0])) * 100).toFixed(1) + "%", (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])]}
+          >
+            <LobDonut
+              items={overviewLobItems}
+              fmt={prem}
+              c={c}
+              size={240}
+              legendCols={2}
+              shortFor={(nm) => LOB_SHORT[nm] ?? nm}
+              onPick={(it) => {
+                const row = overviewLobRanked.find(l => l.name === it.name)!;
+                openDrilldown({
+                  label: `${row.name} across all agencies`,
+                  text: prem(row.value),
+                  sub: `${pct((row.value / Math.max(1, premium[0])) * 100)} of the book`,
+                  detailNote: `Agencies writing ${row.name} premium in ${rangeInfo.label.toLowerCase()}, ranked.`,
+                  detail: <Card title={`${row.name} · agencies`} c={c}><LobFocus row={row} totalPremium={premium[0]} agencies={AGENCIES} c={c} periodLabel={rangeInfo.label.toLowerCase()} /></Card>,
+                });
+              }}
+            />
           </Card>
-          <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}
-            onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate}% view to bind`, detailNote: `Where people drop off between ${FUNNEL_STEPS[0]} and ${FUNNEL_STEPS[4]}.`, detail: <Card title="Quote funnel · detail" note={`${bindRate}% view to bind`} c={c}><Funnel steps={steps} c={c} showStep /></Card> })}>
-            <Funnel steps={steps} c={c} />
-          </Card>
-        </div>
+        </>
       );
     } else if (curTab === "Adoption") {
       const neverAgencies = AGENCIES.filter(a => a.status === "Never logged in");
@@ -2893,8 +2972,14 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         const fn = OV_FIRST[base % OV_FIRST.length];
         const ln = OV_LAST[(base >>> 7) % OV_LAST.length];
         const lob = LOB[(base >>> 14) % LOB.length];
-        const baseBand = Math.max(400, Math.round((premium[0] * lob.share) / Math.max(1, boundN || returnedN || submissionsN)));
-        const premium$ = baseBand + ((base >>> 20) % Math.max(100, baseBand));
+        // All premium values in this file are kept in fractional millions —
+        // prem(0.025) renders "$25K", prem(1.3) renders "$1.3M". A single
+        // policy's premium is a small fraction of the LOB's share of the
+        // agency's book (≈ book × share ÷ #policies in that stage), with a
+        // ±50% jitter so no two policies read identically.
+        const baseBand = Math.max(0.001, (premium[0] * lob.share) / Math.max(1, boundN || returnedN || submissionsN));
+        const jitter = 0.5 + ((base >>> 20) % 100) / 100;
+        const premium$ = baseBand * jitter;
         const daysAgo = (base >>> 22) % 30;
         const stage = k < boundN ? "Bound" : k < returnedN ? "Quoted" : "Submitted";
         return { client: `${fn} ${ln}`, lob: lob.name, premium$, daysAgo, stage };
@@ -2922,36 +3007,53 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       // grid-cols-4 (which would leave an empty 4th cell) with grid-cols-3.
       tilesOverride = <Tiles items={tiles} c={c} onPick={setPicked} cols="lg:grid-cols-3" />;
       changes = [statusLine, ...movers(tiles).slice(0, 2)];
-      // Quote funnel on the left, Recent policies bound on the right —
-      // together they give both the stage-by-stage picture of activity
-      // and the "which deals actually closed" view, which is the first
-      // thing you'd ask when opening an agency's report.
+      // Row 1: Quote funnel + Recent policies bound (activity + closed deals).
+      // Row 2: Written premium by line (book composition at a glance).
+      // The LOB donut used to live only in Quoting, but "what lines is this
+      // agency writing, and how much from each" is the first question anyone
+      // opening an agency's report asks — it belongs on Overview too.
+      const overviewLobDonutItems = LOB.map(l => ({ name: l.name, value: premium[0] * l.share }));
       body = (
-        <div className={grid2}>
-          <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% view to bind`} c={c}
-            onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate.toFixed(1)}% view to bind`, detailNote: `${a.name}'s funnel by stage with drop-off and bind-rate trend.`, detail: funnelDetail })}>
-            <Funnel steps={steps} c={c} />
-          </Card>
-          <Card title="Recent policies bound" note={`${boundN} in ${rangeInfo.label.toLowerCase()}`} c={c}
-            onClick={() => openDrilldown({ label: "Bound policies", text: n(boundN), sub: `${prem(boundPolicies.reduce((s, p) => s + p.premium$, 0))} in written premium`, detailNote: `All policies bound by ${a.name} in ${rangeInfo.label.toLowerCase()}, ranked most recent first.`, detail: recentBoundCard, exportRows: () => [["Client", "LOB", "Premium", "Days ago"], ...boundPolicies.map(p => [p.client, p.lob, prem(p.premium$), String(p.daysAgo)])] })}>
-            {boundPolicies.length > 0
-              ? <div className="space-y-2 pt-1">
-                  {boundPolicies.slice(0, 5).map((p, k) => (
-                    <div key={k} className="flex items-center justify-between gap-3 text-[13px]">
-                      <div className="min-w-0">
-                        <div className="truncate font-medium" style={{ color: c.heading }}>{p.client}</div>
-                        <div className="text-[11.5px]" style={{ color: c.faint }}>{p.lob} · {ovDateLabel(p.daysAgo)}</div>
+        <>
+          <div className={grid2}>
+            <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% view to bind`} c={c}
+              onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate.toFixed(1)}% view to bind`, detailNote: `${a.name}'s funnel by stage with drop-off and bind-rate trend.`, detail: funnelDetail })}>
+              <Funnel steps={steps} c={c} />
+            </Card>
+            <Card title="Recent policies bound" note={`${boundN} in ${rangeInfo.label.toLowerCase()}`} c={c}
+              onClick={() => openDrilldown({ label: "Bound policies", text: n(boundN), sub: `${prem(boundPolicies.reduce((s, p) => s + p.premium$, 0))} in written premium`, detailNote: `All policies bound by ${a.name} in ${rangeInfo.label.toLowerCase()}, ranked most recent first.`, detail: recentBoundCard, exportRows: () => [["Client", "LOB", "Premium", "Days ago"], ...boundPolicies.map(p => [p.client, p.lob, prem(p.premium$), String(p.daysAgo)])] })}>
+              {boundPolicies.length > 0
+                ? <div className="space-y-2 pt-1">
+                    {boundPolicies.slice(0, 5).map((p, k) => (
+                      <div key={k} className="flex items-center justify-between gap-3 text-[13px]">
+                        <div className="min-w-0">
+                          <div className="truncate font-medium" style={{ color: c.heading }}>{p.client}</div>
+                          <div className="text-[11.5px]" style={{ color: c.faint }}>{p.lob} · {ovDateLabel(p.daysAgo)}</div>
+                        </div>
+                        <span className="tabular-nums font-semibold flex-shrink-0" style={{ color: c.razz }}>{prem(p.premium$)}</span>
                       </div>
-                      <span className="tabular-nums font-semibold flex-shrink-0" style={{ color: c.razz }}>{prem(p.premium$)}</span>
-                    </div>
-                  ))}
-                  {boundPolicies.length > 5 && (
-                    <div className="text-[12px] pt-2" style={{ color: c.faint }}>+ {boundPolicies.length - 5} more · click to see all</div>
-                  )}
-                </div>
-              : <div className="text-[13px] py-2" style={{ color: c.faint }}>No policies bound in {rangeInfo.label.toLowerCase()}.</div>}
+                    ))}
+                    {boundPolicies.length > 5 && (
+                      <div className="text-[12px] pt-2" style={{ color: c.faint }}>+ {boundPolicies.length - 5} more · click to see all</div>
+                    )}
+                  </div>
+                : <div className="text-[13px] py-2" style={{ color: c.faint }}>No policies bound in {rangeInfo.label.toLowerCase()}.</div>}
+            </Card>
+          </div>
+          <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line to see top contributors`} c={c}
+            exportName={`${a.name} - written premium by line`}
+            onExport={() => [["Line of business", "Premium", "% of book"], ...LOB.map(l => [l.name, prem(premium[0] * l.share), (l.share * 100).toFixed(1) + "%"])]}
+          >
+            <LobDonut
+              items={overviewLobDonutItems}
+              fmt={prem}
+              c={c}
+              size={220}
+              legendCols={2}
+              shortFor={(nm) => LOB_SHORT[nm] ?? nm}
+            />
           </Card>
-        </div>
+        </>
       );
     } else if (curTab === "Adoption") {
       // Build the full per-agency user roster: real names from USERS first,
@@ -3272,9 +3374,12 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         const fn = CLIENT_FIRST[base % CLIENT_FIRST.length];
         const ln = CLIENT_LAST[(base >>> 7) % CLIENT_LAST.length];
         const lob = LOB[(base >>> 14) % LOB.length];
-        // Premium band driven by LOB average (premium[0] * l.share / policies in that LOB)
-        const baseBand = Math.max(400, Math.round((premium[0] * lob.share) / Math.max(1, boundCount || returnedCount || submissions)));
-        const premium$ = baseBand + ((base >>> 20) % Math.max(100, baseBand));
+        // Premium band driven by LOB average: agency book × LOB share, split
+        // across the policies in that LOB. Values are in fractional millions
+        // (so prem(0.025) → "$25K"), with ±50% jitter per policy.
+        const baseBand = Math.max(0.001, (premium[0] * lob.share) / Math.max(1, boundCount || returnedCount || submissions));
+        const jitter = 0.5 + ((base >>> 20) % 100) / 100;
+        const premium$ = baseBand * jitter;
         const daysAgo = (base >>> 22) % 30;
         const stage = k < boundCount ? "Bound" : k < returnedCount ? "Quoted" : "Submitted";
         return { client: `${fn} ${ln}`, lob: lob.name, premium$: premium$, daysAgo, stage };
@@ -3371,13 +3476,17 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average`} c={c}>
             <Funnel steps={steps} c={c} showStep />
           </Card>
-          <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line to see top contributors`} c={c}>
+          <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line to see top contributors`} c={c}
+            exportName={`${a.name} - written premium by line`}
+            onExport={() => [["Line of business", "Premium", "% of book"], ...LOB.map(l => [l.name, prem(premium[0] * l.share), ((l.share) * 100).toFixed(1) + "%"])]}
+          >
             <LobDonut
               items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))}
               fmt={prem}
               c={c}
               size={240}
               legendCols={2}
+              shortFor={(nm) => LOB_SHORT[nm] ?? nm}
               onPick={(it) => openLobDetail(it.name, it.value)}
             />
           </Card>
