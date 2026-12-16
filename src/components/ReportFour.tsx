@@ -2097,7 +2097,19 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       );
       const activatedUsersList = (
         <Card title={`${n(snap.activated[0])} users activated`} note={`Of ${n(snap.invited[0])} invited · ${pct((snap.activated[0] / Math.max(1, snap.invited[0])) * 100)} rate`} c={c}>
-          <AgencyList c={c} rows={loggedInAgencies.map(a => ({ name: a.name, sub: `${a.contact} · activated ${a.since}`, right: `${a.users} users`, tone: statusTone(a.status) }))} />
+          <AgencyList c={c} rows={loggedInAgencies.map(a => {
+            const lapsed = a.status === "Lapsed";
+            return {
+              name: a.name,
+              // This card is about activation specifically — every row here HAS
+              // activated — so keep the right-side count on brand (razz) for
+              // all of them. If the agency has since lapsed, surface that in
+              // the subtitle rather than discoloring the activation number.
+              sub: `${a.contact} · activated ${a.since}${lapsed ? " · now lapsed" : ""}`,
+              right: `${a.users} users`,
+              tone: "up" as const,
+            };
+          })} />
         </Card>
       );
       const activeUsersList = (
