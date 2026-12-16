@@ -2736,20 +2736,20 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         : { tone: "up", text: `Active. Last login ${a.lastLogin.toLowerCase()}, member since ${a.since}.` };
 
     if (curTab === "Overview") {
-      const funnelCard = (
-        <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% view to bind`} c={c}>
-          <Funnel steps={steps} c={c} showStep />
-        </Card>
-      );
-      const premByLob = (
-        <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
-          <Donut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
-        </Card>
-      );
-      const usersCard = (
-        <Card title="Users" note={`${a.users} invited`} c={c}>
-          <Stacked c={c} legend={["Active", "Activated, not active", "Invite pending"]} rows={[{ name: a.name, total: a.users, parts: [act, activated - act], note: `${act} of ${a.users} active` }]} />
-        </Card>
+      // Rich detail reused from the Quoting tab — per-stage drop, bind-rate
+      // trend, worst-drop callout — scaled to this agency's own funnel.
+      const funnelDetail = <QuoteFunnelDetail steps={steps} c={c} periodLabel={rangeInfo.label.toLowerCase()} bindRate={bindRate.toFixed(1)} />;
+      // LOB rank with per-line trend sparklines + delta. renderFocus still
+      // uses LobFocus, but with just this agency so the drill-in stays
+      // single-agency-scoped.
+      const agencyLobRanked = LOB.map((l, i) => {
+        const v = premium[0] * l.share;
+        const prevV = (premium[1] || v) * l.share;
+        const dlt = prevV > 0 ? ((v - prevV) / prevV) * 100 + [4.2, -1.8, 6.1, 9.5, -3.4, 2.1][i % 6] : 0;
+        return { name: l.name, value: v, delta: dlt };
+      });
+      const premDetail = (
+        <RankedDetail rows={agencyLobRanked} c={c} periodLabel={rangeInfo.label.toLowerCase()} valueHeader="Premium" valueFmt={prem} upLabel="lines up" downLabel="lines down" unitSingular="line" renderFocus={row => <LobFocus row={row} totalPremium={premium[0]} agencies={[a]} c={c} periodLabel={rangeInfo.label.toLowerCase()} />} />
       );
       // Named active-user roster for the Active users tile. Reuses USERS so
       // the drill-down shows real people (same source the Adoption tab uses
@@ -2783,18 +2783,20 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </Card>
       );
       tiles = [
-        { label: "Quotes bound", v: funnel[4], detailNote: `${a.name}'s bound quotes in ${rangeInfo.label.toLowerCase()}.`, detail: funnelCard },
-        { label: "Written premium", v: premium, fmt: prem, detailNote: "Bound premium, by line of business.", detail: premByLob },
+        { label: "Quotes bound", v: funnel[4], detailNote: `${a.name}'s view-to-bind funnel in ${rangeInfo.label.toLowerCase()}. ${bindRate.toFixed(1)}% end-to-end.`, detail: funnelDetail, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
+        { label: "Written premium", v: premium, fmt: prem, detailNote: `${agencyLobRanked[0].name} leads at ${pct(agencyLobRanked[0].value / Math.max(1, premium[0]) * 100)} of this agency's book.`, detail: premDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...agencyLobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])] },
         { label: "Active users", v: [act, actPrev], sub: `of ${a.users} users`, detailNote: "How many users signed in this range.", detail: activeUsersCard },
         { label: "Last login", text: a.lastLogin, sub: `Member since ${a.since}`, detailNote: `${a.name} agency details.`, detail: statusCard },
       ];
       changes = [statusLine, ...movers(tiles).slice(0, 2)];
       body = (
         <div className={grid2}>
-          <Card title="Users" note={`${a.users} invited`} c={c}>
+          <Card title="Users" note={`${a.users} invited`} c={c}
+            onClick={() => openDrilldown({ label: "Active users", text: `${act} active`, sub: `of ${a.users} invited`, detailNote: "Users at this agency signed in during this range.", detail: activeUsersCard })}>
             <Stacked c={c} legend={["Active", "Activated, not active", "Invite pending"]} rows={[{ name: a.name, total: a.users, parts: [act, activated - act], note: `${act} of ${a.users} active` }]} />
           </Card>
-          <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% view to bind`} c={c}>
+          <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% view to bind`} c={c}
+            onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate.toFixed(1)}% view to bind`, detailNote: `${a.name}'s funnel by stage with drop-off and bind-rate trend.`, detail: funnelDetail })}>
             <Funnel steps={steps} c={c} />
           </Card>
         </div>
