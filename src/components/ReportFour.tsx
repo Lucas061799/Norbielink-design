@@ -2267,11 +2267,11 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               </div>
             </div>
 
-            {/* User funnel — stepped waterfall: just the three numbers as rows,
-                with compact "↓ conv% · drop-off" transitions between them. No
-                per-stage bar — the Agency adoption card already shows a bar for
-                the comparable metric, and stacking three bars here crowds the
-                card.  */}
+            {/* User funnel — stacked bar + 3-col legend, same shape as the
+                Platform mix card on its right so the two sit side-by-side as a
+                pair. 963 invited = Active + Inactive (activated but lapsed) +
+                Not activated (never signed in). Aside keeps the headline conv
+                rate; drill-downs point at the matching user lists. */}
             <div className="rounded-xl p-6 h-full flex flex-col" style={{ background: c.card, border: `1px solid ${c.line}` }}>
               <div className="flex items-baseline justify-between mb-5">
                 <div className="text-[13.5px] font-semibold" style={{ color: c.muted }}>User funnel</div>
@@ -2281,43 +2281,44 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                 const invitedN   = snap.invited[0];
                 const activatedN = snap.activated[0];
                 const activeN    = usersActive[0];
-                const stages = [
-                  { label: "Invited",   val: invitedN,   tile: "Users invited" },
-                  { label: "Activated", val: activatedN, tile: "Users activated" },
-                  { label: "Active",    val: activeN,    tile: "Users active" },
-                ];
-                const transitions = [
-                  { conv: activatedRate,       drop: invitedN - activatedN,   text: "never activated" },
-                  { conv: activeFromActivated, drop: activatedN - activeN,    text: "have gone inactive" },
-                ];
-                const Stage = (s: typeof stages[number]) => (
-                  <button type="button" onClick={() => setPicked(T(s.tile))}
-                    className="block w-full text-left rounded-md px-2 py-1 -mx-2 -my-1 cursor-pointer transition-colors"
-                    onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-[14px] font-semibold" style={{ color: c.heading }}>{s.label}</span>
-                      <span className="text-[22px] font-bold tabular-nums leading-none" style={{ color: c.heading }}>{n(s.val)}</span>
-                    </div>
-                  </button>
-                );
-                const Transition = (t: typeof transitions[number]) => (
-                  <div className="flex items-center justify-between gap-2 pl-3 text-[11.5px]">
-                    <span style={{ color: c.faint }}>↓ {pct(t.conv)} converted</span>
-                    {t.drop > 0 && (
-                      <span>
-                        <span className="tabular-nums" style={{ color: c.warn, fontWeight: 600 }}>−{n(t.drop)}</span>
-                        <span style={{ color: c.faint }}> {t.text}</span>
-                      </span>
-                    )}
-                  </div>
-                );
+                const inactiveN     = Math.max(0, activatedN - activeN);     // activated but gone inactive
+                const notActivatedN = Math.max(0, invitedN - activatedN);    // invited but never activated
+                const total         = Math.max(1, invitedN);
+                const activeShare      = (activeN       / total) * 100;
+                const inactiveShare    = (inactiveN     / total) * 100;
+                const notActivatedShare = (notActivatedN / total) * 100;
                 return (
-                  <div className="flex-1 flex flex-col justify-between">
-                    {Stage(stages[0])}
-                    {Transition(transitions[0])}
-                    {Stage(stages[1])}
-                    {Transition(transitions[1])}
-                    {Stage(stages[2])}
+                  <div className="flex-1 flex flex-col">
+                    <div className="flex-1 flex items-center">
+                      <div className="flex h-10 rounded-lg overflow-hidden w-full" style={{ border: `1px solid ${c.line}` }}>
+                        {activeShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold text-white" style={{ width: `${activeShare}%`, background: RAZZ_G }}>{activeShare >= 10 ? n(activeN) : ""}</div>}
+                        {inactiveShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${inactiveShare}%`, background: c.razzLight, color: c.heading }}>{inactiveShare >= 10 ? n(inactiveN) : ""}</div>}
+                        {notActivatedShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${notActivatedShare}%`, background: c.track, color: c.muted }}>{notActivatedShare >= 10 ? n(notActivatedN) : ""}</div>}
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 mt-4">
+                      <button type="button" onClick={() => setPicked(T("Users active"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                        <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
+                          <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: RAZZ_G }} />Active
+                        </div>
+                        <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(activeN)}</div>
+                        <div className="text-[11.5px]" style={{ color: c.faint }}>{pct(activeShare)}</div>
+                      </button>
+                      <button type="button" onClick={() => setPicked(T("Users activated"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                        <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
+                          <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.razzLight }} />Inactive
+                        </div>
+                        <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(inactiveN)}</div>
+                        <div className="text-[11.5px]" style={{ color: c.faint }}>{pct(inactiveShare)}</div>
+                      </button>
+                      <button type="button" onClick={() => setPicked(T("Users invited"))} className={btnCls} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
+                        <div className="flex items-center gap-1.5 text-[11px]" style={{ color: c.faint }}>
+                          <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: c.track, border: `1px solid ${c.line}` }} />Not activated
+                        </div>
+                        <div className="text-[15px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{n(notActivatedN)}</div>
+                        <div className="text-[11.5px]" style={{ color: c.faint }}>{pct(notActivatedShare)}</div>
+                      </button>
+                    </div>
                   </div>
                 );
               })()}
