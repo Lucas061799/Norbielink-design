@@ -1445,6 +1445,101 @@ function Donut({ items, c, fmt, size = 200 }: { items: Item[]; c: Colors; fmt?: 
   );
 }
 
+// Interactive donut sized for a long list of slices (e.g. the 15 marketplace
+// LOBs). Hovering a slice pops it outward and swaps the centre label to that
+// slice's name / value / share; the legend highlights in sync. The palette
+// walks a razz → razz-light gradient ordered by slice rank so the biggest
+// slice is always the deepest brand purple.
+function LobDonut({ items, c, fmt, size = 220 }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const total = items.reduce((a, b) => a + b.value, 0) || 1;
+  // Rank-sorted palette: deep razz (#5C2ED4) → razz pink (#A614C3) → light
+  // razz (#E7B6F0), with grey for a trailing bucket if any.
+  const stops: [number, number, number][] = [
+    [92, 46, 212],   // #5C2ED4
+    [142, 32, 204],
+    [166, 20, 195], // #A614C3
+    [193, 63, 214],
+    [211, 107, 234], // #D36BEA
+    [231, 182, 240], // #E7B6F0
+    [240, 211, 245],
+  ];
+  const palette = items.map((_, i) => {
+    const t = items.length <= 1 ? 0 : i / (items.length - 1);
+    const pos = t * (stops.length - 1);
+    const lo = Math.floor(pos), hi = Math.min(stops.length - 1, lo + 1);
+    const frac = pos - lo;
+    const mix = (a: number, b: number) => Math.round(a + (b - a) * frac);
+    const [r, g, b] = [mix(stops[lo][0], stops[hi][0]), mix(stops[lo][1], stops[hi][1]), mix(stops[lo][2], stops[hi][2])];
+    return `rgb(${r},${g},${b})`;
+  });
+  const cx = size / 2, cy = size / 2;
+  const rOut = size * 0.47, rIn = size * 0.29, pop = 6;
+  const point = (a: number, r: number, dx = 0, dy = 0) => [cx + dx + r * Math.cos(a), cy + dy + r * Math.sin(a)] as const;
+  let acc = 0;
+  const arcs = items.map((it, i) => {
+    const a0 = (acc / total) * 2 * Math.PI - Math.PI / 2;
+    acc += it.value;
+    const a1 = (acc / total) * 2 * Math.PI - Math.PI / 2;
+    const am = (a0 + a1) / 2;
+    const large = a1 - a0 > Math.PI ? 1 : 0;
+    const dx = hover === i ? Math.cos(am) * pop : 0;
+    const dy = hover === i ? Math.sin(am) * pop : 0;
+    const [x1, y1] = point(a0, rOut, dx, dy);
+    const [x2, y2] = point(a1, rOut, dx, dy);
+    const [x3, y3] = point(a1, rIn, dx, dy);
+    const [x4, y4] = point(a0, rIn, dx, dy);
+    return { d: `M ${x1} ${y1} A ${rOut} ${rOut} 0 ${large} 1 ${x2} ${y2} L ${x3} ${y3} A ${rIn} ${rIn} 0 ${large} 0 ${x4} ${y4} Z`, share: it.value / total };
+  });
+  const focus = hover !== null ? { it: items[hover], share: arcs[hover].share } : null;
+  return (
+    <div className="flex items-center justify-center gap-8 flex-wrap">
+      <div className="relative flex-shrink-0" style={{ width: size, height: size }}>
+        <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} onMouseLeave={() => setHover(null)}>
+          {arcs.map(({ d }, i) => (
+            <path
+              key={i}
+              d={d}
+              fill={palette[i]}
+              onMouseEnter={() => setHover(i)}
+              style={{ cursor: "pointer", transition: "d 120ms ease-out", stroke: c.card, strokeWidth: 1 }}
+            />
+          ))}
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-6">
+          {focus
+            ? <>
+                <div className="text-[11px] uppercase tracking-wide truncate max-w-full" style={{ color: c.faint }} title={focus.it.name}>{focus.it.name}</div>
+                <div className="text-[22px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{fmt ? fmt(focus.it.value) : n(focus.it.value)}</div>
+                <div className="text-[12px]" style={{ color: c.razz }}>{(focus.share * 100).toFixed(1)}%</div>
+              </>
+            : <>
+                <div className="text-[11px] uppercase tracking-wide" style={{ color: c.faint }}>Total</div>
+                <div className="text-[22px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{fmt ? fmt(total) : n(total)}</div>
+                <div className="text-[12px]" style={{ color: c.faint }}>{items.length} lines</div>
+              </>}
+        </div>
+      </div>
+      <div className="flex-1 min-w-0 grid grid-cols-1 gap-y-1" style={{ minWidth: 220 }}>
+        {items.map((it, i) => (
+          <div
+            key={it.name}
+            onMouseEnter={() => setHover(i)}
+            onMouseLeave={() => setHover(null)}
+            className="flex items-center gap-2.5 text-[12.5px] rounded px-1.5 py-0.5 cursor-default transition-colors"
+            style={{ background: hover === i ? c.track : "transparent" }}
+          >
+            <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: palette[i] }} />
+            <span className="flex-1 truncate" style={{ color: c.text }} title={it.name}>{it.name}</span>
+            <span className="tabular-nums font-medium flex-shrink-0" style={{ color: c.heading }}>{fmt ? fmt(it.value) : n(it.value)}</span>
+            <span className="tabular-nums flex-shrink-0 text-right" style={{ color: c.faint, width: 42 }}>{((it.value / total) * 100).toFixed(1)}%</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // Trend sparkline for a short time series. Hover a point for the value.
 function Sparkline({ points, c, fmt = n, height = 110, ghost, ghostLabel }: { points: { l: string; v: number }[]; c: Colors; fmt?: (v: number) => string; height?: number; ghost?: { l: string; v: number }[]; ghostLabel?: string }) {
   if (points.length === 0) return null;
@@ -3219,7 +3314,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             <Funnel steps={steps} c={c} showStep />
           </Card>
           <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
-            <Bars items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
+            <LobDonut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
           </Card>
         </div>
       );
