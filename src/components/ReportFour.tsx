@@ -2296,7 +2296,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                         {notActivatedShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${notActivatedShare}%`, background: c.track, color: c.muted }}>{notActivatedShare >= 10 ? n(notActivatedN) : ""}</div>}
                       </div>
                     </div>
-                    <div className="grid grid-cols-3 gap-2 mt-4">
+                    <div className="grid gap-2 mt-4" style={{ gridTemplateColumns: `minmax(min-content, ${activeShare}fr) minmax(min-content, ${inactiveShare}fr) minmax(min-content, ${notActivatedShare}fr)` }}>
                       <button type="button" onClick={() => setPicked(T("Users active"))} className={`${btnCls} text-left`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                         <div className="flex items-center gap-1.5 text-[11px] justify-start" style={{ color: c.faint }}>
                           <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: RAZZ_G }} />Active
@@ -2338,7 +2338,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                   {legacyShare > 0 && <div className="flex items-center justify-center text-[12px] font-semibold" style={{ width: `${legacyShare}%`, background: c.track, color: c.muted }}>{legacyShare >= 10 ? n(legacyTotal) : ""}</div>}
                   </div>
                 </div>
-                <div className="grid grid-cols-3 gap-2 mt-4">
+                <div className="grid gap-2 mt-4" style={{ gridTemplateColumns: `minmax(min-content, ${nlShare}fr) minmax(min-content, ${bothShare}fr) minmax(min-content, ${legacyShare}fr)` }}>
                   <button type="button" onClick={() => setPicked(T("Migrated to Norbielink"))} className={`${btnCls} text-left`} onMouseEnter={hoverOn} onMouseLeave={hoverOff}>
                     <div className="flex items-center gap-1.5 text-[11px] justify-start" style={{ color: c.faint }}>
                       <span className="w-2 h-2 rounded-sm flex-shrink-0" style={{ background: RAZZ_G }} />Norbielink
