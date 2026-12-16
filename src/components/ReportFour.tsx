@@ -1659,6 +1659,7 @@ function PendingInvitesList({
   const resendOne = (email: string) => setResent(prev => { const nx = new Set(prev); nx.add(email); return nx; });
   const resendAll = () => setResent(new Set(rows.map(r => r.email)));
   const allDone = resent.size >= rows.length && rows.length > 0;
+  const RAZZ_GRADIENT = "linear-gradient(90deg,#5C2ED4 0%,#A614C3 65%)";
   return (
     <div>
       <div className="flex items-center justify-between gap-3 pb-3 mb-2" style={{ borderBottom: `1px solid ${c.line}` }}>
@@ -1667,7 +1668,7 @@ function PendingInvitesList({
         </div>
         <button type="button" onClick={resendAll} disabled={allDone}
           className="text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-colors"
-          style={{ fontFamily: FONT, background: allDone ? "transparent" : c.razz, color: allDone ? c.faint : "#fff", border: allDone ? `1px solid ${c.line}` : "none", cursor: allDone ? "default" : "pointer" }}>
+          style={{ fontFamily: FONT, background: allDone ? "transparent" : RAZZ_GRADIENT, color: allDone ? c.faint : "#fff", border: allDone ? `1px solid ${c.line}` : "none", cursor: allDone ? "default" : "pointer" }}>
           {allDone ? "All resent" : "Resend all"}
         </button>
       </div>
@@ -1681,7 +1682,7 @@ function PendingInvitesList({
             </div>
             <span className="text-[11.5px] flex-shrink-0 hidden sm:inline" style={{ color: c.faint }}>invite sent {r.invitedOn}</span>
             {done ? (
-              <span className="flex items-center gap-1 text-[12px] font-semibold flex-shrink-0" style={{ color: c.up }}>
+              <span className="flex items-center gap-1 text-[12px] font-semibold flex-shrink-0" style={{ color: c.faint }}>
                 <Check className="w-3.5 h-3.5" strokeWidth={2.5} /> Resent
               </span>
             ) : (
