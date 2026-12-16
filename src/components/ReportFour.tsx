@@ -2502,20 +2502,17 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const members: Pair = [r(58 * proShare), r(48 * proShare)];
       const newSubs: Pair = [r(9 * proShare * periodK), r(6 * proShare * periodKPrev)];
       const cancels: Pair = [r(3 * proShare * periodK), r(4 * proShare * periodKPrev)];
-      // Rough per-tool monthly price for member-level revenue rollup.
-      const toolPrice = (t: string) => ({ Outmarket: 149, NowCerts: 89, "Commercial Leads": 199, "Compliance Library": 79, "CE Tracking": 59, "Growth Support": 249 } as Record<string, number>)[t] ?? 99;
       const memberAgencies = AGENCIES.filter(a => PRO_MEMBERS[a.name]);
-      const memberMonthly = (name: string) => (PRO_MEMBERS[name]?.tools || []).reduce((s, t) => s + toolPrice(t), 0);
       const sinceMonths = (s: string) => {
         const m = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(s.slice(0, 3));
         const y = parseInt(s.slice(-4), 10) || 2026;
         return (2026 - y) * 12 + (11 - m);
       };
       const membersList = (
-        <Card title={`ProSuite members · ${memberAgencies.length} shown of ${members[0]}`} note={`${money(memberAgencies.reduce((s, a) => s + memberMonthly(a.name), 0))} / mo combined`} c={c}>
+        <Card title={`ProSuite members · ${memberAgencies.length} shown of ${members[0]}`} note={`Average ${(memberAgencies.reduce((s, a) => s + PRO_MEMBERS[a.name].tools.length, 0) / Math.max(1, memberAgencies.length)).toFixed(1)} tools per member`} c={c}>
           <AgencyList c={c} rows={memberAgencies.map(a => {
             const p = PRO_MEMBERS[a.name];
-            return { name: a.name, sub: `${a.contact} · ${p.tools.length} tools (${p.tools.join(", ")}) · member since ${p.since}`, right: money(memberMonthly(a.name)) + "/mo", tone: a.status === "Active" ? "up" as const : "warn" as const };
+            return { name: a.name, sub: `${a.contact} · ${p.tools.join(", ")} · member since ${p.since}`, right: `${p.tools.length} tool${p.tools.length === 1 ? "" : "s"}`, tone: a.status === "Active" ? "up" as const : "warn" as const };
           })} />
         </Card>
       );
@@ -2539,24 +2536,6 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           <AgencyList c={c} rows={CANCELLED.map(cc => ({ name: cc.name, sub: `${cc.contact} · was on ${cc.wasOn.join(", ")} · reason: ${cc.reason}`, right: cc.cancelledOn, tone: "warn" as const }))} />
         </Card>
       );
-      const revenueRanked = [...memberAgencies].sort((x, y) => memberMonthly(y.name) - memberMonthly(x.name));
-      const revenueList = (
-        <Card title="Monthly revenue by member" note={`${money(revenueRanked.reduce((s, a) => s + memberMonthly(a.name), 0))} / mo across ${memberAgencies.length} shown`} c={c}>
-          <AgencyList c={c} rows={revenueRanked.map(a => {
-            const p = PRO_MEMBERS[a.name];
-            const mo = memberMonthly(a.name);
-            return { name: a.name, sub: `${a.contact} · ${p.tools.length} tools · ${a.status}`, right: money(mo) + "/mo", tone: a.status === "Active" ? "up" as const : "warn" as const };
-          })} />
-        </Card>
-      );
-      const yearlyList = (
-        <Card title="Annualized revenue by member" note={`${money(revenueRanked.reduce((s, a) => s + memberMonthly(a.name) * 12, 0))} / yr across ${memberAgencies.length} shown`} c={c}>
-          <AgencyList c={c} rows={revenueRanked.map(a => {
-            const p = PRO_MEMBERS[a.name];
-            return { name: a.name, sub: `${a.contact} · ${p.tools.length} tools`, right: money(memberMonthly(a.name) * 12) + "/yr", tone: "up" as const };
-          })} />
-        </Card>
-      );
       const toolsPerList = (
         <Card title="Tools per member" note={`Average ${(memberAgencies.reduce((s, a) => s + PRO_MEMBERS[a.name].tools.length, 0) / Math.max(1, memberAgencies.length)).toFixed(1)} · ${memberAgencies.length} members shown`} c={c}>
           <AgencyList c={c} rows={[...memberAgencies].sort((x, y) => PRO_MEMBERS[y.name].tools.length - PRO_MEMBERS[x.name].tools.length).map(a => {
@@ -2566,11 +2545,9 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </Card>
       );
       tiles = [
-        { label: "Members", v: members, detailNote: "Agencies subscribed to ProSuite.", detail: membersList, exportRows: () => [["Agency", "Contact", "Tools", "Member since", "Monthly"], ...memberAgencies.map(a => [a.name, a.contact, PRO_MEMBERS[a.name].tools.join("; "), PRO_MEMBERS[a.name].since, money(memberMonthly(a.name))])] },
+        { label: "Members", v: members, detailNote: "Agencies subscribed to ProSuite.", detail: membersList, exportRows: () => [["Agency", "Contact", "Tools", "Member since"], ...memberAgencies.map(a => [a.name, a.contact, PRO_MEMBERS[a.name].tools.join("; "), PRO_MEMBERS[a.name].since])] },
         { label: "New subscriptions", v: newSubs, detailNote: `New members signing up in ${rangeInfo.label.toLowerCase()}.`, detail: newSubsList, exportRows: () => [["Agency", "Contact", "Tools", "Started"], ...newSubsAgencies.map(a => [a.name, a.contact, PRO_MEMBERS[a.name].tools.join("; "), PRO_MEMBERS[a.name].since])] },
         { label: "Cancellations", v: cancels, lowerIsBetter: true, detailNote: `Cancellations in ${rangeInfo.label.toLowerCase()}.`, detail: cancelList, exportRows: () => [["Agency", "Contact", "Was on", "Reason", "Cancelled"], ...CANCELLED.map(cc => [cc.name, cc.contact, cc.wasOn.join("; "), cc.reason, cc.cancelledOn])] },
-        { label: "Monthly revenue", v: [11600 * proShare, 9800 * proShare], fmt: money, detailNote: "Recurring monthly fees from members.", detail: revenueList, exportRows: () => [["Agency", "Contact", "Tools", "Status", "Monthly"], ...revenueRanked.map(a => [a.name, a.contact, String(PRO_MEMBERS[a.name].tools.length), a.status, money(memberMonthly(a.name))])] },
-        { label: "Yearly revenue", v: [139200 * proShare, 117600 * proShare], fmt: money, detailNote: "Annualized recurring revenue.", detail: yearlyList, exportRows: () => [["Agency", "Contact", "Tools", "Yearly"], ...revenueRanked.map(a => [a.name, a.contact, String(PRO_MEMBERS[a.name].tools.length), money(memberMonthly(a.name) * 12)])] },
         { label: "Tools per agency", v: [3.4, 3.0], fmt: x => x.toFixed(1), detailNote: "Average number of ProSuite tools in use per member.", detail: toolsPerList, exportRows: () => [["Agency", "Contact", "Tool count", "Tools"], ...memberAgencies.map(a => [a.name, a.contact, String(PRO_MEMBERS[a.name].tools.length), PRO_MEMBERS[a.name].tools.join("; ")])] },
       ];
       changes = [...movers(tiles), { tone: "warn", text: `"Didn't use enough" is the top reason members cancel (36%).` }];
@@ -3038,30 +3015,6 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               : <div className="text-[13px] py-2" style={{ color: c.faint }}>No individually named users on ProSuite for this agency yet.</div>}
           </Card>
         );
-        // Billing card for the Monthly fee tile — shows the flat fee plus the
-        // per-tool breakdown ($0 incremental — ProSuite is a flat $200/mo
-        // regardless of tool count) so users see what the number covers.
-        const billingCard = (
-          <Card title="Monthly fee" note="$200 flat · unlimited tools" c={c}>
-            <div className="space-y-3 text-[13px]" style={{ color: c.text }}>
-              <div className="flex items-center justify-between py-2 border-b" style={{ borderColor: c.line }}>
-                <span style={{ color: c.heading, fontWeight: 600 }}>ProSuite base subscription</span>
-                <span className="tabular-nums" style={{ color: c.heading, fontWeight: 700 }}>$200.00 / mo</span>
-              </div>
-              {pro.tools.map(t => (
-                <div key={t} className="flex items-center justify-between">
-                  <span style={{ color: c.text }}>· {t}</span>
-                  <span className="tabular-nums" style={{ color: c.faint }}>included</span>
-                </div>
-              ))}
-              <div className="flex items-center justify-between pt-3 mt-3 border-t" style={{ borderColor: c.line }}>
-                <span style={{ color: c.heading, fontWeight: 700 }}>Total · {pro.tools.length} tool{pro.tools.length === 1 ? "" : "s"}</span>
-                <span className="tabular-nums" style={{ color: c.razz, fontWeight: 700 }}>$200.00 / mo</span>
-              </div>
-              <div className="text-[11.5px] pt-1" style={{ color: c.faint }}>Billed monthly to {a.contact}. Member since {pro.since}.</div>
-            </div>
-          </Card>
-        );
         // "Member since" history card — a plain timeline of when the agency
         // joined and which tools have been added since.
         const historyCard = (
@@ -3077,7 +3030,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           { label: "Member since", text: pro.since, detailNote: `ProSuite subscription history for ${a.name}.`, detail: historyCard },
           { label: "Tools in use", text: `${pro.tools.length} of ${PRO_TOOLS.length}`, detailNote: "Which ProSuite tools this agency uses.", detail: toolsList },
           { label: "Users", text: n(a.users), detailNote: "Users on ProSuite at this agency, with the tools each one touches.", detail: usersCard },
-          { label: "Monthly fee", text: "$200", detailNote: "What the monthly subscription covers.", detail: billingCard },
+          { label: "Active users", text: n(act), detailNote: `Users with activity in ${rangeInfo.label.toLowerCase()}.`, detail: usersCard },
         ];
         const unused = PRO_TOOLS.filter(t => !pro.tools.includes(t.name));
         changes = [
@@ -3090,11 +3043,52 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             <Bars items={PRO_TOOLS.map(t => ({ name: t.name, value: t.agencies, sub: `${t.users} users` }))} c={c} />
           </Card>
         );
+        // Named rosters for the non-member tiles. Users → everyone from the
+        // named USERS list for this agency; Active users → the subset who
+        // logged in during the window. Status → a details card with the same
+        // fields as the Overview Status tile.
+        const nonMemberUsers = USERS.filter(u => u.agency === a.name);
+        const nonMemberActive = nonMemberUsers.filter(u => u.logins30 > 0).sort((x, y) => y.logins30 - x.logins30);
+        const nonMemberUsersCard = (
+          <Card title={`${a.users} users at ${a.name}`} note={nonMemberUsers.length < a.users ? `${nonMemberUsers.length} named · ${a.users - nonMemberUsers.length} rolled up` : "All accounted for"} c={c}>
+            {nonMemberUsers.length > 0
+              ? <AgencyList c={c} rows={nonMemberUsers.map(u => ({
+                  name: u.name,
+                  sub: `${u.role} · ${u.email}`,
+                  right: u.logins30 > 0 ? `${u.logins30} logins` : "no recent activity",
+                  tone: u.logins30 > 0 ? ("up" as const) : ("warn" as const),
+                }))} />
+              : <div className="text-[13px] py-2" style={{ color: c.faint }}>No individually named users for this agency yet.</div>}
+          </Card>
+        );
+        const nonMemberActiveCard = (
+          <Card title={`${act} users active`} note={`In ${rangeInfo.label.toLowerCase()} · ranked by logins`} c={c}>
+            {nonMemberActive.length > 0
+              ? <AgencyList c={c} rows={nonMemberActive.map(u => ({
+                  name: u.name,
+                  sub: `${u.role} · ${u.email}`,
+                  right: `${u.logins30} logins · ${u.lastActive.toLowerCase()}`,
+                  tone: "up" as const,
+                }))} />
+              : <div className="text-[13px] py-2" style={{ color: c.faint }}>No one from {a.name} has signed in during {rangeInfo.label.toLowerCase()}.</div>}
+          </Card>
+        );
+        const statusCard = (
+          <Card title="Agency status" note={a.status} c={c}>
+            <div className="text-[14px] space-y-2" style={{ color: c.text }}>
+              <div>Last login: <span style={{ color: c.heading, fontWeight: 600 }}>{a.lastLogin}</span></div>
+              <div>Member since: <span style={{ color: c.heading, fontWeight: 600 }}>{a.since}</span></div>
+              <div>Wave: <span style={{ color: c.heading, fontWeight: 600 }}>{WAVES[a.wave].long}</span></div>
+              <div>Primary contact: <span style={{ color: c.heading, fontWeight: 600 }}>{a.contact}</span></div>
+              <div className="pt-2 mt-2 text-[12px]" style={{ color: c.faint, borderTop: `1px solid ${c.line}` }}>Not on ProSuite — most members use Outmarket and NowCerts.</div>
+            </div>
+          </Card>
+        );
         tiles = [
-          { label: "Member", text: "No", detailNote: `${a.name} isn't on ProSuite yet.`, detail: topToolsCard },
-          { label: "Users", text: n(a.users), detailNote: "Total users at this agency.", detail: topToolsCard },
-          { label: "Active users", text: n(act), detailNote: `Users with activity in ${rangeInfo.label.toLowerCase()}.`, detail: topToolsCard },
-          { label: "Status", text: a.status === "Never logged in" ? "Never" : a.status, detailNote: `Last login: ${a.lastLogin}.`, detail: topToolsCard },
+          { label: "Member", text: "No", detailNote: `${a.name} isn't on ProSuite yet — top tools members use.`, detail: topToolsCard },
+          { label: "Users", text: n(a.users), detailNote: "Everyone at this agency, with recent activity.", detail: nonMemberUsersCard },
+          { label: "Active users", text: n(act), detailNote: `Users with activity in ${rangeInfo.label.toLowerCase()}.`, detail: nonMemberActiveCard },
+          { label: "Status", text: a.status === "Never logged in" ? "Never" : a.status, detailNote: `Last login: ${a.lastLogin}.`, detail: statusCard },
         ];
         changes = [{ tone: "warn", text: `${a.name} isn't on ProSuite. Outmarket and NowCerts are the most-used tools among members.` }];
       }
