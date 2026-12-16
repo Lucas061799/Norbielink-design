@@ -131,6 +131,18 @@ const FEATURES = [
   { name: "ProSuite", agencies: 58, users: 190, freq: "11 / mo" },
   { name: "Chat with Norbie", agencies: 41, users: 97, freq: "3 / mo" },
 ];
+// Where submissions actually enter the system. The Quote funnel ("Marketplace
+// views → Appetite checks → Submissions → Quotes returned → Bound") only
+// reflects the marketplace-origin path; in reality some agencies file
+// submissions straight from the Norbielink Quotes section without ever hitting
+// Marketplace, and the BTIS Admin team keys some in on an agency's behalf. The
+// Quoting tab shows the full breakdown as a sibling card so the funnel's
+// "Submissions" count ties back to real traffic rather than feeling off.
+const QUOTE_SOURCES = [
+  { name: "Marketplace",              share: 0.68, desc: "Found a market in the Marketplace, then submitted." },
+  { name: "Norbielink direct",        share: 0.22, desc: "Submitted straight from the Quotes section — carrier already picked." },
+  { name: "Admin submitted",          share: 0.10, desc: "Keyed in by the BTIS Admin team on the agency's behalf." },
+];
 // Compact labels for the long LOB names. Used by the donut's centre label
 // when hovered — the full names overflow the inner circle and get cut off;
 // the legend still shows the full name. If a name isn't in the map, the
@@ -2148,26 +2160,14 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         right: `${pct((r(w.active[0] * activeK) / w.total[0]) * 100)}`,
         tone: (r(w.active[0] * activeK) / w.total[0]) < 0.4 ? "warn" as const : "up" as const,
       }));
-      // Internal Overview was wave-mix + funnel only. "Which lines of
-      // business is the whole book writing, and how much from each" is
-      // just as important for the people running Norbielink as it is for
-      // an individual agency, so the LOB donut goes below as a full-width
-      // card. Clicking a slice opens the same per-LOB rank + agency
-      // breakdown the Written premium tile already drills into, so the
-      // donut is a faster visual shortcut to the same data.
+      // Internal Overview = "who's in the book" (wave mix) + "what the book
+      // writes" (LOB donut). The Quote funnel used to sit here as a second
+      // card in the same row, but it's the entire point of the Quoting tab
+      // (one click away, same numbers) so it was pure duplication — matches
+      // the same cleanup we did on the Single-Agency Overview.
       const overviewLobItems = overviewLobRanked.map(l => ({ name: l.name, value: l.value }));
       body = (
         <>
-          <div className={grid2}>
-            <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}
-              onClick={() => openDrilldown({ label: wave ? `${wave.name} agencies` : "Agencies by wave", text: `${snap.total[0]}`, sub: "Total tracked", detailNote: "Active rate per wave. Lower rates flag waves that may need re-engagement.", detail: <Card title="Active rate by wave" c={c}><AgencyList c={c} rows={weakestWaves} /></Card> })}>
-              <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
-            </Card>
-            <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}
-              onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate}% view to bind`, detailNote: `Where people drop off between ${FUNNEL_STEPS[0]} and ${FUNNEL_STEPS[4]}.`, detail: <Card title="Quote funnel · detail" note={`${bindRate}% view to bind`} c={c}><Funnel steps={steps} c={c} showStep /></Card> })}>
-              <Funnel steps={steps} c={c} />
-            </Card>
-          </div>
           <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line for agency breakdown`} c={c}
             exportName="all-agencies - written premium by line"
             onExport={() => [["Line of business", "Premium", "% of book", "Change vs prev"], ...overviewLobRanked.map(l => [l.name, prem(l.value), ((l.value / Math.max(1, premium[0])) * 100).toFixed(1) + "%", (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])]}
@@ -2190,6 +2190,10 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                 });
               }}
             />
+          </Card>
+          <Card title={wave ? `${wave.name} agencies` : "Agencies by wave"} note={`${snap.total[0]} tracked`} c={c}
+            onClick={() => openDrilldown({ label: wave ? `${wave.name} agencies` : "Agencies by wave", text: `${snap.total[0]}`, sub: "Total tracked", detailNote: "Active rate per wave. Lower rates flag waves that may need re-engagement.", detail: <Card title="Active rate by wave" c={c}><AgencyList c={c} rows={weakestWaves} /></Card> })}>
+            <Stacked c={c} legend={["Active", "Logged in, not active", "Never logged in"]} rows={waveRows} />
           </Card>
         </>
       );
@@ -2651,31 +2655,10 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const feats = FEATURES.map(f => ({ name: f.name, value: r(Math.min(f.agencies * featK * Math.min(1.15, Math.max(0.6, activeK)), snap.loggedIn[0])), sub: `${n(f.users * featK)} users · ${f.freq}` }));
       body = (
         <>
-          <div className={grid2}>
-            <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}
-              onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate}% view to bind`, detailNote: `Biggest drop-off: ${FUNNEL_STEPS[drop.i - 1]} → ${FUNNEL_STEPS[drop.i].toLowerCase()}, only ${r(drop.rate * 100)}% carry on.`, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])], detail: <QuoteFunnelDetail steps={steps} c={c} periodLabel={rangeInfo.label.toLowerCase()} bindRate={bindRate} /> })}>
-              <Funnel steps={steps} c={c} showStep />
-            </Card>
-            <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}
-              onClick={() => {
-                const lobRows = LOB.map((l, i) => {
-                  const v = premium[0] * l.share;
-                  const prevV = (premium[1] || v) * l.share;
-                  const dlt = prevV > 0 ? ((v - prevV) / prevV) * 100 + [4.2, -1.8, 6.1, 9.5, -3.4, 2.1][i % 6] : 0;
-                  return { name: l.name, value: v, delta: dlt };
-                });
-                openDrilldown({
-                  label: "Written premium by line",
-                  text: prem(premium[0]),
-                  sub: "Total this range",
-                  detailNote: `${lobRows[0].name} leads at ${pct(lobRows[0].value / premium[0] * 100)} of the book. 6 lines ranked by premium.`,
-                  exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...lobRows.map(l => [l.name, prem(l.value), pct((l.value / premium[0]) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])],
-                  detail: <RankedDetail rows={lobRows} c={c} periodLabel={rangeInfo.label.toLowerCase()} valueHeader="Premium" valueFmt={prem} upLabel="lines up" downLabel="lines down" unitSingular="line" renderFocus={row => <LobFocus row={row} totalPremium={premium[0]} agencies={AGENCIES} c={c} periodLabel={rangeInfo.label.toLowerCase()} />} />,
-                });
-              }}>
-              <Bars items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
-            </Card>
-          </div>
+          <Card title="Quote funnel" note={`${bindRate}% view to bind`} c={c}
+            onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate}% view to bind`, detailNote: `Biggest drop-off: ${FUNNEL_STEPS[drop.i - 1]} → ${FUNNEL_STEPS[drop.i].toLowerCase()}, only ${r(drop.rate * 100)}% carry on.`, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])], detail: <QuoteFunnelDetail steps={steps} c={c} periodLabel={rangeInfo.label.toLowerCase()} bindRate={bindRate} /> })}>
+            <Funnel steps={steps} c={c} showStep />
+          </Card>
           <Card title="Most-used features" note={`Agencies using each, of ${snap.loggedIn[0]} logged in`} c={c}
             onClick={() => {
               const rows = FEATURES.map((f, i) => {
@@ -2959,45 +2942,6 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           )}
         </Card>
       );
-      // Deterministic policy roster for this agency, aligned with the Quoting
-      // tab's generator so Overview and Quoting show the same clients. Used
-      // by the Recent policies body card and the Bound policies tile.
-      const submissionsN   = Math.max(0, Math.round(funnel[2][0]));
-      const boundN         = Math.max(0, Math.round(funnel[4][0]));
-      const returnedN      = Math.max(0, Math.round(funnel[3][0]));
-      const OV_FIRST = ["Harbor", "Cedar", "Pine", "Blue", "Granite", "Sunset", "Lakeside", "Northwind", "Summit", "Ridge", "Meadow", "Bay", "Vista", "Oak", "Highland", "River"];
-      const OV_LAST  = ["Builders", "Logistics", "Dental", "Family Trust", "Realty", "Automotive", "Marketing", "Café", "Fitness", "Construction", "Boutique", "Studio", "Clinic", "Workshop", "Trading", "Partners"];
-      const overviewPolicies = Array.from({ length: submissionsN }, (_, k) => {
-        const base = ((k + 1) * 2654435761 + a.name.length * 16777619 + i * 97) >>> 0;
-        const fn = OV_FIRST[base % OV_FIRST.length];
-        const ln = OV_LAST[(base >>> 7) % OV_LAST.length];
-        const lob = LOB[(base >>> 14) % LOB.length];
-        // All premium values in this file are kept in fractional millions —
-        // prem(0.025) renders "$25K", prem(1.3) renders "$1.3M". A single
-        // policy's premium is a small fraction of the LOB's share of the
-        // agency's book (≈ book × share ÷ #policies in that stage), with a
-        // ±50% jitter so no two policies read identically.
-        const baseBand = Math.max(0.001, (premium[0] * lob.share) / Math.max(1, boundN || returnedN || submissionsN));
-        const jitter = 0.5 + ((base >>> 20) % 100) / 100;
-        const premium$ = baseBand * jitter;
-        const daysAgo = (base >>> 22) % 30;
-        const stage = k < boundN ? "Bound" : k < returnedN ? "Quoted" : "Submitted";
-        return { client: `${fn} ${ln}`, lob: lob.name, premium$, daysAgo, stage };
-      });
-      const ovDateLabel = (d: number) => d === 0 ? "today" : d === 1 ? "yesterday" : d < 7 ? `${d} days ago` : d < 14 ? "1 week ago" : d < 30 ? `${Math.round(d / 7)} weeks ago` : "1 month ago";
-      const boundPolicies = overviewPolicies.filter(p => p.stage === "Bound").sort((x, y) => x.daysAgo - y.daysAgo);
-      const recentBoundCard = (
-        <Card title={`${boundN} policies bound`} note={`${prem(boundPolicies.reduce((s, p) => s + p.premium$, 0))} in written premium`} c={c}>
-          {boundPolicies.length > 0
-            ? <AgencyList c={c} rows={boundPolicies.map(p => ({
-                name: p.client,
-                sub: `${p.lob} · bound ${ovDateLabel(p.daysAgo)}`,
-                right: prem(p.premium$),
-                tone: "up" as const,
-              }))} />
-            : <div className="text-[13px] py-2" style={{ color: c.faint }}>No policies bound in {rangeInfo.label.toLowerCase()}.</div>}
-        </Card>
-      );
       tiles = [
         { label: "Quotes bound", v: funnel[4], detailNote: `${a.name}'s view-to-bind funnel in ${rangeInfo.label.toLowerCase()}. ${bindRate.toFixed(1)}% end-to-end.`, detail: funnelDetail, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])] },
         { label: "Written premium", v: premium, fmt: prem, detailNote: `${agencyLobRanked[0].name} leads at ${pct(agencyLobRanked[0].value / Math.max(1, premium[0]) * 100)} of this agency's book.`, detail: premDetail, exportRows: () => [["LOB", "Premium", "% of book", "Change vs prev"], ...agencyLobRanked.map(l => [l.name, prem(l.value), pct((l.value / Math.max(1, premium[0])) * 100), (l.delta >= 0 ? "+" : "") + l.delta.toFixed(1) + "%"])] },
@@ -3007,13 +2951,11 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       // grid-cols-4 (which would leave an empty 4th cell) with grid-cols-3.
       tilesOverride = <Tiles items={tiles} c={c} onPick={setPicked} cols="lg:grid-cols-3" />;
       changes = [statusLine, ...movers(tiles).slice(0, 2)];
-      // Row 1: Quote funnel + Recent policies bound (activity + closed deals).
-      // Row 2: Written premium by line (book composition at a glance).
-      // The LOB donut lives here, not on Quoting — "what lines is this agency
-      // writing, and how much from each" is the first question anyone opening
-      // a report asks, so it belongs on the summary page. Clicking a slice
-      // opens a per-producer top-contributor breakdown (the "who's driving
-      // that line" question that the dollar + share view can't answer).
+      // Overview body = "what's in the book." Recent policies moved to the
+      // Quoting tab (that's where submissions/returned/bound live); Quote
+      // funnel was already there. The LOB donut's click → per-producer
+      // top-contributor breakdown answers the "who's driving that line"
+      // question the dollar + share view can't.
       const overviewLobDonutItems = LOB.map(l => ({ name: l.name, value: premium[0] * l.share }));
       const overviewRoster = USERS.filter(u => u.agency === a.name);
       const overviewProducers = overviewRoster.filter(u => u.logins30 > 0).length > 0
@@ -3055,47 +2997,20 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         });
       };
       body = (
-        <>
-          <div className={grid2}>
-            <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% view to bind`} c={c}
-              onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate.toFixed(1)}% view to bind`, detailNote: `${a.name}'s funnel by stage with drop-off and bind-rate trend.`, detail: funnelDetail })}>
-              <Funnel steps={steps} c={c} />
-            </Card>
-            <Card title="Recent policies bound" note={`${boundN} in ${rangeInfo.label.toLowerCase()}`} c={c}
-              onClick={() => openDrilldown({ label: "Bound policies", text: n(boundN), sub: `${prem(boundPolicies.reduce((s, p) => s + p.premium$, 0))} in written premium`, detailNote: `All policies bound by ${a.name} in ${rangeInfo.label.toLowerCase()}, ranked most recent first.`, detail: recentBoundCard, exportRows: () => [["Client", "LOB", "Premium", "Days ago"], ...boundPolicies.map(p => [p.client, p.lob, prem(p.premium$), String(p.daysAgo)])] })}>
-              {boundPolicies.length > 0
-                ? <div className="space-y-2 pt-1">
-                    {boundPolicies.slice(0, 5).map((p, k) => (
-                      <div key={k} className="flex items-center justify-between gap-3 text-[13px]">
-                        <div className="min-w-0">
-                          <div className="truncate font-medium" style={{ color: c.heading }}>{p.client}</div>
-                          <div className="text-[11.5px]" style={{ color: c.faint }}>{p.lob} · {ovDateLabel(p.daysAgo)}</div>
-                        </div>
-                        <span className="tabular-nums font-semibold flex-shrink-0" style={{ color: c.razz }}>{prem(p.premium$)}</span>
-                      </div>
-                    ))}
-                    {boundPolicies.length > 5 && (
-                      <div className="text-[12px] pt-2" style={{ color: c.faint }}>+ {boundPolicies.length - 5} more · click to see all</div>
-                    )}
-                  </div>
-                : <div className="text-[13px] py-2" style={{ color: c.faint }}>No policies bound in {rangeInfo.label.toLowerCase()}.</div>}
-            </Card>
-          </div>
-          <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line to see top contributors`} c={c}
-            exportName={`${a.name} - written premium by line`}
-            onExport={() => [["Line of business", "Premium", "% of book"], ...LOB.map(l => [l.name, prem(premium[0] * l.share), (l.share * 100).toFixed(1) + "%"])]}
-          >
-            <LobDonut
-              items={overviewLobDonutItems}
-              fmt={prem}
-              c={c}
-              size={220}
-              legendCols={2}
-              shortFor={(nm) => LOB_SHORT[nm] ?? nm}
-              onPick={(it) => openOverviewLobDetail(it.name, it.value)}
-            />
-          </Card>
-        </>
+        <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line to see top contributors`} c={c}
+          exportName={`${a.name} - written premium by line`}
+          onExport={() => [["Line of business", "Premium", "% of book"], ...LOB.map(l => [l.name, prem(premium[0] * l.share), (l.share * 100).toFixed(1) + "%"])]}
+        >
+          <LobDonut
+            items={overviewLobDonutItems}
+            fmt={prem}
+            c={c}
+            size={220}
+            legendCols={2}
+            shortFor={(nm) => LOB_SHORT[nm] ?? nm}
+            onPick={(it) => openOverviewLobDetail(it.name, it.value)}
+          />
+        </Card>
       );
     } else if (curTab === "Adoption") {
       // Build the full per-agency user roster: real names from USERS first,
@@ -3390,11 +3305,6 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         </>
       );
     } else if (curTab === "Quoting") {
-      const funnelCard = (
-        <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average`} c={c}>
-          <Funnel steps={steps} c={c} showStep />
-        </Card>
-      );
       const premByLob = (
         <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
           <Donut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
@@ -3452,21 +3362,41 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         { label: "Quotes bound", v: funnel[4], detailNote: "Policies bound in this range.", detail: boundCardList, exportRows: policyExport(r => r.stage === "Bound") },
         { label: "Written premium", v: premium, fmt: prem, detailNote: "Bound premium, by line of business.", detail: premByLob },
       ];
-      void funnelCard;
       changes = steps[0] > 0
         ? [...movers(tiles), { tone: bindRate >= portalBind ? "up" : "warn", text: `Bind rate is ${bindRate.toFixed(1)}%. The average across all agencies is ${portalBind.toFixed(1)}%.` }]
         : [{ tone: "warn", text: `No quoting activity in ${rangeInfo.label.toLowerCase()}.` }];
-      // Quoting = the funnel. The "Written premium by line" donut used to
-      // live here too, but it's the same chart Overview shows at the top of
-      // the report — duplicating it here was redundant. The book-composition
-      // question belongs on Overview; this tab's job is to show how the
-      // funnel converts at every stage, so the funnel takes the full row.
-      // "Features in use" was dropped earlier for the same reason: once the
-      // card wasn't carrying unique information it didn't belong here.
+      // Quoting = the funnel + what actually got bound. "Written premium by
+      // line" lives on Overview as a donut (same book-composition story, no
+      // reason to repeat it here). Recent policies bound moved from Overview
+      // to here because this is the tab whose tiles already count submissions
+      // / returned / bound — the closed-this-period list belongs with them.
+      const bound = policyRows.filter(r => r.stage === "Bound").sort((x, y) => x.daysAgo - y.daysAgo);
+      const boundPremiumTotal = bound.reduce((s, r) => s + r.premium$, 0);
       body = (
-        <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average`} c={c}>
-          <Funnel steps={steps} c={c} showStep />
-        </Card>
+        <>
+          <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average`} c={c}>
+            <Funnel steps={steps} c={c} showStep />
+          </Card>
+          <Card title="Recent policies bound" note={`${bound.length} in ${rangeInfo.label.toLowerCase()} · ${prem(boundPremiumTotal)} written`} c={c}
+            onClick={() => openDrilldown({ label: "Bound policies", text: n(bound.length), sub: `${prem(boundPremiumTotal)} in written premium`, detailNote: `All policies bound by ${a.name} in ${rangeInfo.label.toLowerCase()}, ranked most recent first.`, detail: boundCardList, exportRows: policyExport(r => r.stage === "Bound") })}>
+            {bound.length > 0
+              ? <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 pt-1">
+                  {bound.slice(0, 6).map((p, k) => (
+                    <div key={k} className="flex items-center justify-between gap-3 text-[13px]">
+                      <div className="min-w-0">
+                        <div className="truncate font-medium" style={{ color: c.heading }}>{p.client}</div>
+                        <div className="text-[11.5px]" style={{ color: c.faint }}>{p.lob} · {dateLabel(p.daysAgo)}</div>
+                      </div>
+                      <span className="tabular-nums font-semibold flex-shrink-0" style={{ color: c.razz }}>{prem(p.premium$)}</span>
+                    </div>
+                  ))}
+                  {bound.length > 6 && (
+                    <div className="text-[12px] pt-2 sm:col-span-2" style={{ color: c.faint }}>+ {bound.length - 6} more · click to see all</div>
+                  )}
+                </div>
+              : <div className="text-[13px] py-2" style={{ color: c.faint }}>No policies bound in {rangeInfo.label.toLowerCase()}.</div>}
+          </Card>
+        </>
       );
     } else {
       if (pro) {
