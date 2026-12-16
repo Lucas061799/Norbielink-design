@@ -3009,10 +3009,51 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       changes = [statusLine, ...movers(tiles).slice(0, 2)];
       // Row 1: Quote funnel + Recent policies bound (activity + closed deals).
       // Row 2: Written premium by line (book composition at a glance).
-      // The LOB donut used to live only in Quoting, but "what lines is this
-      // agency writing, and how much from each" is the first question anyone
-      // opening an agency's report asks — it belongs on Overview too.
+      // The LOB donut lives here, not on Quoting — "what lines is this agency
+      // writing, and how much from each" is the first question anyone opening
+      // a report asks, so it belongs on the summary page. Clicking a slice
+      // opens a per-producer top-contributor breakdown (the "who's driving
+      // that line" question that the dollar + share view can't answer).
       const overviewLobDonutItems = LOB.map(l => ({ name: l.name, value: premium[0] * l.share }));
+      const overviewRoster = USERS.filter(u => u.agency === a.name);
+      const overviewProducers = overviewRoster.filter(u => u.logins30 > 0).length > 0
+        ? overviewRoster.filter(u => u.logins30 > 0)
+        : overviewRoster;
+      const overviewLobContributors = (lobName: string, lobValue: number) => {
+        if (overviewProducers.length === 0) return [] as { user: typeof USERS[number]; amount: number }[];
+        const weights = overviewProducers.map(u => {
+          const seed = (u.name.length * 2654435761 + lobName.length * 16777619 + i * 97) >>> 0;
+          const jitter = 0.6 + ((seed >>> 3) % 80) / 100;
+          return Math.max(1, u.logins30) * jitter;
+        });
+        const sum = weights.reduce((s, w) => s + w, 0) || 1;
+        return overviewProducers.map((u, idx) => ({ user: u, amount: (weights[idx] / sum) * lobValue }))
+          .sort((x, y) => y.amount - x.amount);
+      };
+      const openOverviewLobDetail = (lobName: string, lobValue: number) => {
+        const rows = overviewLobContributors(lobName, lobValue);
+        const topShare = rows.length && lobValue > 0 ? (rows[0].amount / lobValue) * 100 : 0;
+        const detail = (
+          <Card title={`${lobName} · top contributors`} note={`${prem(lobValue)} written · ${rows.length} producer${rows.length === 1 ? "" : "s"} contributed`} c={c}>
+            {rows.length > 0
+              ? <AgencyList c={c} rows={rows.map(r => ({
+                  name: r.user.name,
+                  sub: `${r.user.role} · ${r.user.email}`,
+                  right: `${prem(r.amount)} · ${lobValue > 0 ? ((r.amount / lobValue) * 100).toFixed(1) : "0.0"}%`,
+                  tone: "up" as const,
+                }))} />
+              : <div className="text-[13px] py-2" style={{ color: c.faint }}>No active producers on this line in {rangeInfo.label.toLowerCase()}.</div>}
+          </Card>
+        );
+        openDrilldown({
+          label: `${lobName} written`,
+          text: prem(lobValue),
+          sub: rows[0] ? `${rows[0].user.name.split(" ")[0]} leads at ${topShare.toFixed(1)}%` : `${a.name}`,
+          detailNote: `Who at ${a.name} wrote ${lobName} premium in ${rangeInfo.label.toLowerCase()}.`,
+          detail,
+          exportRows: () => [["Producer", "Role", "Email", "Premium", "% of LOB"], ...rows.map(r => [r.user.name, r.user.role, r.user.email, prem(r.amount), lobValue > 0 ? ((r.amount / lobValue) * 100).toFixed(1) + "%" : "0%"])],
+        });
+      };
       body = (
         <>
           <div className={grid2}>
@@ -3051,6 +3092,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               size={220}
               legendCols={2}
               shortFor={(nm) => LOB_SHORT[nm] ?? nm}
+              onPick={(it) => openOverviewLobDetail(it.name, it.value)}
             />
           </Card>
         </>
@@ -3414,83 +3456,17 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       changes = steps[0] > 0
         ? [...movers(tiles), { tone: bindRate >= portalBind ? "up" : "warn", text: `Bind rate is ${bindRate.toFixed(1)}%. The average across all agencies is ${portalBind.toFixed(1)}%.` }]
         : [{ tone: "warn", text: `No quoting activity in ${rangeInfo.label.toLowerCase()}.` }];
-      // Per-LOB top-contributor drill-down: when the user clicks a donut
-      // slice (or its legend row), show who at this agency actually wrote
-      // that line's premium — producer-level accountability that the
-      // $ / % view can't surface on its own. Shares per user within each
-      // LOB are deterministic from the user's login activity and a
-      // name+LOB seed, so the same slice always shows the same top
-      // contributor across reloads. Total across users matches the
-      // LOB's donut value.
-      const agencyRoster = USERS.filter(u => u.agency === a.name);
-      const quotingActive = agencyRoster.filter(u => u.logins30 > 0);
-      const producerPool  = quotingActive.length > 0 ? quotingActive : agencyRoster;
-      const lobContributors = (lobName: string, lobValue: number) => {
-        if (producerPool.length === 0) return [] as { user: typeof USERS[number]; amount: number }[];
-        const weights = producerPool.map(u => {
-          const seed = (u.name.length * 2654435761 + lobName.length * 16777619 + i * 97) >>> 0;
-          const jitter = 0.6 + ((seed >>> 3) % 80) / 100;
-          const base = Math.max(1, u.logins30);
-          return base * jitter;
-        });
-        const sum = weights.reduce((s, w) => s + w, 0) || 1;
-        return producerPool.map((u, idx) => ({ user: u, amount: (weights[idx] / sum) * lobValue }))
-          .sort((x, y) => y.amount - x.amount);
-      };
-      const openLobDetail = (lobName: string, lobValue: number) => {
-        const rows = lobContributors(lobName, lobValue);
-        const topShare = rows.length && lobValue > 0 ? (rows[0].amount / lobValue) * 100 : 0;
-        const detail = (
-          <Card title={`${lobName} · top contributors`} note={`${prem(lobValue)} written · ${rows.length} producer${rows.length === 1 ? "" : "s"} contributed`} c={c}>
-            {rows.length > 0
-              ? <AgencyList c={c} rows={rows.map(r => ({
-                  name: r.user.name,
-                  sub: `${r.user.role} · ${r.user.email}`,
-                  right: `${prem(r.amount)} · ${lobValue > 0 ? ((r.amount / lobValue) * 100).toFixed(1) : "0.0"}%`,
-                  tone: "up" as const,
-                }))} />
-              : <div className="text-[13px] py-2" style={{ color: c.faint }}>No active producers on this line in {rangeInfo.label.toLowerCase()}.</div>}
-          </Card>
-        );
-        openDrilldown({
-          label: `${lobName} written`,
-          text: prem(lobValue),
-          sub: rows[0] ? `${rows[0].user.name.split(" ")[0]} leads at ${topShare.toFixed(1)}%` : `${a.name}`,
-          detailNote: `Who at ${a.name} wrote ${lobName} premium in ${rangeInfo.label.toLowerCase()}.`,
-          detail,
-          exportRows: () => [["Producer", "Role", "Email", "Premium", "% of LOB"], ...rows.map(r => [r.user.name, r.user.role, r.user.email, prem(r.amount), lobValue > 0 ? ((r.amount / lobValue) * 100).toFixed(1) + "%" : "0%"])],
-        });
-      };
-      // Quoting tab used to have a "Features in use" card below the funnel
-      // and LOB cards — a binary "Marketplace ✓ In use / Policies ✓ In use"
-      // checklist. Every active agency opens the basic modules, so that
-      // card was 0-info filler. Dropped it; funnel + LOB are what this tab
-      // is actually about.
-      // Stacked (not side-by-side) — a 5-row funnel and a 15-slice donut
-      // with a tall legend never match heights in a grid row, which reads
-      // as broken. Full-width each gives both their natural shape: funnel
-      // horizontal and compact, donut centred with a 2-column legend that
-      // keeps the card roughly the same visual weight as the funnel row.
+      // Quoting = the funnel. The "Written premium by line" donut used to
+      // live here too, but it's the same chart Overview shows at the top of
+      // the report — duplicating it here was redundant. The book-composition
+      // question belongs on Overview; this tab's job is to show how the
+      // funnel converts at every stage, so the funnel takes the full row.
+      // "Features in use" was dropped earlier for the same reason: once the
+      // card wasn't carrying unique information it didn't belong here.
       body = (
-        <>
-          <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average`} c={c}>
-            <Funnel steps={steps} c={c} showStep />
-          </Card>
-          <Card title="Written premium by line" note={`${prem(premium[0])} total · click a line to see top contributors`} c={c}
-            exportName={`${a.name} - written premium by line`}
-            onExport={() => [["Line of business", "Premium", "% of book"], ...LOB.map(l => [l.name, prem(premium[0] * l.share), ((l.share) * 100).toFixed(1) + "%"])]}
-          >
-            <LobDonut
-              items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))}
-              fmt={prem}
-              c={c}
-              size={240}
-              legendCols={2}
-              shortFor={(nm) => LOB_SHORT[nm] ?? nm}
-              onPick={(it) => openLobDetail(it.name, it.value)}
-            />
-          </Card>
-        </>
+        <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average`} c={c}>
+          <Funnel steps={steps} c={c} showStep />
+        </Card>
       );
     } else {
       if (pro) {
