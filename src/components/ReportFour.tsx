@@ -3243,29 +3243,29 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             detail: (
               <div className="space-y-4">
                 <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${c.line}` }}>
-                  <div className="grid items-center gap-x-6 px-4 py-2.5 text-[11px] uppercase font-semibold" style={{ color: c.faint, background: c.track, borderBottom: `1px solid ${c.line}`, letterSpacing: "0.06em", gridTemplateColumns: "minmax(200px, 320px) 70px 80px 80px 110px" }}>
+                  <div className="grid items-center gap-x-6 px-4 py-2.5 text-[11px] uppercase font-semibold" style={{ color: c.faint, background: c.track, borderBottom: `1px solid ${c.line}`, letterSpacing: "0.06em", gridTemplateColumns: "minmax(180px, 295px) 70px 80px 80px 110px" }}>
                     <span>Producer</span>
-                    <span className="text-right">Quotes</span>
-                    <span className="text-right">Bind rate</span>
-                    <span className="text-right">Avg prem</span>
-                    <span className="text-right">Written</span>
+                    <span className="text-center">Quotes</span>
+                    <span className="text-center">Bind rate</span>
+                    <span className="text-center">Avg prem</span>
+                    <span className="text-center">Written</span>
                   </div>
                   {producerRows.map((r, i) => {
                     const rateDelta = r.bindRatePct - producerAvgBindRate;
                     return (
                       <button key={r.user.email} type="button" onClick={() => openProducerDetail(r)}
                         className="w-full grid items-center gap-x-6 px-4 py-2.5 text-[13.5px] text-left cursor-pointer transition-colors"
-                        style={{ gridTemplateColumns: "minmax(200px, 320px) 70px 80px 80px 110px", background: "transparent", borderTop: i > 0 ? `1px solid ${c.line}` : undefined }}
+                        style={{ gridTemplateColumns: "minmax(180px, 295px) 70px 80px 80px 110px", background: "transparent", borderTop: i > 0 ? `1px solid ${c.line}` : undefined }}
                         onMouseEnter={e => (e.currentTarget.style.background = c.track)}
                         onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                         <div className="min-w-0">
                           <div className="truncate font-medium" style={{ color: c.heading }}>{r.user.name}</div>
                           <div className="text-[12px] truncate" style={{ color: c.faint }}>{r.user.role} · {r.user.agency}</div>
                         </div>
-                        <span className="tabular-nums text-right" style={{ color: c.text }}>{r.quotesMade}</span>
-                        <span className="tabular-nums text-right" style={{ color: rateDelta >= 0 ? c.up : c.down, fontWeight: 600 }}>{r.bindRatePct.toFixed(1)}%</span>
-                        <span className="tabular-nums text-right" style={{ color: c.text }}>{prem(r.avgPremium)}</span>
-                        <span className="tabular-nums text-right font-semibold" style={{ color: c.heading }}>{prem(r.writtenPremium)}</span>
+                        <span className="tabular-nums text-center" style={{ color: c.text }}>{r.quotesMade}</span>
+                        <span className="tabular-nums text-center" style={{ color: rateDelta >= 0 ? c.up : c.down, fontWeight: 600 }}>{r.bindRatePct.toFixed(1)}%</span>
+                        <span className="tabular-nums text-center" style={{ color: c.text }}>{prem(r.avgPremium)}</span>
+                        <span className="tabular-nums text-center font-semibold" style={{ color: c.heading }}>{prem(r.writtenPremium)}</span>
                       </button>
                     );
                   })}
