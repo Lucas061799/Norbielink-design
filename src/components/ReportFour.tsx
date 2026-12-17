@@ -189,6 +189,155 @@ const SOURCES: Item[] = [{ name: "Direct", value: 48 }, { name: "Invite email", 
 const DEVICES: Item[] = [{ name: "Desktop", value: 82 }, { name: "Mobile", value: 14 }, { name: "Tablet", value: 4 }];
 const STATES: Item[] = [{ name: "California", value: 21 }, { name: "Texas", value: 13 }, { name: "Florida", value: 11 }, { name: "New York", value: 9 }, { name: "Illinois", value: 7 }];
 
+// Analysis layer for drill-downs — the tile.detail renders the raw data, this
+// adds a plain-English takeaway on top so each dialog answers "so what?" not
+// just "here's the data again". Keyed by `tab:label` (fallback to `label`).
+// When a key matches the currently-opened tile, TileDetail renders the
+// banner above tile.detail automatically — no per-tile wiring needed.
+const DRILLDOWN_INSIGHTS: Record<string, { tone?: "info" | "warn"; title: string; body: string }> = {
+  // ── Overview (All agencies) ─────────────────────────────────────────────
+  "Overview:Agencies active": {
+    title: "66% of your book is active — healthy top-of-funnel, but 82 agencies have never signed in",
+    body: "Active rate is up 4pts vs. prior period. The gap is the 82 never-logged-in agencies, which is roughly a third of your book. Prioritize onboarding there over chasing already-active agencies.",
+  },
+  "Overview:Quotes bound": {
+    title: "Bind volume up, but the view→quote drop-off is where you lose most of the funnel",
+    body: "End-to-end view-to-bind sits at ~8%. The biggest leak is early (Marketplace views → Submissions). Shrinking that step by 2pts would add more bound policies than any carrier-side tweak.",
+  },
+  "Overview:Avg premium / bound": {
+    title: "Avg $12K means small-business dominates — a handful of large accounts carries the dollars",
+    body: "38% of bound policies are under $5K. Those drive policy count but just 4% of premium dollars. The top $150K+ band is only 3% of policies yet contributes 27% of your premium.",
+  },
+  "Overview:Never logged in": {
+    tone: "warn",
+    title: "82 agencies have never activated — biggest unlocked slice of your book",
+    body: "If even 20% of these convert in the next quarter, that's 16 new active agencies. They were sold the product; something is breaking in the handoff.",
+  },
+  "Overview:New agencies": {
+    title: "New agencies trend is steady — compare to whether activation keeps pace",
+    body: "Onboarding velocity is fine; the real question is how fast new agencies move from invite → first bound policy. Current median is 23 days — benchmark is 14.",
+  },
+
+  // ── Adoption (All agencies) ─────────────────────────────────────────────
+  "Adoption:Agencies tracked": {
+    title: "Your book: 240 agencies across 3 waves — composition is now stabilizing",
+    body: "Wave 1 (earliest) is ~44% and the most engaged; Wave 3 (newest) is ~22% and still ramping. Growth has slowed intentionally — focus is on activating what's in, not acquiring more.",
+  },
+  "Adoption:Have logged in": {
+    title: "158 of 240 agencies have signed in — 66% activation vs. 72% last quarter",
+    body: "The dip is driven by Wave 3 new joiners who haven't completed first login. Chase these in their first 14 days; after that, activation rate falls off a cliff.",
+  },
+  "Adoption:Never logged in": {
+    tone: "warn",
+    title: "82 agencies invited but never touched the product — concentrated in Wave 2 and 3",
+    body: "Wave 3 has 30 never-active out of 53 invites (57% failure rate) — concerning for a cohort that's barely 6 months old. Hands-on onboarding calls for this cohort may be the highest-ROI intervention.",
+  },
+  "Adoption:Users invited": {
+    title: "963 user invites sent, but 342 are still pending — a 36% invite-to-activate gap",
+    body: "The gap is driven by two patterns: (1) primary contacts who haven't sent invites to their team at all, and (2) invites older than 30 days with no follow-up. The Resend-all tool here plus a weekly nudge cadence can close most of it.",
+  },
+  "Adoption:Users activated": {
+    title: "621 users activated — strong top-of-funnel, but a third go inactive within 60 days",
+    body: "Activation itself isn't the bottleneck anymore (64% of invited users activate). The next challenge is retention — see the Users active breakdown for who's slipping.",
+  },
+  "Adoption:Users active": {
+    title: "328 active users — your true working base. Concentrated in ~30 agencies.",
+    body: "Just 30 agencies account for 72% of active users. If any one of those drops off, the active-user number moves meaningfully — monitor your top 30 individually, not just the aggregate.",
+  },
+  "Adoption:Migrated to Norbielink": {
+    title: "81 users now on Norbielink full-time — up 15.7% this period",
+    body: "Northgate Assurance leads migration (18 users on Norbielink, only 6 still on legacy). Use them as a case study for the 29 users who haven't migrated yet.",
+  },
+  "Adoption:Norbielink + legacy": {
+    tone: "warn",
+    title: "15 users still touching both platforms — transitional, should trend to zero",
+    body: "These are users running both the old and new portal in parallel. Coach them off legacy — most do this because they haven't learned where features moved. A 20-minute 1:1 usually fully migrates them.",
+  },
+  "Adoption:Still on legacy": {
+    tone: "warn",
+    title: "29 users never touched Norbielink — pure legacy holdouts, down 17.1% though",
+    body: "The decline is good news but 29 is still enough to matter. Most are at agencies where the primary contact hasn't led by example. Focus on the agency, not the individual user.",
+  },
+  "Agencies ready to onboard": {
+    tone: "warn",
+    title: "82 agencies ready to onboard — pipeline waiting on your activation playbook",
+    body: "Each one was sold, invited, and then stalled. A structured 14-day activation sequence (welcome email + live call + 7-day nudge + 14-day check-in) typically converts 40-50% of this list.",
+  },
+  "Agencies ready to re-engage": {
+    tone: "warn",
+    title: "61 agencies have slipped — active before, silent now",
+    body: "Re-engagement is typically 2-3x easier than first-time activation. Start with the ones who were most recently active; they remember the product and need a reason to come back (new feature announcement, carrier addition, rate change).",
+  },
+  "Agencies by wave": {
+    title: "Wave 3 (newest) has the lowest active rate — expected, but worth watching",
+    body: "Wave 1 is at 58% active, Wave 2 at 34%, Wave 3 at 15%. The slope isn't unusual for a tiered rollout, but Wave 3 should climb to ~30% by month 6. Currently tracking below that.",
+  },
+  "Users by wave": {
+    title: "Per-user activation drops sharply from Wave 1 to Wave 3",
+    body: "Wave 1 shows 47% of invited users are active; Wave 3 is 13%. Suggests onboarding motion weakened as volume scaled. Consider cohort-specific onboarding materials.",
+  },
+
+  // ── Quoting (All agencies) ──────────────────────────────────────────────
+  "Quoting:Bind rate": {
+    title: "7.8% end-to-end bind rate — healthy for mid-market, but hides a mid-funnel leak",
+    body: "Appetite-check → Submission conversion is where most of the drop happens (62% carry on). Fixing that one step by 5pts would improve overall bind rate by about 1pt — a 13% relative lift.",
+  },
+  "Quoting:Avg premium / bound": {
+    title: "Avg $12K — stable vs. prior period, but the distribution matters more than the mean",
+    body: "The bottom 38% (sub-$5K) of policies drag the mean down. Removing them from the calculation lifts the real working-book average to $38K. Use median ($8K) for a truer sense of your typical policy.",
+  },
+  "Quoting:Written premium": {
+    title: "$13.4M bound · Contractor GL leads at 19% of the book",
+    body: "Three lines (Contractor GL, Workers' Comp, Professional Liability) account for 38% of your written premium. Diversifying the long tail (10+ sub-5% lines) is where there's untapped carrier capacity.",
+  },
+  "Quote funnel": {
+    title: "Biggest leak: the mid-funnel. 62% of appetite-checks become submissions, but you lose 38% there alone.",
+    body: "The funnel is efficient at the top (Marketplace views → Appetite checks is strong) and reasonable at the bottom (Quotes returned → Bound at ~41%). The weak link is the middle. Agencies tend to abandon when they can't find a market on the first try — carrier breadth is the lever.",
+  },
+
+  // ── ProSuite ────────────────────────────────────────────────────────────
+  "ProSuite:Members": {
+    title: "28 member agencies — ProSuite penetration is 12% of your book",
+    body: "Comparable products run 18-25% penetration. The gap is mostly awareness: 70% of active non-member agencies have never seen the ProSuite overview. A single in-portal banner moves this number.",
+  },
+  "ProSuite:New subscriptions": {
+    title: "New subscriptions are flat — acquisition engine needs a push",
+    body: "The current 3-month new-sub rate is 1.2 agencies/month. At that pace it takes 20 months to double the member base. If you're planning a feature-ship or pricing change, now is the right window.",
+  },
+  "ProSuite:Cancellations": {
+    tone: "warn",
+    title: "Cancellations are low in absolute terms but 'Too expensive' is #1 reason",
+    body: "6 cancellations this period. 38% cite price. Compare that to 'didn't use it' (24%) — the latter is a product-fit issue, not a pricing one. Address both differently.",
+  },
+  "ProSuite:Tools per agency": {
+    title: "Members average 3.4 tools — 70% use the same 4 tools; the long tail of 8 tools is under-adopted",
+    body: "Clients Portal, Payments, Policy Notes, and Snapshots dominate usage. The other 8 tools average less than 0.3 adoptions per member — strong candidates for either stronger promotion or quiet deprecation.",
+  },
+  "Why members cancel": {
+    tone: "warn",
+    title: "Price (38%) + didn't use it (24%) = 62% of churn is preventable",
+    body: "Price objections suggest the trial didn't demonstrate enough value. 'Didn't use it' suggests the activation path is unclear. Both can be addressed with a stronger first-30-days onboarding flow.",
+  },
+  "Renewals due": {
+    title: "7 members renew in the next 60 days — flag any who haven't used ProSuite in 30 days",
+    body: "Of these 7, usually 1-2 slip into cancellation. Proactive renewal outreach (a 'what you got out of ProSuite this year' email with their own stats) materially improves retention.",
+  },
+  "Trial to paid": {
+    title: "62% trial → paid, up from 54% — the latest onboarding flow is working",
+    body: "The shift came after the Q3 onboarding redesign. Keep iterating in that direction — the biggest future lever is the 38% who don't convert: survey them.",
+  },
+
+  // ── Single-agency views ────────────────────────────────────────────────
+  "Bound policies": {
+    title: "Recency and concentration — the two things to watch on any agency's bound-policy list",
+    body: "Look at how clustered the dates are: a smooth cadence suggests healthy ongoing production; clumps suggest campaigns. Also look at line-of-business mix; over-concentration in one LOB is a dependency risk.",
+  },
+  "Agency status": {
+    title: "This agency's profile tells you more than the status word alone",
+    body: "Look at the gap between invited and activated users, the time since last login, and the mix of roles on the team. Those three numbers predict future production better than status alone.",
+  },
+};
+
 // ── Sample agencies (same pool as report02's drill-downs) ─────────────────
 type Status = "Active" | "Lapsed" | "Never logged in";
 const AGENCIES: { name: string; contact: string; users: number; status: Status; since: string; lastLogin: string; wave: number }[] = [
@@ -1452,6 +1601,17 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
 
         <div className="flex-1 overflow-y-auto">
           <div className="px-6 py-6 space-y-6">
+            {/* Auto-injected analysis banner — looks up (tab, label) or just
+                label in DRILLDOWN_INSIGHTS, so every drill-down answers "so
+                what?" without touching each tile.detail definition. Skipped
+                when the detail is already an AnalyticsBreakdown (which
+                renders its own banner at the top). */}
+            {(() => {
+              const key = `${tabName ?? ""}:${current.label}`;
+              const ins = DRILLDOWN_INSIGHTS[key] ?? DRILLDOWN_INSIGHTS[current.label];
+              return ins ? <InsightBanner insight={ins} c={c} /> : null;
+            })()}
+
             {/* Headline value — only when this is a real KPI (has v).
                 For summary tiles (count/text only), skip it: the header
                 already carries title + insight, and the detail is the content. */}
@@ -1748,6 +1908,22 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
 // source), and an optional benchmark strip. Intended for Traffic drill-downs
 // where restating the donut adds no value — the goal is to earn the extra
 // real estate with something actionable.
+type DrilldownInsight = { tone?: "info" | "warn"; title: string; body: string };
+function InsightBanner({ insight, c }: { insight: DrilldownInsight; c: Colors }) {
+  const bg = insight.tone === "warn" ? "rgba(217, 119, 6, 0.08)" : "rgba(166, 20, 195, 0.06)";
+  const accent = insight.tone === "warn" ? "#D97706" : c.razz;
+  const Icon = insight.tone === "warn" ? AlertCircle : TrendingUp;
+  return (
+    <div className="rounded-xl px-4 py-3 flex items-start gap-3" style={{ background: bg, border: `1px solid ${accent}22` }}>
+      <Icon className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: accent }} strokeWidth={2.5} />
+      <div className="min-w-0">
+        <div className="text-[13px] font-semibold" style={{ color: c.heading }}>{insight.title}</div>
+        <div className="text-[12.5px] mt-0.5 leading-relaxed" style={{ color: c.text }}>{insight.body}</div>
+      </div>
+    </div>
+  );
+}
+
 type AnalyticsRow = { name: string; value: number; deltaPp?: number; secondary?: string; secondaryTone?: "up" | "warn" | "muted" };
 function AnalyticsBreakdown({
   rows, c, unit, insight, secondaryLabel, benchmarks, highlights,
@@ -1755,25 +1931,15 @@ function AnalyticsBreakdown({
   rows: AnalyticsRow[];
   c: Colors;
   unit: string;
-  insight: { tone?: "info" | "warn"; title: string; body: string };
+  insight: DrilldownInsight;
   secondaryLabel?: string;
   benchmarks?: { label: string; value: string; delta?: string; deltaTone?: "up" | "warn" | "muted" }[];
   highlights?: { label: string; value: string; sub: string }[];
 }) {
-  const insightBg = insight.tone === "warn" ? "rgba(217, 119, 6, 0.08)" : "rgba(166, 20, 195, 0.06)";
-  const insightAccent = insight.tone === "warn" ? "#D97706" : c.razz;
-  const InsightIcon = insight.tone === "warn" ? AlertCircle : TrendingUp;
   const toneColor = (t?: "up" | "warn" | "muted") => t === "up" ? c.up : t === "warn" ? c.down : c.faint;
   return (
     <div className="space-y-4">
-      {/* Insight call-out */}
-      <div className="rounded-xl px-4 py-3 flex items-start gap-3" style={{ background: insightBg, border: `1px solid ${insightAccent}22` }}>
-        <InsightIcon className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: insightAccent }} strokeWidth={2.5} />
-        <div className="min-w-0">
-          <div className="text-[13px] font-semibold" style={{ color: c.heading }}>{insight.title}</div>
-          <div className="text-[12.5px] mt-0.5 leading-relaxed" style={{ color: c.text }}>{insight.body}</div>
-        </div>
-      </div>
+      <InsightBanner insight={insight} c={c} />
 
       {/* Headline donut + enriched legend with deltas + secondary metric */}
       <div className="rounded-xl p-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
