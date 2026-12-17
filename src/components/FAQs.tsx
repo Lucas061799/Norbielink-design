@@ -1,15 +1,16 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
+import Image from "next/image";
 import {
-  Search, ChevronDown, ChevronUp, HelpCircle, X,
-  FileText, Building2, Hammer, ShieldCheck, Store, Package, Award, Layers, Wrench, Truck,
+  HelpCircle, X, ArrowUp, Paperclip, Copy, RefreshCw, ThumbsUp, ThumbsDown,
+  FileText, Building2, Hammer, ShieldCheck, Store, Package, Award, Wrench, Truck,
 } from "lucide-react";
+import norbieface from "@/assets/norbieface.png";
 
 const FONT = "var(--font-montserrat), Montserrat, sans-serif";
 
 type Category =
-  | "All"
   | "General Questions"
   | "Registration"
   | "General Liability"
@@ -21,27 +22,21 @@ type Category =
   | "Builders Risk"
   | "Commercial Auto";
 
-const CATEGORIES: { key: Category; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }> }[] = [
-  { key: "All",                 icon: Layers       },
-  { key: "General Questions",   icon: HelpCircle   },
-  { key: "Registration",        icon: FileText     },
-  { key: "General Liability",   icon: ShieldCheck  },
-  { key: "Workers Comp",        icon: Hammer       },
-  { key: "Small Business",      icon: Store        },
-  { key: "Inland Marine",       icon: Package      },
-  { key: "Bonds",               icon: Award        },
-  { key: "Excess",              icon: Building2    },
-  { key: "Builders Risk",       icon: Wrench       },
-  { key: "Commercial Auto",     icon: Truck        },
-];
+const CATEGORY_ICON: Record<Category, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
+  "General Questions": HelpCircle,
+  "Registration":      FileText,
+  "General Liability": ShieldCheck,
+  "Workers Comp":      Hammer,
+  "Small Business":    Store,
+  "Inland Marine":     Package,
+  "Bonds":             Award,
+  "Excess":            Building2,
+  "Builders Risk":     Wrench,
+  "Commercial Auto":   Truck,
+};
 
-interface FAQ {
-  category: Exclude<Category, "All">;
-  q: string;
-  a: string;
-}
+interface FAQ { category: Category; q: string; a: string; }
 
-// Content adapted from the BTIS Producer Tools FAQ page — full detailed answers.
 const FAQS: FAQ[] = [
   { category: "General Questions", q: "How do I request a Broker of Record change?",
     a: "Norbielink accepts Broker of Record letters exclusively during renewal periods, requiring submission between 5 full calendar days before and no more than 60 days prior to the renewal date. The letter must appear on the insured's letterhead or an Acord form, displaying the broker's name as it appears on their insurance license, and must be signed and dated by someone with authority (corporate officer, partner, sole proprietor, or LLC manager/member). Following receipt, we notify the incumbent broker, who receives 5 full calendar days to submit a rescinding letter — a period that cannot be waived except by the incumbent broker themselves." },
@@ -109,16 +104,51 @@ const FAQS: FAQ[] = [
     a: "Businesses with drivers having points or lacking experience undergo underwriting review; brokers uncertain about driver qualification should contact Norbielink experts for assessment." },
 ];
 
-// Hand-picked popular questions to seed the empty state. Each one just fills
-// the search input when clicked so the user sees it narrow to a single result.
-const POPULAR: string[] = [
-  "How do I request a Broker of Record change?",
-  "How do I order loss runs?",
-  "What are the premium requirements?",
-  "How do I submit an audit dispute?",
-  "Who needs Builders Risk insurance?",
-  "What is the commission on contractor license bonds?",
+// Suggested quick-start prompts for the empty state, mirroring the Appetite
+// Assistant pattern. The icon hints at the kind of answer the user will get.
+const SUGGESTIONS: { label: string; icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }> }[] = [
+  { label: "How do I request a Broker of Record change?", icon: FileText },
+  { label: "How do I order loss runs?",                     icon: HelpCircle },
+  { label: "What's the commission on contractor bonds?",    icon: Award },
+  { label: "What are the premium requirements?",            icon: ShieldCheck },
+  { label: "Who needs Builders Risk insurance?",            icon: Wrench },
+  { label: "How do I submit an audit dispute?",             icon: Hammer },
 ];
+
+type Msg =
+  | { role: "user"; text: string; id: string }
+  | { role: "norbie"; text: string; sources: FAQ[]; fallback: boolean; id: string };
+
+// Rank FAQs by simple keyword overlap with the query; returns up to `limit`
+// hits sorted most-relevant first.
+function rank(query: string, limit = 3): FAQ[] {
+  const terms = query.toLowerCase().split(/\s+/).filter(t => t.length > 2);
+  if (terms.length === 0) return [];
+  return FAQS
+    .map(f => {
+      const hay = (f.q + " " + f.a + " " + f.category).toLowerCase();
+      const score = terms.reduce((s, t) => s + (hay.includes(t) ? (f.q.toLowerCase().includes(t) ? 2 : 1) : 0), 0);
+      return { f, score };
+    })
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(x => x.f);
+}
+
+// Small UI helper — spells out an answer paragraph from the best FAQ hit,
+// or a graceful fallback when nothing in the library matches.
+function compose(query: string, hits: FAQ[]): Pick<Extract<Msg, { role: "norbie" }>, "text" | "fallback"> {
+  if (hits.length === 0) {
+    return {
+      fallback: true,
+      text: `I couldn't find an exact match for that in the FAQ library yet. Based on general Norbielink guidance, here's what I'd suggest: reach out to your Norbielink underwriting contact or support at 877.649.6682 — they can usually confirm eligibility, coverage, and next steps within the same day. If you'd like, I can also open a support ticket or draft an email on your behalf.`,
+    };
+  }
+  const top = hits[0];
+  const more = hits.length > 1 ? ` I also found ${hits.length - 1} related answer${hits.length - 1 === 1 ? "" : "s"} below in case the context helps.` : "";
+  return { fallback: false, text: `${top.a}${more}` };
+}
 
 export default function FAQs({ isDark = false }: { isDark?: boolean }) {
   const c = {
@@ -130,302 +160,278 @@ export default function FAQs({ isDark = false }: { isDark?: boolean }) {
     borderStrong:isDark ? "rgba(255,255,255,0.22)" : "#D1D5DB",
     cardBg:      isDark ? "#1E2240" : "#ffffff",
     hoverBg:     isDark ? "rgba(255,255,255,0.04)" : "#F9FAFB",
-    pillBg:      isDark ? "rgba(255,255,255,0.04)" : "#F4F4F5",
+    pillBg:      isDark ? "rgba(255,255,255,0.05)" : "#F4F4F5",
     chipBg:      isDark ? "rgba(255,255,255,0.05)" : "#F8F8FB",
+    pageBg:      isDark ? "#14162B" : "#ffffff",
+    userBubble:  isDark ? "rgba(255,255,255,0.08)" : "#F4F4F5",
   };
-  const btnGrad = "linear-gradient(90deg, #5C2ED4 0%, #A614C3 65%)";
+  const razz = "#A614C3";
 
-  const [activeCat, setActiveCat] = useState<Category>("All");
-  const [search, setSearch] = useState("");
-  const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  // Autofocus the hero search on mount — the page is search-first.
+  // Autofocus the composer on mount — this is a conversation surface, so the
+  // most common first action is typing.
   useEffect(() => { inputRef.current?.focus(); }, []);
 
-  // A query is considered active once the user types anything OR picks a
-  // category other than "All". Until then we show the hero + prompt chips.
-  const hasQuery = search.trim().length > 0 || activeCat !== "All";
+  // Auto-scroll the chat log to the newest message whenever it grows.
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages.length]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return FAQS.filter(faq => {
-      if (activeCat !== "All" && faq.category !== activeCat) return false;
-      if (!q) return true;
-      return faq.q.toLowerCase().includes(q) || faq.a.toLowerCase().includes(q);
-    });
-  }, [activeCat, search]);
-
-  const grouped = useMemo(() => {
-    const order: Category[] = ["General Questions", "Registration", "General Liability", "Workers Comp",
-      "Small Business", "Inland Marine", "Bonds", "Excess", "Builders Risk", "Commercial Auto"];
-    return order
-      .map(cat => ({ cat, items: filtered.filter(f => f.category === cat) }))
-      .filter(g => g.items.length > 0);
-  }, [filtered]);
-
-  const toggleExpand = (key: string) => {
-    setCollapsed(prev => {
-      const s = new Set(prev);
-      if (s.has(key)) s.delete(key); else s.add(key);
-      return s;
-    });
-  };
-  const expandAll = () => setCollapsed(new Set());
-  const collapseAll = () => {
-    const allKeys = new Set<string>();
-    grouped.forEach(g => g.items.forEach((_, idx) => allKeys.add(`${activeCat}-${g.cat}-${idx}`)));
-    setCollapsed(allKeys);
-  };
-  const clearAll = () => { setSearch(""); setActiveCat("All"); inputRef.current?.focus(); };
-
-  // Highlights the current search term inside a block of text.
-  const highlight = (text: string) => {
-    const q = search.trim();
-    if (!q) return text;
-    const parts = text.split(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "gi"));
-    return parts.map((p, i) => p.toLowerCase() === q.toLowerCase()
-      ? <mark key={i} style={{ background: "rgba(166,20,195,0.18)", color: "inherit", padding: "0 2px", borderRadius: 3 }}>{p}</mark>
-      : <span key={i}>{p}</span>);
+  const send = (text: string) => {
+    const q = text.trim();
+    if (!q) return;
+    const userMsg: Msg = { role: "user", text: q, id: `u-${Date.now()}` };
+    const hits = rank(q);
+    const { text: body, fallback } = compose(q, hits);
+    const norbieMsg: Msg = { role: "norbie", text: body, sources: hits, fallback, id: `n-${Date.now()}` };
+    setMessages(prev => [...prev, userMsg, norbieMsg]);
+    setDraft("");
+    inputRef.current?.focus();
   };
 
-  // One shared search input used in empty + results states.
-  const searchInput = (big: boolean) => (
-    <div className="relative w-full">
-      <Search
-        className={big ? "absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" : "absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none"}
-        style={{ color: c.muted }} />
-      <input
-        ref={inputRef}
-        value={search}
-        onChange={e => setSearch(e.target.value)}
-        placeholder={big ? "Search FAQs — e.g. Broker of Record, loss runs, audits" : "Search FAQs"}
-        className="w-full bg-transparent outline-none"
-        style={{
-          fontFamily: FONT,
-          fontSize: big ? 14 : 13,
-          background: c.cardBg,
-          border: `1px solid ${c.border}`,
-          borderRadius: 10,
-          padding: big ? "11px 36px 11px 38px" : "9px 36px 9px 36px",
-          color: c.text,
-        }}
-        onFocus={e => (e.currentTarget.style.borderColor = c.borderStrong)}
-        onBlur={e => (e.currentTarget.style.borderColor = c.border)}
-      />
-      {search && (
-        <button
-          type="button"
-          onClick={() => { setSearch(""); inputRef.current?.focus(); }}
-          aria-label="Clear search"
-          className="absolute top-1/2 -translate-y-1/2 flex items-center justify-center rounded-full transition-colors"
-          style={{
-            right: 8,
-            width: 22, height: 22,
-            background: "transparent", color: c.muted, cursor: "pointer",
-          }}
-          onMouseEnter={e => (e.currentTarget.style.background = c.pillBg)}
-          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-          <X className="w-3.5 h-3.5" />
-        </button>
-      )}
-    </div>
-  );
+  const clearChat = () => { setMessages([]); setDraft(""); inputRef.current?.focus(); };
+
+  const onKey = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      send(draft);
+    }
+  };
+
+  // Autogrow the textarea up to a cap so long questions stay readable but the
+  // input doesn't eat the chat view.
+  const onDraftChange = (v: string) => {
+    setDraft(v);
+    const el = inputRef.current;
+    if (el) {
+      el.style.height = "auto";
+      el.style.height = Math.min(el.scrollHeight, 160) + "px";
+    }
+  };
+
+  const hasChat = messages.length > 0;
 
   return (
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }}>
-      <div className="flex-1 min-h-0 overflow-y-auto" style={{ paddingBottom: 48, paddingTop: hasQuery ? 28 : 0 }}>
-
-        {/* Centered hero — title, subtitle, search, categories. Shown until the
-            user either types a query or picks a category. */}
-        {!hasQuery && (
-          <div className="flex flex-col items-center justify-center px-4"
-            style={{ minHeight: "calc(100vh - 160px)" }}>
-            <div className="w-full flex flex-col items-center" style={{ maxWidth: 720 }}>
-              <h1 className="font-bold text-center" style={{ color: c.heading, fontSize: 26, letterSpacing: "-0.01em", lineHeight: 1.2 }}>
-                How can we help?
-              </h1>
-              <p className="text-[13.5px] mt-2 mb-5 text-center" style={{ color: c.muted }}>
-                Search the FAQ library — products, processes, and producer tools.
-              </p>
-              <div className="w-full" style={{ maxWidth: 540 }}>
-                {searchInput(true)}
-              </div>
-              <div className="w-full mt-6 grid gap-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))" }}>
-                {CATEGORIES.filter(cat => cat.key !== "All").map(({ key, icon: Icon }) => {
-                  const count = FAQS.filter(f => f.category === key).length;
-                  return (
-                    <button key={key} type="button"
-                      onClick={() => { setActiveCat(key); setCollapsed(new Set()); }}
-                      className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-colors"
-                      style={{
-                        fontFamily: FONT,
-                        background: c.cardBg,
-                        border: `1px solid ${c.border}`,
-                        cursor: "pointer",
-                      }}
-                      onMouseEnter={e => { e.currentTarget.style.background = c.hoverBg; e.currentTarget.style.borderColor = c.borderStrong; }}
-                      onMouseLeave={e => { e.currentTarget.style.background = c.cardBg; e.currentTarget.style.borderColor = c.border; }}>
-                      <span className="flex items-center justify-center flex-shrink-0 rounded-lg" style={{
-                        width: 28, height: 28,
-                        background: c.pillBg,
-                        color: c.muted,
-                      }}>
-                        <Icon className="w-[15px] h-[15px]" />
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-[12.5px] font-semibold truncate" style={{ color: c.text }}>{key}</span>
-                        <span className="block text-[11px]" style={{ color: c.muted }}>{count} {count === 1 ? "question" : "questions"}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
+      {/* Norbie header */}
+      <div className="flex items-center justify-between gap-3 pt-6 pb-4 flex-shrink-0" style={{ borderBottom: `1px solid ${c.border}` }}>
+        <div className="flex items-center gap-3 min-w-0">
+          <Image src={norbieface} alt="Norbie" className="w-10 h-10 rounded-full flex-shrink-0 object-cover" />
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[15px] font-bold" style={{ color: c.heading }}>Norbie</span>
+              <span className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-md" style={{ color: razz, background: "rgba(166,20,195,0.10)" }}>Your AI FAQ Advisor</span>
             </div>
-          </div>
-        )}
-
-        {/* Results header — compact search + category pills */}
-        {hasQuery && (
-          <>
-            <div className="flex items-center gap-3 mb-4 flex-wrap">
-              <div className="flex-1 min-w-[240px]" style={{ maxWidth: 520 }}>
-                {searchInput(false)}
-              </div>
-              <button type="button" onClick={clearAll}
-                className="text-[12px] font-medium px-3 py-2 rounded-lg transition-colors flex items-center gap-1.5"
-                style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.muted, cursor: "pointer" }}
-                onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                onMouseLeave={e => (e.currentTarget.style.background = c.cardBg)}>
-                <X className="w-3.5 h-3.5" /> Back to all
-              </button>
+            <div className="flex items-center gap-1.5 text-[11.5px]" style={{ color: c.muted }}>
+              <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: "#10B981" }} />
+              Online · searches the Norbielink FAQ library
             </div>
-            <div className="mb-4 overflow-x-auto" style={{ scrollbarWidth: "none" }}>
-              <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg"
-                style={{ background: c.pillBg, border: `1px solid ${c.border}` }}>
-                {CATEGORIES.map(({ key, icon: Icon }) => {
-                  const active = activeCat === key;
-                  return (
-                    <button key={key} type="button"
-                      onClick={() => { setActiveCat(key); setCollapsed(new Set()); }}
-                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11.5px] font-medium cursor-pointer transition-all whitespace-nowrap"
-                      style={{ fontFamily: FONT,
-                        background: active ? (isDark ? "#1E2240" : "#ffffff") : "transparent",
-                        color: active ? (isDark ? "#fff" : c.text) : c.muted,
-                        boxShadow: active ? "0 1px 2px rgba(15,23,42,0.06)" : "none" }}>
-                      <Icon className="w-[13px] h-[13px]" style={{ color: active ? "#A614C3" : c.muted }} />
-                      {key}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* Count + expand controls — only once the user has started filtering */}
-        {hasQuery && (
-        <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-          <span className="text-[12px]" style={{ color: c.muted }}>
-            Showing <span style={{ color: c.text, fontWeight: 600 }}>{filtered.length}</span> {filtered.length === 1 ? "question" : "questions"}
-            {search.trim() && <> for <span style={{ color: "#A614C3", fontWeight: 600 }}>&ldquo;{search.trim()}&rdquo;</span></>}
-            {activeCat !== "All" && <> in <span style={{ color: "#A614C3", fontWeight: 600 }}>{activeCat}</span></>}
-          </span>
-          <div className="flex items-center gap-2">
-            {(search.trim() || activeCat !== "All") && (
-              <button onClick={clearAll}
-                className="text-[11.5px] font-medium px-2.5 py-1 rounded-lg transition-colors flex items-center gap-1"
-                style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.muted, cursor: "pointer" }}
-                onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                onMouseLeave={e => (e.currentTarget.style.background = c.cardBg)}>
-                <X className="w-3 h-3" /> Clear filters
-              </button>
-            )}
-            {filtered.length > 0 && (
-              <>
-                <button onClick={expandAll}
-                  className="text-[11.5px] font-medium px-2.5 py-1 rounded-lg transition-colors"
-                  style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, cursor: "pointer" }}
-                  onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                  onMouseLeave={e => (e.currentTarget.style.background = c.cardBg)}>
-                  Expand all
-                </button>
-                <button onClick={collapseAll}
-                  className="text-[11.5px] font-medium px-2.5 py-1 rounded-lg transition-colors"
-                  style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, cursor: "pointer" }}
-                  onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                  onMouseLeave={e => (e.currentTarget.style.background = c.cardBg)}>
-                  Collapse all
-                </button>
-              </>
-            )}
           </div>
         </div>
+        {hasChat && (
+          <button type="button" onClick={clearChat}
+            className="flex items-center gap-1.5 text-[12px] font-medium px-3 py-1.5 rounded-lg transition-colors"
+            style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.muted, cursor: "pointer" }}
+            onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+            onMouseLeave={e => (e.currentTarget.style.background = c.cardBg)}>
+            <X className="w-3.5 h-3.5" /> New chat
+          </button>
         )}
+      </div>
 
-        {/* Empty state */}
-        {hasQuery && filtered.length === 0 && (
-          <div className="rounded-2xl px-10 py-12 text-center"
-            style={{ background: c.cardBg, border: `1px solid ${c.border}` }}>
-            <HelpCircle className="w-7 h-7 mx-auto mb-2" style={{ color: c.muted }} />
-            <p className="text-[13px] font-medium" style={{ color: c.text }}>No matching FAQs</p>
-            <p className="text-[12px] mt-1 mb-4" style={{ color: c.muted }}>Try different keywords or another category.</p>
-            <button type="button" onClick={clearAll}
-              className="text-[12px] font-medium px-3 py-1.5 rounded-lg transition-colors"
-              style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.borderStrong}`, color: c.text, cursor: "pointer" }}
-              onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-              onMouseLeave={e => (e.currentTarget.style.background = c.cardBg)}>
-              Clear filters
-            </button>
-          </div>
-        )}
-
-        {/* Grouped FAQ list — only when filtering */}
-        {hasQuery && grouped.map(({ cat, items }) => (
-          <div key={cat} className="mb-5">
-            {activeCat === "All" && (
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-1 h-4 rounded-full" style={{ background: "#A614C3" }} />
-                <h2 className="text-[13px] font-bold uppercase tracking-wider" style={{ color: c.text, letterSpacing: "0.06em" }}>{cat}</h2>
-              </div>
-            )}
-            <div className="rounded-2xl overflow-hidden"
-              style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
-              {items.map((faq, idx) => {
-                const key = `${activeCat}-${cat}-${idx}`;
-                const open = !collapsed.has(key);
-                return (
-                  <div key={key} style={{ borderTop: idx === 0 ? "none" : `1px solid ${c.border}` }}>
-                    <button
-                      onClick={() => toggleExpand(key)}
-                      className="w-full px-5 py-4 flex items-start justify-between gap-3 text-left transition-colors"
-                      style={{ background: "transparent" }}
-                      onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                      onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                      <span className="text-[13px] font-semibold" style={{ color: c.text, lineHeight: 1.45 }}>{highlight(faq.q)}</span>
-                      <div className="flex items-center gap-2 flex-shrink-0 mt-0.5">
-                        {activeCat === "All" && (
-                          <span className="text-[10.5px] font-semibold px-2 py-0.5 rounded-md hidden md:inline-block"
-                            style={{ background: "rgba(166,20,195,0.08)", color: "#A614C3" }}>
-                            {faq.category}
-                          </span>
-                        )}
-                        {open
-                          ? <ChevronUp className="w-4 h-4" style={{ color: c.muted }} />
-                          : <ChevronDown className="w-4 h-4" style={{ color: c.muted }} />}
-                      </div>
-                    </button>
-                    {open && (
-                      <div className="px-5 pb-5 text-[12.5px]" style={{ color: c.text, lineHeight: 1.6 }}>
-                        {highlight(faq.a)}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+      {/* Chat body — scrolls */}
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto" style={{ paddingTop: 20, paddingBottom: 16 }}>
+        {!hasChat && (
+          <div className="flex flex-col items-center justify-center text-center h-full px-4">
+            <h1 className="font-bold" style={{ color: c.heading, fontSize: 26, letterSpacing: "-0.01em", lineHeight: 1.2 }}>
+              What can I help you find?
+            </h1>
+            <p className="text-[13.5px] mt-2 mb-6" style={{ color: c.muted, maxWidth: 520 }}>
+              Ask anything about products, processes, and producer tools. I&apos;ll pull the answer from the FAQ library, or do my best if it isn&apos;t there yet.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2" style={{ maxWidth: 720 }}>
+              {SUGGESTIONS.map(({ label, icon: Icon }) => (
+                <button key={label} type="button" onClick={() => send(label)}
+                  className="flex items-center gap-1.5 text-[12.5px] px-3 py-2 rounded-full transition-colors"
+                  style={{ fontFamily: FONT, background: c.chipBg, border: `1px solid ${c.border}`, color: c.text, cursor: "pointer" }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = razz; e.currentTarget.style.color = razz; (e.currentTarget.querySelector("svg") as SVGElement).style.color = razz; }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; (e.currentTarget.querySelector("svg") as SVGElement).style.color = c.muted; }}>
+                  <Icon className="w-[13px] h-[13px]" style={{ color: c.muted }} />
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
-        ))}
+        )}
+
+        {hasChat && (
+          <div className="mx-auto" style={{ maxWidth: 780 }}>
+            {messages.map(m => m.role === "user" ? (
+              <div key={m.id} className="flex justify-end mb-5">
+                <div className="px-4 py-2.5 rounded-2xl text-[13.5px]" style={{ background: c.userBubble, color: c.text, maxWidth: "80%", borderBottomRightRadius: 6 }}>
+                  {m.text}
+                </div>
+              </div>
+            ) : (
+              <NorbieMessage key={m.id} msg={m} c={c} razz={razz} onFollowUp={send} />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Composer — pinned at the bottom */}
+      <div className="flex-shrink-0 pt-3 pb-4" style={{ background: c.pageBg }}>
+        <div className="mx-auto" style={{ maxWidth: 780 }}>
+          <div className="relative rounded-2xl" style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 2px rgba(15,23,42,0.04)" }}>
+            <textarea
+              ref={inputRef}
+              value={draft}
+              onChange={e => onDraftChange(e.target.value)}
+              onKeyDown={onKey}
+              rows={1}
+              placeholder="Ask Norbie about Broker of Record, loss runs, bonds… / for commands"
+              className="w-full bg-transparent outline-none resize-none"
+              style={{
+                fontFamily: FONT,
+                fontSize: 14,
+                color: c.text,
+                padding: "14px 56px 14px 46px",
+                lineHeight: 1.5,
+              }}
+            />
+            <button type="button" aria-label="Attach file"
+              className="absolute left-3 bottom-3 w-8 h-8 flex items-center justify-center rounded-lg transition-colors"
+              style={{ background: "transparent", color: c.muted, cursor: "pointer" }}
+              onMouseEnter={e => (e.currentTarget.style.background = c.pillBg)}
+              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+              <Paperclip className="w-4 h-4" />
+            </button>
+            <button type="button" aria-label="Send"
+              onClick={() => send(draft)}
+              disabled={!draft.trim()}
+              className="absolute right-3 bottom-3 w-8 h-8 flex items-center justify-center rounded-lg transition-colors"
+              style={{
+                background: draft.trim() ? razz : c.pillBg,
+                color: draft.trim() ? "#fff" : c.muted,
+                cursor: draft.trim() ? "pointer" : "not-allowed",
+              }}>
+              <ArrowUp className="w-4 h-4" />
+            </button>
+          </div>
+          <p className="text-[11.5px] text-center mt-2" style={{ color: c.faint }}>
+            Norbie can make mistakes. Verify answers in the FAQ library before relying on them.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NorbieMessage({
+  msg, c, razz, onFollowUp,
+}: {
+  msg: Extract<Msg, { role: "norbie" }>;
+  c: Record<string, string>;
+  razz: string;
+  onFollowUp: (text: string) => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard?.writeText(msg.text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1400);
+    });
+  };
+  // Pull a short list of related follow-up prompts from the first source's
+  // sibling FAQs in the same category.
+  const followUps = useMemo(() => {
+    if (msg.sources.length === 0) return ["Show me a different topic", "Open a support ticket", "Draft an email to support"];
+    const cat = msg.sources[0].category;
+    return FAQS.filter(f => f.category === cat && f.q !== msg.sources[0].q).slice(0, 3).map(f => f.q);
+  }, [msg.sources]);
+
+  return (
+    <div className="flex items-start gap-3 mb-6">
+      <Image src={norbieface} alt="Norbie" className="w-8 h-8 rounded-full flex-shrink-0 object-cover mt-0.5" />
+      <div className="flex-1 min-w-0">
+        <div className="text-[13.5px] leading-[1.6]" style={{ color: c.text }}>{msg.text}</div>
+
+        {/* Confidence marker */}
+        <div className="flex items-center gap-1.5 text-[11.5px] mt-2" style={{ color: c.muted }}>
+          <span className="inline-block w-1.5 h-1.5 rounded-full" style={{ background: msg.fallback ? "#F59E0B" : "#10B981" }} />
+          {msg.fallback
+            ? "No direct FAQ match — this is a general suggestion."
+            : `${msg.sources.length > 1 ? "High" : "Good"} confidence · based on ${msg.sources.length} FAQ source${msg.sources.length === 1 ? "" : "s"}`}
+        </div>
+
+        {/* Source citation — compact inline line, not a big card */}
+        {msg.sources.length > 0 && (
+          <div className="flex items-start gap-1.5 mt-1.5 text-[11.5px]" style={{ color: c.muted }}>
+            <span className="flex-shrink-0">Source:</span>
+            <div className="flex flex-wrap gap-x-1 gap-y-0.5 min-w-0">
+              {msg.sources.map((src, i) => (
+                <span key={src.q} className="inline-flex items-center gap-1">
+                  {i > 0 && <span style={{ color: c.faint }}>·</span>}
+                  <span className="font-semibold" style={{ color: razz }}>{src.category}</span>
+                  <span className="truncate" style={{ color: c.text, maxWidth: 360 }} title={src.q}>— {src.q}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Follow-up chips — compact, single-line, consistent pill shape */}
+        {followUps.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-3">
+            {followUps.map(fu => (
+              <button key={fu} type="button" onClick={() => onFollowUp(fu)} title={fu}
+                className="text-[12px] px-3 py-1.5 rounded-full transition-colors truncate"
+                style={{ fontFamily: FONT, background: c.chipBg, border: `1px solid ${c.border}`, color: c.text, cursor: "pointer", maxWidth: 280 }}
+                onMouseEnter={e => { e.currentTarget.style.borderColor = razz; e.currentTarget.style.color = razz; }}
+                onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
+                {fu}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Actions row */}
+        <div className="flex items-center gap-1 mt-3">
+          <button type="button" aria-label={copied ? "Copied" : "Copy answer"} onClick={copy}
+            className="w-7 h-7 flex items-center justify-center rounded-md transition-colors"
+            style={{ color: copied ? razz : c.muted, cursor: "pointer", background: "transparent" }}
+            onMouseEnter={e => (e.currentTarget.style.background = c.pillBg)}
+            onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+            <Copy className="w-3.5 h-3.5" />
+          </button>
+          <button type="button" aria-label="Regenerate" onClick={() => onFollowUp(msg.sources[0]?.q ?? "")}
+            className="w-7 h-7 flex items-center justify-center rounded-md transition-colors"
+            style={{ color: c.muted, cursor: "pointer", background: "transparent" }}
+            onMouseEnter={e => (e.currentTarget.style.background = c.pillBg)}
+            onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+            <RefreshCw className="w-3.5 h-3.5" />
+          </button>
+          <button type="button" aria-label="Helpful"
+            className="w-7 h-7 flex items-center justify-center rounded-md transition-colors"
+            style={{ color: c.muted, cursor: "pointer", background: "transparent" }}
+            onMouseEnter={e => (e.currentTarget.style.background = c.pillBg)}
+            onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+            <ThumbsUp className="w-3.5 h-3.5" />
+          </button>
+          <button type="button" aria-label="Not helpful"
+            className="w-7 h-7 flex items-center justify-center rounded-md transition-colors"
+            style={{ color: c.muted, cursor: "pointer", background: "transparent" }}
+            onMouseEnter={e => (e.currentTarget.style.background = c.pillBg)}
+            onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+            <ThumbsDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     </div>
   );
