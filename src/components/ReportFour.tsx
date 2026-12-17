@@ -1643,7 +1643,7 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
   });
   const focus = hover !== null ? { it: items[hover], share: arcs[hover].share } : null;
   return (
-    <div className="flex items-center justify-center gap-8 flex-wrap">
+    <div className="flex items-center justify-center gap-5 flex-wrap">
       <div className="relative flex-shrink-0" style={{ width: size, height: size }}>
         <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} onMouseLeave={() => setHover(null)}>
           {arcs.map(({ d }, i) => (
@@ -1708,9 +1708,13 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
           </div>
         )}
       </div>
-      <div className={`flex-1 min-w-0 grid gap-y-1 gap-x-6 ${legendCols === 2 ? "sm:grid-cols-2" : "grid-cols-1"}`} style={{ minWidth: 220 }}>
+      <div className={`min-w-0 grid gap-y-1 gap-x-6 ${legendCols === 2 ? "sm:grid-cols-2" : "grid-cols-1"}`} style={{ minWidth: 200 }}>
         {items.map((it, i) => {
           const Row = onPick ? "button" : "div";
+          // When fmt already renders a percentage (e.g. pct → "34%"), skip
+          // the redundant share column so we don't show "34% 34.0%" twice.
+          const formatted = fmt ? fmt(it.value) : n(it.value);
+          const fmtIsPct = fmt && /%$/.test(formatted);
           return (
             <Row
               key={it.name}
@@ -1723,8 +1727,10 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
             >
               <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: palette[i] }} />
               <span className="flex-1 truncate" style={{ color: c.text }} title={it.name}>{it.name}</span>
-              <span className="tabular-nums font-medium flex-shrink-0" style={{ color: c.heading }}>{fmt ? fmt(it.value) : n(it.value)}</span>
-              <span className="tabular-nums flex-shrink-0 text-right" style={{ color: c.faint, width: 42 }}>{((it.value / total) * 100).toFixed(1)}%</span>
+              <span className="tabular-nums font-medium flex-shrink-0" style={{ color: c.heading }}>{formatted}</span>
+              {!fmtIsPct && (
+                <span className="tabular-nums flex-shrink-0 text-right" style={{ color: c.faint, width: 42 }}>{((it.value / total) * 100).toFixed(1)}%</span>
+              )}
             </Row>
           );
         })}
