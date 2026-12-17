@@ -149,21 +149,41 @@ aside h2 { margin: 2px 6px 8px; font-size: 11px; font-weight: 700; letter-spacin
    video" button in the app. Hides chapters, admin block, header and
    fine-grained controls; the entire native controls bar is replaced by a
    YouTube-style overlay on the stage (play/pause + scrub bar) that fades
-   in on hover and while paused. */
-body.video-mode { background: #0A0812; color: #F4F1FA; padding-block: 0; min-height: 100vh; display: grid; place-items: center; }
-body.video-mode .wrap { max-width: min(1200px, 100vw); gap: 0; width: 100%; padding: 16px; }
+   in on hover and while paused. Background uses the brand's soft lilac
+   (not harsh black) so the frame feels on-brand, and the player sizes to
+   whichever viewport axis constrains the 800/533 aspect ratio. */
+body.video-mode {
+  background: radial-gradient(1200px 800px at 50% 0%, #241540 0%, #140B22 55%, #0B0714 100%);
+  color: #F4F1FA; padding: 0; min-height: 100vh;
+  display: grid; place-items: center;
+}
+body.video-mode .wrap {
+  width: 100%; max-width: none; gap: 0; padding: clamp(12px, 2.5vw, 28px);
+  display: grid; place-items: center;
+}
 body.video-mode header,
 body.video-mode aside,
 body.video-mode .admin,
 body.video-mode .bar,
 body.video-mode .controls { display: none !important; }
-body.video-mode .main { grid-template-columns: 1fr; gap: 0; }
-body.video-mode .player { background: #000; border-color: #1A1626; border-radius: 16px; overflow: hidden; }
-body.video-mode .stage { background: #000; cursor: pointer; }
-body.video-mode .caption { background: #0A0812; color: #F4F1FA; padding: 18px 22px 18px; min-height: 80px; }
+body.video-mode .main { display: block; }
+body.video-mode .player {
+  background: rgba(10, 7, 20, 0.6); border: 1px solid rgba(166, 20, 195, 0.25);
+  border-radius: 16px; overflow: hidden;
+  box-shadow: 0 30px 80px rgba(92, 46, 212, 0.25), 0 0 0 1px rgba(255,255,255,0.03);
+  /* Fill as much viewport as possible while keeping stage at 800/533.
+     Reserve ~130px for the caption strip when computing height. */
+  width: min(100vw - 2 * clamp(12px, 2.5vw, 28px), (100vh - 160px - 2 * clamp(12px, 2.5vw, 28px)) * 800 / 533);
+  max-width: 1600px;
+}
+body.video-mode .stage { background: #0B0714; cursor: pointer; max-width: none; }
+body.video-mode .caption {
+  background: rgba(10, 7, 20, 0.75); color: #F4F1FA;
+  padding: 18px 24px 20px; min-height: 80px; border-top: 1px solid rgba(255,255,255,0.05);
+}
 body.video-mode .caption .chap { color: #D36BEA; }
 body.video-mode .caption .line { color: #F4F1FA; font-size: 15.5px; }
-body.video-mode .start { background: rgba(0, 0, 0, 0.5); }
+body.video-mode .start { background: rgba(10, 7, 20, 0.55); }
 body.video-mode .start span { padding: 16px 28px; font-size: 16px; }
 
 /* Hover overlay: a soft bottom gradient with a center play/pause and a
