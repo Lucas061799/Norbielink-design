@@ -145,16 +145,13 @@ aside h2 { margin: 2px 6px 8px; font-size: 11px; font-weight: 700; letter-spacin
   .ring::after { animation: none; }
 }
 
-/* Video mode: cinematic, stage-only. Opened via ?video=1 — the "Watch the
-   video" button in the app. Hides chapters, admin block, header and
-   fine-grained controls; the entire native controls bar is replaced by a
-   YouTube-style overlay on the stage (play/pause + scrub bar) that fades
-   in on hover and while paused. Background uses the brand's soft lilac
-   (not harsh black) so the frame feels on-brand, and the player sizes to
-   whichever viewport axis constrains the 800/533 aspect ratio. */
+/* Video mode: stage-forward, white-first. Opened via ?video=1 — the
+   "Watch the video" button in the app. Hides chapters, admin block,
+   header and the native controls bar; the whole native control row is
+   replaced by a YouTube-style overlay on the stage (play/pause, scrub,
+   fullscreen) that fades in on hover and while paused. */
 body.video-mode {
-  background: radial-gradient(1200px 800px at 50% 0%, #241540 0%, #140B22 55%, #0B0714 100%);
-  color: #F4F1FA; padding: 0; min-height: 100vh;
+  background: #FFFFFF; color: #1F1A2E; padding: 0; min-height: 100vh;
   display: grid; place-items: center;
 }
 body.video-mode .wrap {
@@ -168,23 +165,28 @@ body.video-mode .bar,
 body.video-mode .controls { display: none !important; }
 body.video-mode .main { display: block; }
 body.video-mode .player {
-  background: rgba(10, 7, 20, 0.6); border: 1px solid rgba(166, 20, 195, 0.25);
-  border-radius: 16px; overflow: hidden;
-  box-shadow: 0 30px 80px rgba(92, 46, 212, 0.25), 0 0 0 1px rgba(255,255,255,0.03);
+  background: #FFFFFF; border: 1px solid #E4DFEE; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 24px 60px rgba(31, 26, 46, 0.12), 0 2px 6px rgba(31, 26, 46, 0.06);
   /* Fill as much viewport as possible while keeping stage at 800/533.
      Reserve ~130px for the caption strip when computing height. */
   width: min(100vw - 2 * clamp(12px, 2.5vw, 28px), (100vh - 160px - 2 * clamp(12px, 2.5vw, 28px)) * 800 / 533);
   max-width: 1600px;
 }
-body.video-mode .stage { background: #0B0714; cursor: pointer; max-width: none; }
+body.video-mode .stage { background: #ECE8F4; cursor: pointer; max-width: none; }
 body.video-mode .caption {
-  background: rgba(10, 7, 20, 0.75); color: #F4F1FA;
-  padding: 18px 24px 20px; min-height: 80px; border-top: 1px solid rgba(255,255,255,0.05);
+  background: #FFFFFF; color: #1F1A2E;
+  padding: 18px 24px 20px; min-height: 80px; border-top: 1px solid #E4DFEE;
 }
-body.video-mode .caption .chap { color: #D36BEA; }
-body.video-mode .caption .line { color: #F4F1FA; font-size: 15.5px; }
-body.video-mode .start { background: rgba(10, 7, 20, 0.55); }
+body.video-mode .caption .chap { color: #A614C3; }
+body.video-mode .caption .line { color: #1F1A2E; font-size: 15.5px; }
+body.video-mode .start { background: rgba(31, 26, 46, 0.35); }
 body.video-mode .start span { padding: 16px 28px; font-size: 16px; }
+
+/* When the player goes fullscreen, drop the rounded corners/border and
+   let it fill the whole viewport. */
+body.video-mode .player:fullscreen { width: 100vw; max-width: none; border-radius: 0; border: 0; box-shadow: none; display: flex; flex-direction: column; }
+body.video-mode .player:fullscreen .stage { flex: 1; aspect-ratio: auto; }
+body.video-mode .player:fullscreen .caption { flex-shrink: 0; }
 
 /* Hover overlay: a soft bottom gradient with a center play/pause and a
    thin scrub bar. Hidden while playing until the user hovers; always on
@@ -520,6 +522,8 @@ if (new URLSearchParams(location.search).get("video") === "1") {
 
   const PLAY_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
   const PAUSE_ICON = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+  const FS_ENTER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+  const FS_EXIT  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
 
   const ovCenter = document.createElement("button");
   ovCenter.type = "button"; ovCenter.className = "ovcenter";
@@ -533,6 +537,7 @@ if (new URLSearchParams(location.search).get("video") === "1") {
       <button type="button" class="ovctl-btn" id="ovplay" aria-label="Pause">${PAUSE_ICON}</button>
       <div class="ovctl-scrub" id="ovscrub"></div>
       <span class="ovctl-time" id="ovtime">1 / ${S.length}</span>
+      <button type="button" class="ovctl-btn" id="ovfs" aria-label="Fullscreen">${FS_ENTER}</button>
     </div>`;
   stage.appendChild(ovctl);
 
@@ -584,6 +589,18 @@ if (new URLSearchParams(location.search).get("video") === "1") {
   });
   ovPlayBtn.onclick = (e) => { e.stopPropagation(); setPlaying(!playing); };
   ovCenter.onclick = (e) => { e.stopPropagation(); if (!started) setPlaying(true); else setPlaying(!playing); };
+
+  const ovFs = ovctl.querySelector("#ovfs");
+  ovFs.onclick = (e) => {
+    e.stopPropagation();
+    if (document.fullscreenElement) document.exitFullscreen();
+    else (player.requestFullscreen || player.webkitRequestFullscreen)?.call(player);
+  };
+  document.addEventListener("fullscreenchange", () => {
+    const fs = !!document.fullscreenElement;
+    ovFs.innerHTML = fs ? FS_EXIT : FS_ENTER;
+    ovFs.setAttribute("aria-label", fs ? "Exit fullscreen" : "Fullscreen");
+  });
 
   syncOverlay();
 }
