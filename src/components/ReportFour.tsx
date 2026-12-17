@@ -1643,7 +1643,7 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
   });
   const focus = hover !== null ? { it: items[hover], share: arcs[hover].share } : null;
   return (
-    <div className="flex items-center justify-center gap-5 flex-wrap">
+    <div className="flex items-center justify-center gap-12 flex-wrap">
       <div className="relative flex-shrink-0" style={{ width: size, height: size }}>
         <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} onMouseLeave={() => setHover(null)}>
           {arcs.map(({ d }, i) => (
