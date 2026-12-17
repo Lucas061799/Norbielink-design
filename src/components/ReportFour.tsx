@@ -1595,51 +1595,12 @@ function Stacked({ rows, legend, c }: { rows: { name: string; total: number; par
   );
 }
 
-// Donut chart for share-of-total breakdowns (e.g. line of business mix,
-// device split, traffic sources). Legend to the right with percentages.
-function Donut({ items, c, fmt, size = 200 }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number }) {
-  const total = items.reduce((a, b) => a + b.value, 0) || 1;
-  const palette = [c.razz, "#9B7BFF", "#5C2ED4", c.razzLight, "#D36BEA", "#F0A6C9", c.track];
-  const cx = size / 2, cy = size / 2;
-  const rOut = size * 0.47, rIn = size * 0.29;
-  const p = (a: number, r: number) => [cx + r * Math.cos(a), cy + r * Math.sin(a)] as const;
-  let acc = 0;
-  const arcs = items.map(it => {
-    const a0 = (acc / total) * 2 * Math.PI - Math.PI / 2;
-    acc += it.value;
-    const a1 = (acc / total) * 2 * Math.PI - Math.PI / 2;
-    const large = a1 - a0 > Math.PI ? 1 : 0;
-    const [x1, y1] = p(a0, rOut), [x2, y2] = p(a1, rOut), [x3, y3] = p(a1, rIn), [x4, y4] = p(a0, rIn);
-    return `M ${x1} ${y1} A ${rOut} ${rOut} 0 ${large} 1 ${x2} ${y2} L ${x3} ${y3} A ${rIn} ${rIn} 0 ${large} 0 ${x4} ${y4} Z`;
-  });
-  return (
-    <div className="flex items-center justify-center gap-16 flex-wrap">
-      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} className="flex-shrink-0">
-        {arcs.map((d, i) => (
-          <path key={i} d={d} fill={palette[i % palette.length]} style={{ cursor: "pointer" }}>
-            <title>{items[i].name}: {fmt ? fmt(items[i].value) : `${Math.round((items[i].value / total) * 100)}%`}</title>
-          </path>
-        ))}
-      </svg>
-      <div className="space-y-2" style={{ minWidth: 240, maxWidth: 340 }}>
-        {items.map((it, i) => (
-          <div key={it.name} className="flex items-center gap-3 text-[14px]">
-            <span className="w-2.5 h-2.5 rounded-sm flex-shrink-0" style={{ background: palette[i % palette.length] }} />
-            <span className="flex-1 truncate" style={{ color: c.text }} title={it.name}>{it.name}</span>
-            <span className="font-medium tabular-nums flex-shrink-0" style={{ color: c.heading, paddingLeft: 24 }}>{fmt ? fmt(it.value) : `${Math.round((it.value / total) * 100)}%`}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // Interactive donut sized for a long list of slices (e.g. the 15 marketplace
 // LOBs). Hovering a slice pops it outward and swaps the centre label to that
 // slice's name / value / share; the legend highlights in sync. The palette
 // walks a razz → razz-light gradient ordered by slice rank so the biggest
 // slice is always the deepest brand purple.
-function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols = 1, shortFor }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number; onPick?: (item: Item) => void; onPickTotal?: () => void; legendCols?: 1 | 2; shortFor?: (name: string) => string }) {
+function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols = 1, shortFor, unit = "items" }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number; onPick?: (item: Item) => void; onPickTotal?: () => void; legendCols?: 1 | 2; shortFor?: (name: string) => string; unit?: string }) {
   const [hover, setHover] = useState<number | null>(null);
   const total = items.reduce((a, b) => a + b.value, 0) || 1;
   // Rank-sorted palette: deep razz (#5C2ED4) → razz pink (#A614C3) → light
@@ -1713,7 +1674,7 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
             onMouseEnter={() => setHover(null)}
             className="group absolute flex flex-col items-center justify-center text-center cursor-pointer rounded-full"
             style={{ left: cx - rIn, top: cy - rIn, width: rIn * 2, height: rIn * 2, background: "transparent", border: 0 }}
-            title={`See all ${items.length} lines ranked`}
+            title={`See all ${items.length} ${unit} ranked`}
           >
             {focus ? (
               <>
@@ -1725,7 +1686,7 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
               <>
                 <div className="text-[11px] uppercase tracking-wide" style={{ color: c.faint }}>Total</div>
                 <div className="text-[22px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{fmt ? fmt(total) : n(total)}</div>
-                <div className="text-[11px] underline decoration-dotted underline-offset-2 transition-all group-hover:decoration-solid group-hover:font-semibold" style={{ color: c.razz }}>View all {items.length} lines</div>
+                <div className="text-[11px] underline decoration-dotted underline-offset-2 transition-all group-hover:decoration-solid group-hover:font-semibold" style={{ color: c.razz }}>View all {items.length} {unit}</div>
               </>
             )}
           </button>
@@ -1741,7 +1702,7 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
               <>
                 <div className="text-[11px] uppercase tracking-wide" style={{ color: c.faint }}>Total</div>
                 <div className="text-[22px] font-bold tabular-nums leading-tight" style={{ color: c.heading }}>{fmt ? fmt(total) : n(total)}</div>
-                <div className="text-[12px]" style={{ color: c.faint }}>{items.length} lines</div>
+                <div className="text-[12px]" style={{ color: c.faint }}>{items.length} {unit}</div>
               </>
             )}
           </div>
@@ -2395,6 +2356,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               c={c}
               size={240}
               legendCols={2}
+              unit="lines"
               shortFor={(nm) => LOB_SHORT[nm] ?? nm}
               onPickTotal={() => openDrilldown({
                 label: "Written premium by line",
@@ -3039,7 +3001,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <Bars items={PRO_TOOLS.map(t => ({ name: t.name, value: r(t.agencies * proShare), sub: `${n(t.users * proShare)} users · ${r(t.active * proShare)} agencies active` }))} c={c} />
             </Card>
             <Card title="Why members cancel" note="Exit survey · last 90 days" c={c}
-              onClick={() => openDrilldown({ label: "Why members cancel", text: "5 reasons", sub: "From exit survey", detailNote: "Top exit-survey themes over the last 90 days.", detail: <Card title="Cancellation reasons" c={c}><Donut items={CANCEL_REASONS} fmt={pct} c={c} /></Card> })}>
+              onClick={() => openDrilldown({ label: "Why members cancel", text: "5 reasons", sub: "From exit survey", detailNote: "Top exit-survey themes over the last 90 days.", detail: <Card title="Cancellation reasons" c={c}><LobDonut items={CANCEL_REASONS} fmt={pct} c={c} unit="reasons" /></Card> })}>
               <Bars items={CANCEL_REASONS} fmt={pct} c={c} />
             </Card>
           </div>
@@ -3049,7 +3011,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             <Attention icon={TrendingUp} count="62%" title="trial to paid" body="Up from 54% the period before." c={c}
               onClick={() => openDrilldown({ label: "Trial to paid", text: "62%", sub: "Up from 54%", detailNote: "Conversion rate from ProSuite trial to paid subscription.", detail: <Card title="Recent conversions" c={c}><AgencyList c={c} rows={topMembers.slice(0, 5)} /></Card> })} />
             <Attention icon={AlertCircle} count={cancels[0]} title="cancellations" body={`In ${rangeInfo.label.toLowerCase()}. Churn is 5.2%.`} c={c}
-              onClick={() => openDrilldown({ label: "Cancellations", text: n(cancels[0]), sub: `in ${rangeInfo.label.toLowerCase()}`, detailNote: "Why members churn. See cancellation reasons breakdown.", detail: <Card title="Reasons" c={c}><Donut items={CANCEL_REASONS} fmt={pct} c={c} /></Card> })} />
+              onClick={() => openDrilldown({ label: "Cancellations", text: n(cancels[0]), sub: `in ${rangeInfo.label.toLowerCase()}`, detailNote: "Why members churn. See cancellation reasons breakdown.", detail: <Card title="Reasons" c={c}><LobDonut items={CANCEL_REASONS} fmt={pct} c={c} unit="reasons" /></Card> })} />
           </div>
         </>
       );
@@ -3133,19 +3095,19 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       body = (
         <div className={grid2}>
           <Card title="Most-visited pages" note="Share of page views" c={c}
-            onClick={() => openDrilldown({ label: "Most-visited pages", text: `${MODULES.length} pages`, sub: "Share of page views", detailNote: "Where people spend their time in the portal.", detail: <Card title="Page views" c={c}><Donut items={MODULES} fmt={pct} c={c} /></Card> })}>
+            onClick={() => openDrilldown({ label: "Most-visited pages", text: `${MODULES.length} pages`, sub: "Share of page views", detailNote: "Where people spend their time in the portal.", detail: <Card title="Page views" c={c}><LobDonut items={MODULES} fmt={pct} c={c} unit="pages" /></Card> })}>
             <Bars items={MODULES} fmt={pct} c={c} />
           </Card>
           <Card title="Where visits come from" note="Share of visits" c={c}
-            onClick={() => openDrilldown({ label: "Traffic sources", text: `${SOURCES.length} sources`, sub: "Share of visits", detailNote: "How people arrive at the portal.", detail: <Card title="Visit sources" c={c}><Donut items={SOURCES} fmt={pct} c={c} /></Card> })}>
+            onClick={() => openDrilldown({ label: "Traffic sources", text: `${SOURCES.length} sources`, sub: "Share of visits", detailNote: "How people arrive at the portal.", detail: <Card title="Visit sources" c={c}><LobDonut items={SOURCES} fmt={pct} c={c} unit="sources" /></Card> })}>
             <Bars items={SOURCES} fmt={pct} c={c} />
           </Card>
           <Card title="Device" note="Share of visits" c={c}
-            onClick={() => openDrilldown({ label: "Device split", text: `${DEVICES.length} device types`, sub: "Share of visits", detailNote: "Desktop vs. mobile vs. tablet.", detail: <Card title="Device" c={c}><Donut items={DEVICES} fmt={pct} c={c} /></Card> })}>
+            onClick={() => openDrilldown({ label: "Device split", text: `${DEVICES.length} device types`, sub: "Share of visits", detailNote: "Desktop vs. mobile vs. tablet.", detail: <Card title="Device" c={c}><LobDonut items={DEVICES} fmt={pct} c={c} unit="devices" /></Card> })}>
             <Bars items={DEVICES} fmt={pct} c={c} />
           </Card>
           <Card title="Top states" note="Share of visits" c={c}
-            onClick={() => openDrilldown({ label: "Top states", text: `${STATES.length} states`, sub: "Share of visits", detailNote: "Where visitors are geographically.", detail: <Card title="States" c={c}><Donut items={STATES} fmt={pct} c={c} /></Card> })}>
+            onClick={() => openDrilldown({ label: "Top states", text: `${STATES.length} states`, sub: "Share of visits", detailNote: "Where visitors are geographically.", detail: <Card title="States" c={c}><LobDonut items={STATES} fmt={pct} c={c} unit="states" /></Card> })}>
             <Bars items={STATES} fmt={pct} c={c} />
           </Card>
         </div>
@@ -3280,6 +3242,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             c={c}
             size={220}
             legendCols={2}
+            unit="lines"
             shortFor={(nm) => LOB_SHORT[nm] ?? nm}
             onPickTotal={() => openDrilldown({
               label: `${a.name} · written premium by line`,
@@ -3588,7 +3551,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
     } else if (curTab === "Quoting") {
       const premByLob = (
         <Card title="Written premium by line" note={`${prem(premium[0])} total`} c={c}>
-          <Donut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} />
+          <LobDonut items={LOB.map(l => ({ name: l.name, value: premium[0] * l.share }))} fmt={prem} c={c} unit="lines" />
         </Card>
       );
       // Synthetic per-policy records, seeded from the agency name + index so
