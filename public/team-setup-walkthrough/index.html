@@ -207,11 +207,11 @@ body.video-mode .ovctl:focus-within { opacity: 1; pointer-events: auto; }
 .ovctl-btn {
   display: inline-flex; align-items: center; justify-content: center;
   width: 38px; height: 38px; border-radius: 999px; border: 0; cursor: pointer;
-  background: rgba(255,255,255,.14); color: #fff; backdrop-filter: blur(6px);
-  transition: background .15s ease, transform .15s ease;
+  background: transparent; color: #fff;
+  transition: background .12s ease, color .12s ease;
 }
-.ovctl-btn:hover { background: linear-gradient(90deg,#5C2ED4,#A614C3); transform: scale(1.05); }
-.ovctl-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ovctl-btn:hover { background: rgba(255,255,255,.14); }
+.ovctl-btn:focus-visible { outline: 2px solid rgba(255,255,255,.7); outline-offset: 2px; }
 .ovctl-btn svg { width: 18px; height: 18px; fill: currentColor; }
 .ovctl-time { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.88); font-variant-numeric: tabular-nums; min-width: 54px; }
 .ovctl-scrub {
@@ -228,11 +228,11 @@ body.video-mode .ovctl:focus-within { opacity: 1; pointer-events: auto; }
 .ovcenter {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
   width: 72px; height: 72px; border-radius: 999px; border: 0;
-  background: rgba(0,0,0,.45); color: #fff; cursor: pointer;
+  background: rgba(0,0,0,.55); color: #fff; cursor: pointer;
   display: none; align-items: center; justify-content: center;
-  backdrop-filter: blur(6px); transition: background .15s ease, transform .15s ease;
+  backdrop-filter: blur(6px); transition: background .12s ease;
 }
-.ovcenter:hover { background: linear-gradient(90deg,#5C2ED4,#A614C3); transform: translate(-50%,-50%) scale(1.06); }
+.ovcenter:hover { background: rgba(0,0,0,.72); }
 .ovcenter svg { width: 32px; height: 32px; fill: currentColor; margin-left: 3px; }
 body.video-mode .player.paused .ovcenter { display: inline-flex; }
 body.video-mode .player.paused .stage .start:not([hidden]) ~ .ovcenter { display: none; }
