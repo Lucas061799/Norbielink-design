@@ -1414,23 +1414,31 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
         </div>
         <div className="mx-6" style={{ borderTop: `1px solid ${c.line}` }} />
 
-        {/* Group pill bar — only shown when this tile belongs to a shared
-            chart (e.g. the three Platform-mix segments). Clicking a pill
-            swaps the dialog contents to that sibling in-place. Style matches
-            the top-level tab bar so the two read as the same kind of nav. */}
+        {/* Group segmented control — same iOS-style pattern as the Agencies
+            page sub-nav: a gray track wraps every option; active pill lifts
+            up on a white background with a subtle shadow. Reads as one nav
+            unit instead of three loose pills. Group name sits inline on the
+            left so users know what the segments belong to. */}
         {inGroup && (
-          <div className="px-6 pt-3 pb-3 flex-shrink-0">
-            <div className="text-[11px] uppercase font-semibold mb-2" style={{ color: c.faint, letterSpacing: "0.06em" }}>{current.group!.name}</div>
-            <div className="flex flex-wrap gap-1" role="tablist">
+          <div className="px-6 pt-3 pb-3 flex-shrink-0 flex items-center gap-3 flex-wrap">
+            <span className="text-[12px] font-semibold flex-shrink-0" style={{ color: c.faint, letterSpacing: "0.01em" }}>{current.group!.name}</span>
+            <div className="flex items-center gap-1 p-1 rounded-lg" role="tablist"
+              style={{ background: c.track, border: `1px solid ${c.line}` }}>
               {groupOptions.map((o) => {
                 const active = o.label === current.label;
                 return (
                   <button key={o.label} type="button" role="tab" aria-selected={active}
                     onClick={() => !active && setCurrent(o)}
-                    className="px-3 py-1.5 rounded-lg text-[13px] cursor-pointer whitespace-nowrap transition-colors"
-                    style={{ fontFamily: FONT, fontWeight: active ? 700 : 500, color: active ? c.razz : c.muted, background: active ? c.tabBg : "transparent" }}
-                    onMouseEnter={e => { if (!active) e.currentTarget.style.background = c.track; }}
-                    onMouseLeave={e => { if (!active) e.currentTarget.style.background = "transparent"; }}>
+                    className="px-3 py-1 rounded-md text-[12.5px] font-medium cursor-pointer whitespace-nowrap transition-all"
+                    style={{
+                      fontFamily: FONT,
+                      color: active ? c.heading : c.muted,
+                      background: active ? c.card : "transparent",
+                      boxShadow: active ? "0 1px 2px rgba(15,23,42,0.08), 0 0 0 1px rgba(15,23,42,0.04)" : "none",
+                      letterSpacing: "0.01em",
+                    }}
+                    onMouseEnter={e => { if (!active) e.currentTarget.style.color = c.text; }}
+                    onMouseLeave={e => { if (!active) e.currentTarget.style.color = c.muted; }}>
                     {o.label}
                   </button>
                 );
