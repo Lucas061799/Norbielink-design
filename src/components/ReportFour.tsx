@@ -1412,38 +1412,41 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
             </button>
           </div>
         </div>
-        <div className="mx-6" style={{ borderTop: `1px solid ${c.line}` }} />
+        {/* When the group tabs render, they carry their own 1px bottom
+            border (with the active 2px bar sitting on top of it) and that
+            serves as the header separator — skip the usual mx-6 divider. */}
+        {!inGroup && <div className="mx-6" style={{ borderTop: `1px solid ${c.line}` }} />}
 
-        {/* Group segmented control — same iOS-style pattern as the Agencies
-            page sub-nav: a gray track wraps every option; active pill lifts
-            up on a white background with a subtle shadow. Reads as one nav
-            unit instead of three loose pills. Group name sits inline on the
-            left so users know what the segments belong to. */}
+        {/* Group tabs — underline-active style. Lighter than a segmented
+            container; the active option gets razz color + a 2px razz bar
+            underneath + semibold weight. No outer background, so the dialog
+            surface stays visually calm. The group name is dropped on purpose
+            (the user clicked into this drill-down and already knows what
+            chart they came from). */}
         {inGroup && (
-          <div className="px-6 pt-3 pb-3 flex-shrink-0 flex items-center gap-3 flex-wrap">
-            <span className="text-[12px] font-semibold flex-shrink-0" style={{ color: c.faint, letterSpacing: "0.01em" }}>{current.group!.name}</span>
-            <div className="flex items-center gap-1 p-1 rounded-lg" role="tablist"
-              style={{ background: c.track, border: `1px solid ${c.line}` }}>
-              {groupOptions.map((o) => {
-                const active = o.label === current.label;
-                return (
-                  <button key={o.label} type="button" role="tab" aria-selected={active}
-                    onClick={() => !active && setCurrent(o)}
-                    className="px-3 py-1 rounded-md text-[12.5px] font-medium cursor-pointer whitespace-nowrap transition-all"
-                    style={{
-                      fontFamily: FONT,
-                      color: active ? c.heading : c.muted,
-                      background: active ? c.card : "transparent",
-                      boxShadow: active ? "0 1px 2px rgba(15,23,42,0.08), 0 0 0 1px rgba(15,23,42,0.04)" : "none",
-                      letterSpacing: "0.01em",
-                    }}
-                    onMouseEnter={e => { if (!active) e.currentTarget.style.color = c.text; }}
-                    onMouseLeave={e => { if (!active) e.currentTarget.style.color = c.muted; }}>
-                    {o.label}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="px-6 flex-shrink-0 flex items-center gap-5 overflow-x-auto" style={{ borderBottom: `1px solid ${c.line}`, marginTop: -1 }}>
+            {groupOptions.map((o) => {
+              const active = o.label === current.label;
+              return (
+                <button key={o.label} type="button" role="tab" aria-selected={active}
+                  onClick={() => !active && setCurrent(o)}
+                  className="relative py-2.5 text-[13.5px] cursor-pointer whitespace-nowrap transition-colors flex-shrink-0"
+                  style={{
+                    fontFamily: FONT,
+                    fontWeight: active ? 700 : 500,
+                    color: active ? c.razz : c.muted,
+                    background: "transparent",
+                    border: 0,
+                  }}
+                  onMouseEnter={e => { if (!active) e.currentTarget.style.color = c.text; }}
+                  onMouseLeave={e => { if (!active) e.currentTarget.style.color = c.muted; }}>
+                  {o.label}
+                  {active && (
+                    <span className="absolute left-0 right-0 -bottom-px h-[2px] rounded-full" style={{ background: c.razz }} />
+                  )}
+                </button>
+              );
+            })}
           </div>
         )}
 
