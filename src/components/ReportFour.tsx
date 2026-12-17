@@ -23,7 +23,12 @@ type RangeId = "7d" | "30d" | "90d" | "12m" | "ytd";
 type Scope = { kind: "all" } | { kind: "wave"; w: number } | { kind: "agency"; i: number };
 type SeriesPoint = { l: string; v: number };
 type CompareBundle = { current: SeriesPoint[]; prev?: SeriesPoint[]; lastYear?: SeriesPoint[]; fmt?: (x: number) => string };
-type Tile = { label: string; v?: Pair; text?: string; sub?: string; fmt?: (x: number) => string; lowerIsBetter?: boolean; detail?: ReactNode; detailNote?: string; exportRows?: () => string[][]; exportAllRows?: () => string[][]; exportAllLabel?: string; compare?: CompareBundle };
+type Tile = { label: string; v?: Pair; text?: string; sub?: string; fmt?: (x: number) => string; lowerIsBetter?: boolean; detail?: ReactNode; detailNote?: string; exportRows?: () => string[][]; exportAllRows?: () => string[][]; exportAllLabel?: string; compare?: CompareBundle; group?: TileGroup };
+// A group of tiles that share one chart/concept (e.g. the three segments of
+// the Platform mix bar). When a tile declares `group`, its drill-down shows a
+// pill bar at the top listing every option — one click swaps the open
+// drill-down to that sibling without closing the dialog.
+type TileGroup = { name: string; options: Tile[] };
 type Change = { tone: "up" | "down" | "warn"; text: string };
 type Item = { name: string; value: number; sub?: string };
 
@@ -1218,6 +1223,14 @@ function QuoteFunnelDetail({ steps, c, periodLabel, bindRate }: { steps: number[
 // metric's current value, change vs. the prior period, and a breakdown chart
 // supplied by the tile. Esc or backdrop click closes it.
 function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onClose, siblingTiles, tabName }: { tile: Tile; periodLabel: string; prevLabel: string; scopeLabel: string; rangeId: string; c: Colors; onClose: () => void; siblingTiles?: Tile[]; tabName?: string }) {
+  // Local state so a tile with a `group` can swap between its segments
+  // (e.g. the three Platform-mix bars) in-place, instead of forcing the user
+  // to close the dialog and click a different segment. The pill bar only
+  // renders when the current tile has siblings in its group.
+  const [current, setCurrent] = useState<Tile>(tile);
+  useEffect(() => { setCurrent(tile); }, [tile]);
+  const groupOptions = current.group?.options ?? [];
+  const inGroup = groupOptions.length > 1;
   const [compareMode, setCompareMode] = useState<"off" | "prev" | "year">("off");
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
@@ -1236,14 +1249,14 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
     document.addEventListener("mousedown", onDocClick);
     return () => document.removeEventListener("mousedown", onDocClick);
   }, [exportMenuOpen]);
-  const v = tile.v;
+  const v = current.v;
   const d = v ? delta(v) : 0;
-  const good = tile.lowerIsBetter ? d <= 0 : d >= 0;
+  const good = current.lowerIsBetter ? d <= 0 : d >= 0;
   const Arrow = d >= 0 ? ArrowUp : ArrowDown;
-  const fmt = tile.fmt ?? n;
-  const bigValue = tile.text ?? (v ? fmt(v[0]) : "—");
-  // Compare-mode derived values (only when tile.compare is provided).
-  const cmp = tile.compare;
+  const fmt = current.fmt ?? n;
+  const bigValue = current.text ?? (v ? fmt(v[0]) : "—");
+  // Compare-mode derived values (only when current.compare is provided).
+  const cmp = current.compare;
   const cmpFmt = cmp?.fmt ?? n;
   const cmpGhost = cmp && compareMode === "prev" ? cmp.prev : cmp && compareMode === "year" ? cmp.lastYear : undefined;
   const cmpGhostLabel = compareMode === "prev" ? "Previous period" : compareMode === "year" ? "Same period last year" : "";
@@ -1251,10 +1264,10 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
   const curSum = cmp ? sum(cmp.current) : 0;
   const cmpSum = sum(cmpGhost);
   const cmpDelta = cmpSum > 0 ? ((curSum - cmpSum) / cmpSum) * 100 : 0;
-  const cmpGood = tile.lowerIsBetter ? cmpDelta <= 0 : cmpDelta >= 0;
+  const cmpGood = current.lowerIsBetter ? cmpDelta <= 0 : cmpDelta >= 0;
   const CmpArrow = cmpDelta >= 0 ? ArrowUp : ArrowDown;
   return (
-    <div role="dialog" aria-modal="true" aria-label={tile.label}
+    <div role="dialog" aria-modal="true" aria-label={current.label}
       className="fixed inset-0 z-50 flex items-center justify-center p-6"
       style={{ background: "rgba(10,12,24,0.45)" }} onClick={onClose}>
       <div
@@ -1264,8 +1277,8 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
         <div className="flex items-start justify-between gap-3 px-6 py-5 flex-shrink-0">
           <div className="min-w-0">
             <div className="text-[12px] uppercase font-semibold" style={{ color: c.razz, letterSpacing: "0.08em" }}>Metric</div>
-            <h3 className="text-[20px] font-bold mt-1" style={{ color: c.heading }}>{tile.label}</h3>
-            {tile.detailNote && <div className="text-[13px] mt-1" style={{ color: c.faint }}>{tile.detailNote}</div>}
+            <h3 className="text-[20px] font-bold mt-1" style={{ color: c.heading }}>{current.label}</h3>
+            {current.detailNote && <div className="text-[13px] mt-1" style={{ color: c.faint }}>{current.detailNote}</div>}
           </div>
           <div className="flex items-center gap-1.5 flex-shrink-0">
             {/* Export: three format options (CSV / Excel / PDF). Each bundle
@@ -1279,11 +1292,11 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
                 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
                 const esc = (val: string) => /[",\n]/.test(val) ? `"${val.replace(/"/g, '""')}"` : val;
                 const escHtml = (val: string) => val.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-                const detailRows = (): string[][] => tile.exportRows
-                  ? tile.exportRows()
+                const detailRows = (): string[][] => current.exportRows
+                  ? current.exportRows()
                   : v
-                    ? [["Metric", `Current (${periodLabel})`, `Previous (${prevLabel})`, "Change %"], [tile.label, fmt(v[0]), fmt(v[1]), v[1] > 0 ? `${d >= 0 ? "+" : ""}${d.toFixed(1)}%` : "—"]]
-                    : [["Metric", "Value"], [tile.label, bigValue]];
+                    ? [["Metric", `Current (${periodLabel})`, `Previous (${prevLabel})`, "Change %"], [current.label, fmt(v[0]), fmt(v[1]), v[1] > 0 ? `${d >= 0 ? "+" : ""}${d.toFixed(1)}%` : "—"]]
+                    : [["Metric", "Value"], [current.label, bigValue]];
                 // Sibling tiles → an at-a-glance summary of what else is on
                 // this tab, so the export reads as a page snapshot rather
                 // than a single-metric dump.
@@ -1302,11 +1315,11 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
                 const sections = (): { title: string; rows: string[][] }[] => {
                   const out: { title: string; rows: string[][] }[] = [];
                   out.push({ title: `${tabName ?? "Report"} — ${scopeLabel} — ${periodLabel}`, rows: tileSummary() });
-                  out.push({ title: `${tile.label} — current view`, rows: detailRows() });
-                  if (tile.exportAllRows) out.push({ title: tile.exportAllLabel ?? "All underlying rows", rows: tile.exportAllRows() });
+                  out.push({ title: `${current.label} — current view`, rows: detailRows() });
+                  if (current.exportAllRows) out.push({ title: current.exportAllLabel ?? "All underlying rows", rows: current.exportAllRows() });
                   return out;
                 };
-                const baseName = `${slug(scopeLabel)}_${slug(tile.label)}_${rangeId}`;
+                const baseName = `${slug(scopeLabel)}_${slug(current.label)}_${rangeId}`;
                 const trigger = (href: string, filename: string) => {
                   const a = document.createElement("a");
                   a.href = href; a.download = filename;
@@ -1337,8 +1350,8 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
                   // Delegate to the browser's print engine: pops a hidden
                   // window with a print-styled copy and calls print(). User
                   // picks "Save as PDF" from the system print dialog.
-                  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(`${tile.label} — ${scopeLabel}`)}</title><style>body{font-family:-apple-system,Arial,sans-serif;color:#1c2030;padding:32px;}h1{font-size:20px;margin:0 0 4px;}h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#a614c3;margin:0 0 20px;}h3{font-size:14px;margin:24px 0 8px;}table{border-collapse:collapse;width:100%;margin-bottom:16px;}th,td{border:1px solid #e2e4e8;padding:6px 10px;font-size:12px;text-align:left;}th{background:#f3f4f6;font-weight:600;}@media print{body{padding:0;}}</style></head><body>` +
-                    `<h2>${escHtml(scopeLabel)} · ${escHtml(periodLabel)}</h2><h1>${escHtml(tile.label)}</h1>` +
+                  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(`${current.label} — ${scopeLabel}`)}</title><style>body{font-family:-apple-system,Arial,sans-serif;color:#1c2030;padding:32px;}h1{font-size:20px;margin:0 0 4px;}h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:#a614c3;margin:0 0 20px;}h3{font-size:14px;margin:24px 0 8px;}table{border-collapse:collapse;width:100%;margin-bottom:16px;}th,td{border:1px solid #e2e4e8;padding:6px 10px;font-size:12px;text-align:left;}th{background:#f3f4f6;font-weight:600;}@media print{body{padding:0;}}</style></head><body>` +
+                    `<h2>${escHtml(scopeLabel)} · ${escHtml(periodLabel)}</h2><h1>${escHtml(current.label)}</h1>` +
                     sections().map(s => `<h3>${escHtml(s.title)}</h3><table>${s.rows.map((r, i) => `<tr>${r.map(cell => i === 0 ? `<th>${escHtml(String(cell ?? ""))}</th>` : `<td>${escHtml(String(cell ?? ""))}</td>`).join("")}</tr>`).join("")}</table>`).join("") +
                     `<script>window.onload=()=>{window.print();setTimeout(()=>window.close(),500);};</script></body></html>`;
                   const w = window.open("", "_blank", "noopener,noreferrer,width=900,height=700");
@@ -1371,7 +1384,7 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
                       <div role="menu" className="absolute right-0 top-full mt-1.5 rounded-lg overflow-hidden z-10"
                         style={{ width: 260, background: c.card, border: `1px solid ${c.line}`, boxShadow: "0 12px 32px rgba(0,0,0,0.18)" }}>
                         <div className="px-3.5 py-2 text-[11px] uppercase tracking-wide whitespace-nowrap" style={{ color: c.faint, background: c.track, borderBottom: `1px solid ${c.line}`, letterSpacing: "0.06em" }}>
-                          Tab summary + this view{tile.exportAllRows ? " + full rows" : ""}
+                          Tab summary + this view{current.exportAllRows ? " + full rows" : ""}
                         </div>
                         {items.map((it) => (
                           <button key={it.label} type="button" role="menuitem"
@@ -1401,6 +1414,31 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
         </div>
         <div className="mx-6" style={{ borderTop: `1px solid ${c.line}` }} />
 
+        {/* Group pill bar — only shown when this tile belongs to a shared
+            chart (e.g. the three Platform-mix segments). Clicking a pill
+            swaps the dialog contents to that sibling in-place. Style matches
+            the top-level tab bar so the two read as the same kind of nav. */}
+        {inGroup && (
+          <div className="px-6 pt-3 pb-3 flex-shrink-0">
+            <div className="text-[11px] uppercase font-semibold mb-2" style={{ color: c.faint, letterSpacing: "0.06em" }}>{current.group!.name}</div>
+            <div className="flex flex-wrap gap-1" role="tablist">
+              {groupOptions.map((o) => {
+                const active = o.label === current.label;
+                return (
+                  <button key={o.label} type="button" role="tab" aria-selected={active}
+                    onClick={() => !active && setCurrent(o)}
+                    className="px-3 py-1.5 rounded-lg text-[13px] cursor-pointer whitespace-nowrap transition-colors"
+                    style={{ fontFamily: FONT, fontWeight: active ? 700 : 500, color: active ? c.razz : c.muted, background: active ? c.tabBg : "transparent" }}
+                    onMouseEnter={e => { if (!active) e.currentTarget.style.background = c.track; }}
+                    onMouseLeave={e => { if (!active) e.currentTarget.style.background = "transparent"; }}>
+                    {o.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="flex-1 overflow-y-auto">
           <div className="px-6 py-6 space-y-6">
             {/* Headline value — only when this is a real KPI (has v).
@@ -1409,7 +1447,7 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
             {v && (
               <div>
                 <div className="text-[44px] font-bold leading-none tracking-tight" style={{ color: c.heading }}>{bigValue}</div>
-                <div className="text-[13.5px] mt-2" style={{ color: c.faint }}>{tile.sub ?? `in ${periodLabel}`}</div>
+                <div className="text-[13.5px] mt-2" style={{ color: c.faint }}>{current.sub ?? `in ${periodLabel}`}</div>
                 {v[1] > 0 && (
                   <div className="flex items-center gap-1.5 text-[13.5px] font-medium mt-3" style={{ color: good ? c.up : c.down }}>
                     <Arrow className="w-4 h-4" strokeWidth={2.5} />{Math.abs(d).toFixed(1)}% vs. {prevLabel}
@@ -1422,7 +1460,7 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
             {cmp ? (
               <div className="rounded-xl px-5 py-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
                 <div className="flex items-baseline justify-between gap-3 mb-5">
-                  <h3 className="text-[15px] font-bold" style={{ color: c.heading }}>{tile.label}</h3>
+                  <h3 className="text-[15px] font-bold" style={{ color: c.heading }}>{current.label}</h3>
                   <span className="text-[12.5px]" style={{ color: c.faint }}>{periodLabel}</span>
                 </div>
                 <Sparkline points={cmp.current} c={c} fmt={cmpFmt} ghost={cmpGhost} height={140} />
@@ -1433,7 +1471,7 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
                   )}
                 </div>
               </div>
-            ) : (tile.detail ?? (
+            ) : (current.detail ?? (
               <div className="text-[13.5px] rounded-xl px-4 py-3" style={{ color: c.faint, background: c.track, border: `1px solid ${c.line}` }}>
                 No breakdown available for this metric yet.
               </div>
@@ -2592,6 +2630,20 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           detail: bothList,
           exportRows: () => [["Name", "Email", "Agency", "Role", "Last active", "30-day logins"], ...bothUsers.map(u => [u.name, u.email, u.agency, u.role, u.lastActive, String(u.logins30)])] },
       ];
+
+      // Attach shared `group` metadata so tiles that belong to the same chart
+      // can switch between segments in-place inside the drill-down. Two
+      // groups on this tab: User funnel (Active / Inactive / Not activated)
+      // and Platform mix (Norbielink / Both / Legacy). Each group's options
+      // array points at the live tile objects, so the group bar is always in
+      // sync with whatever detail content those tiles carry.
+      {
+        const T = (label: string) => tiles.find(x => x.label === label)!;
+        const funnelGroup: TileGroup = { name: "User funnel", options: [T("Users active"), T("Users activated"), T("Users invited")] };
+        const platformGroup: TileGroup = { name: "Platform mix", options: [T("Migrated to Norbielink"), T("Norbielink + legacy"), T("Still on legacy")] };
+        funnelGroup.options.forEach(t => (t.group = funnelGroup));
+        platformGroup.options.forEach(t => (t.group = platformGroup));
+      }
 
       // ── Composite tile row (3 cards instead of 9 flat ones) ──────────────
       // Three stories: did agencies adopt it, did users progress through the
