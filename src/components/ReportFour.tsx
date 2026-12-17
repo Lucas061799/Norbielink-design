@@ -446,7 +446,7 @@ function movers(tiles: Tile[]): Change[] {
 
 type Colors = {
   heading: string; text: string; muted: string; faint: string; line: string; card: string; track: string;
-  razz: string; razzLight: string; up: string; down: string; warn: string; tabBg: string; pop: string;
+  razz: string; razzLight: string; up: string; down: string; warn: string; tabBg: string; pop: string; hoverBg: string;
   isDark: boolean;
 };
 
@@ -868,7 +868,7 @@ function FeatureFocus({ row, waves, agencies, c, periodLabel, onBack }: {
                     aria-expanded={expanded}
                     className="w-full flex items-center justify-between gap-3 px-2 py-2 -mx-2 rounded-md text-left cursor-pointer"
                     style={{ background: "transparent" }}
-                    onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                    onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
                     onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                     <div className="flex items-center gap-2 min-w-0">
                       <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 transition-transform" style={{ color: c.faint, transform: expanded ? "rotate(0deg)" : "rotate(-90deg)" }} />
@@ -961,7 +961,7 @@ function MostUsedFeaturesDetail({ rows, c, periodLabel }: {
               <button type="button" onClick={() => setFocused(expanded ? null : x)} aria-expanded={expanded}
                 className="w-full grid items-center gap-3 px-4 py-2.5 text-left text-[13px] cursor-pointer"
                 style={{ gridTemplateColumns: cols, color: c.text, background: "transparent" }}
-                onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                 <span className="truncate font-medium flex items-center gap-1.5" style={{ color: c.heading }} title={x.name}>
                   <ChevronDown className="w-3 h-3 flex-shrink-0 transition-transform" style={{ color: c.faint, transform: expanded ? "rotate(0deg)" : "rotate(-90deg)" }} />
@@ -1065,7 +1065,7 @@ function RankedDetail<T extends { name: string; value: number; delta: number; ex
               <button type="button" onClick={() => setFocused(expanded ? null : x)} aria-expanded={expanded}
                 className="w-full grid items-center gap-3 px-4 py-2.5 text-left text-[13px] cursor-pointer"
                 style={{ gridTemplateColumns: cols, color: c.text, background: "transparent" }}
-                onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
                 onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                 <span className="min-w-0 flex flex-col gap-0.5">
                   <span className="truncate font-medium flex items-center gap-1.5" style={{ color: c.heading }} title={x.name}>
@@ -1173,7 +1173,7 @@ function LobFocus({ row, totalPremium, agencies, c, periodLabel }: {
                   aria-expanded={expanded}
                   className="w-full flex items-center justify-between gap-3 px-2 py-2 -mx-2 rounded-md text-left cursor-pointer"
                   style={{ background: "transparent" }}
-                  onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                  onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
                   onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                   <div className="flex items-center gap-2 min-w-0">
                     <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 transition-transform" style={{ color: c.faint, transform: expanded ? "rotate(0deg)" : "rotate(-90deg)" }} />
@@ -1259,7 +1259,7 @@ function ToolFocus({ row, c, periodLabel }: {
                   aria-expanded={expanded}
                   className="w-full flex items-center justify-between gap-3 px-2 py-2 -mx-2 rounded-md text-left cursor-pointer"
                   style={{ background: "transparent" }}
-                  onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                  onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
                   onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                   <div className="flex items-center gap-2 min-w-0">
                     <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 transition-transform" style={{ color: c.faint, transform: expanded ? "rotate(0deg)" : "rotate(-90deg)" }} />
@@ -1540,7 +1540,7 @@ function TileDetail({ tile, periodLabel, prevLabel, scopeLabel, rangeId, c, onCl
                             onClick={() => { it.onClick(); setExportMenuOpen(false); }}
                             className="w-full flex items-center gap-2.5 px-3.5 py-2 text-left cursor-pointer transition-colors"
                             style={{ fontFamily: FONT, background: "transparent" }}
-                            onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                            onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
                             onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                             <it.Icon className="w-4 h-4 flex-shrink-0" style={{ color: c.razz }} />
                             <span className="flex-1 min-w-0">
@@ -2163,10 +2163,10 @@ function Sparkline({ points, c, fmt = n, height = 110, ghost, ghostLabel }: { po
   );
 }
 
-function Funnel({ steps, c, showStep }: { steps: number[]; c: Colors; showStep?: boolean }) {
+function Funnel({ steps, c, showStep, spacing }: { steps: number[]; c: Colors; showStep?: boolean; spacing?: string }) {
   const top = steps[0] || 1;
   return (
-    <div className="space-y-2.5">
+    <div className={spacing ?? "space-y-2.5"}>
       {steps.map((v, i) => (
         <div key={FUNNEL_STEPS[i]} className="grid items-center gap-3" style={{ gridTemplateColumns: showStep ? "minmax(0,9rem) minmax(0,1fr) 3.75rem 4.5rem" : "minmax(0,9rem) minmax(0,1fr) 3.75rem" }}>
           <span className="text-[14px] truncate" style={{ color: c.text }}>{FUNNEL_STEPS[i]}</span>
@@ -2484,8 +2484,9 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
     line: isDark ? "rgba(255,255,255,0.10)" : "#E2E4E8",
     card: isDark ? "#161A33" : "#FFFFFF",
     track: isDark ? "rgba(255,255,255,0.08)" : "#EEEFF3",
+    hoverBg: isDark ? "rgba(255,255,255,0.04)" : "#F9FAFB",
     razz: isDark ? "#C13FD6" : "#A614C3",
-    razzLight: isDark ? "#7A3A8A" : "#E7B6F0",
+    razzLight: isDark ? "#4B5160" : "#D1D5DB",
     // "up" / positive — brand color, NEVER green. Light = razz pink, dark =
     // brand teal (more legible on #161A33). Used by trend arrows, status pills,
     // Active labels. For text that should carry the full brand accent treatment
@@ -3256,7 +3257,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                       <button key={r.user.email} type="button" onClick={() => openProducerDetail(r)}
                         className="w-full grid items-center gap-x-6 px-4 py-2.5 text-[13.5px] text-left cursor-pointer transition-colors"
                         style={{ gridTemplateColumns: "minmax(180px, 260px) 70px 95px 95px 125px", background: "transparent", borderTop: i > 0 ? `1px solid ${c.line}` : undefined }}
-                        onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                        onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
                         onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                         <div className="min-w-0">
                           <div className="truncate font-medium" style={{ color: c.heading }}>{r.user.name}</div>
@@ -3274,25 +3275,28 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             ),
           })}
         >
-          <div className="space-y-1.5">
-            {producerRows.slice(0, 5).map(r => {
-              const maxWritten = producerRows[0].writtenPremium || 1;
+          <div className="space-y-1">
+            <div className="flex items-center gap-5 px-2 pb-1.5 text-[10.5px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.06em", borderBottom: `1px solid ${c.line}` }}>
+              <span style={{ width: 170 }} className="min-w-0">Producer</span>
+              <span style={{ width: 50 }} className="text-center">Quotes</span>
+              <span style={{ width: 60 }} className="text-center">Bind</span>
+              <span style={{ width: 65 }} className="text-right">Written</span>
+            </div>
+            {producerRows.slice(0, 5).map((r, i) => {
               const rateDelta = r.bindRatePct - producerAvgBindRate;
               return (
                 <button key={r.user.email} type="button" onClick={(e) => { e.stopPropagation(); openProducerDetail(r); }}
-                  className="w-full grid items-center gap-3 rounded-lg px-2 py-1.5 text-left cursor-pointer transition-colors"
-                  style={{ gridTemplateColumns: "minmax(140px, 220px) 1fr 70px 90px", background: "transparent" }}
-                  onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                  className="w-full flex items-center gap-5 rounded-lg px-2 py-2 text-left cursor-pointer transition-colors"
+                  style={{ background: "transparent", borderTop: i > 0 ? `1px dashed ${c.line}` : undefined }}
+                  onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
                   onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                  <div className="min-w-0">
+                  <div className="min-w-0" style={{ width: 170 }}>
                     <div className="truncate text-[13.5px] font-medium" style={{ color: c.heading }}>{r.user.name}</div>
                     <div className="truncate text-[11.5px]" style={{ color: c.faint }}>{r.user.agency}</div>
                   </div>
-                  <div className="h-2 rounded relative overflow-hidden" style={{ background: c.track }}>
-                    <div className="h-full" style={{ width: `${(r.writtenPremium / maxWritten) * 100}%`, background: "linear-gradient(90deg,#5C2ED4 0%,#A614C3 65%)" }} />
-                  </div>
-                  <span className="tabular-nums text-[12.5px] text-right" style={{ color: rateDelta >= 0 ? c.up : c.down, fontWeight: 600 }}>{r.bindRatePct.toFixed(1)}%</span>
-                  <span className="tabular-nums text-[13px] text-right font-semibold" style={{ color: c.heading }}>{prem(r.writtenPremium)}</span>
+                  <span style={{ width: 50, color: c.text }} className="tabular-nums text-[13px] text-center">{r.quotesMade}</span>
+                  <span style={{ width: 60, color: rateDelta >= 0 ? c.up : c.down, fontWeight: 600 }} className="tabular-nums text-[12.5px] text-center">{r.bindRatePct.toFixed(1)}%</span>
+                  <span style={{ width: 65, color: c.heading }} className="tabular-nums text-[13px] text-right font-semibold">{prem(r.writtenPremium)}</span>
                 </button>
               );
             })}
@@ -3338,15 +3342,32 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       const feats = FEATURES.map(f => ({ name: f.name, value: r(Math.min(f.agencies * featK * Math.min(1.15, Math.max(0.6, activeK)), snap.loggedIn[0])), sub: `${n(f.users * featK)} users · ${f.freq}` }));
       body = (
         <>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <Card title="Quote funnel" note={`${bindRate}% view to bind · Marketplace-origin path`} c={c}
             onClick={() => openDrilldown({ label: "Quote funnel", text: n(steps[4]), sub: `${bindRate}% view to bind`, detailNote: `Biggest drop-off: ${FUNNEL_STEPS[drop.i - 1]} → ${FUNNEL_STEPS[drop.i].toLowerCase()}, only ${r(drop.rate * 100)}% carry on.`, exportRows: () => [["Stage", "Count", "Conversion", "Dropped"], ...FUNNEL_STEPS.map((nm, i) => [nm, String(steps[i]), i === 0 ? "start" : (steps[i-1] > 0 ? `${r((steps[i]/steps[i-1])*100)}%` : "0%"), i === 0 ? "" : String(Math.max(0, steps[i-1] - steps[i]))])], detail: <QuoteFunnelDetail steps={steps} c={c} periodLabel={rangeInfo.label.toLowerCase()} bindRate={bindRate} /> })}>
-            <Funnel steps={steps} c={c} showStep />
+            <div className="flex-1 flex flex-col justify-center py-2">
+              <div className="space-y-5">
+                {FUNNEL_STEPS.map((nm, i) => {
+                  const widthPct = steps[0] > 0 ? (steps[i] / steps[0]) * 100 : 0;
+                  return (
+                    <div key={nm} className="grid items-center gap-4" style={{ gridTemplateColumns: "170px minmax(0,1fr) 65px 60px" }}>
+                      <span className="text-[13px] truncate" style={{ color: c.text }}>{nm}</span>
+                      <span className="h-3.5 rounded" style={{ background: c.track }} title={`${nm}: ${n(steps[i])}`}>
+                        <span className="block h-full rounded" style={{ width: `${Math.max(widthPct, 2)}%`, background: c.razz }} />
+                      </span>
+                      <span className="tabular-nums text-[13.5px] font-semibold text-right" style={{ color: c.heading }}>{n(steps[i])}</span>
+                      <span className="text-[12px] text-right" style={{ color: c.faint }}>{i === 0 ? "start" : steps[i - 1] > 0 ? `${Math.round((steps[i] / steps[i - 1]) * 100)}% on` : "—"}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
             {/* The "Submissions" row above = all 4.8k submissions regardless
                 of origin. The funnel's upstream stages (views / appetite) are
                 Marketplace-only, so a one-liner footer attributes submissions
                 to each source instead of carrying a redundant sibling card. */}
-            <div className="mt-4 pt-3 flex items-center gap-4 flex-wrap text-[12.5px]" style={{ borderTop: `1px solid ${c.line}`, color: c.faint }}>
-              <span style={{ color: c.heading, fontWeight: 600 }}>Submissions came in via:</span>
+            <div className="mt-auto pt-3 flex items-center gap-x-4 gap-y-1 flex-wrap text-[12.5px]" style={{ borderTop: `1px solid ${c.line}`, color: c.faint }}>
+              <span style={{ color: c.heading, fontWeight: 600 }}>Via:</span>
               {QUOTE_SOURCES.map((s, idx) => (
                 <span key={s.name} className="inline-flex items-center gap-1.5">
                   <span className="inline-block w-2 h-2 rounded-full" style={{ background: ["rgb(92,46,212)", "rgb(166,20,195)", "rgb(217,137,230)", "rgb(240,211,245)"][idx] }} />
@@ -3357,6 +3378,8 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               ))}
             </div>
           </Card>
+          {producersCard}
+          </div>
           <Card title="Most-used features" note={`Agencies using each, of ${snap.loggedIn[0]} logged in`} c={c}
             onClick={() => {
               const rows = FEATURES.map((f, i) => {
@@ -3387,7 +3410,6 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <Bars items={feats.slice(6)} c={c} />
             </div>
           </Card>
-          {producersCard}
         </>
       );
     } else if (curTab === "ProSuite") {
