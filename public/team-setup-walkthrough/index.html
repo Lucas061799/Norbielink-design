@@ -147,28 +147,73 @@ aside h2 { margin: 2px 6px 8px; font-size: 11px; font-weight: 700; letter-spacin
 
 /* Video mode: cinematic, stage-only. Opened via ?video=1 — the "Watch the
    video" button in the app. Hides chapters, admin block, header and
-   fine-grained controls; keeps captions and a minimal play/pause toggle so
-   the viewer can still pause or step through. */
+   fine-grained controls; the entire native controls bar is replaced by a
+   YouTube-style overlay on the stage (play/pause + scrub bar) that fades
+   in on hover and while paused. */
 body.video-mode { background: #0A0812; color: #F4F1FA; padding-block: 0; min-height: 100vh; display: grid; place-items: center; }
 body.video-mode .wrap { max-width: min(1200px, 100vw); gap: 0; width: 100%; padding: 16px; }
 body.video-mode header,
 body.video-mode aside,
 body.video-mode .admin,
 body.video-mode .bar,
-body.video-mode .controls .btn#prev,
-body.video-mode .controls .btn#next,
-body.video-mode .controls .btn#voice,
-body.video-mode .controls .count { display: none !important; }
+body.video-mode .controls { display: none !important; }
 body.video-mode .main { grid-template-columns: 1fr; gap: 0; }
 body.video-mode .player { background: #000; border-color: #1A1626; border-radius: 16px; overflow: hidden; }
-body.video-mode .stage { background: #000; }
-body.video-mode .caption { background: #0A0812; color: #F4F1FA; padding: 18px 22px 10px; min-height: 80px; }
+body.video-mode .stage { background: #000; cursor: pointer; }
+body.video-mode .caption { background: #0A0812; color: #F4F1FA; padding: 18px 22px 18px; min-height: 80px; }
 body.video-mode .caption .chap { color: #D36BEA; }
 body.video-mode .caption .line { color: #F4F1FA; font-size: 15.5px; }
-body.video-mode .controls { background: #0A0812; justify-content: center; padding: 8px 18px 18px; }
-body.video-mode .controls .btn.primary { background: linear-gradient(90deg, #5C2ED4, #A614C3); min-width: 110px; }
 body.video-mode .start { background: rgba(0, 0, 0, 0.5); }
 body.video-mode .start span { padding: 16px 28px; font-size: 16px; }
+
+/* Hover overlay: a soft bottom gradient with a center play/pause and a
+   thin scrub bar. Hidden while playing until the user hovers; always on
+   while paused so it's obvious the video is waiting. */
+.ovctl {
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 18px 14px;
+  background: linear-gradient(to top, rgba(0,0,0,.72) 0%, rgba(0,0,0,.35) 55%, rgba(0,0,0,0) 100%);
+  display: none; opacity: 0; transition: opacity .18s ease;
+  pointer-events: none;
+}
+body.video-mode .ovctl { display: block; }
+body.video-mode .player:not(.paused) .stage:hover .ovctl,
+body.video-mode .player.paused .ovctl,
+body.video-mode .ovctl:hover,
+body.video-mode .ovctl:focus-within { opacity: 1; pointer-events: auto; }
+
+.ovctl-row { display: flex; align-items: center; gap: 12px; }
+.ovctl-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 38px; border-radius: 999px; border: 0; cursor: pointer;
+  background: rgba(255,255,255,.14); color: #fff; backdrop-filter: blur(6px);
+  transition: background .15s ease, transform .15s ease;
+}
+.ovctl-btn:hover { background: linear-gradient(90deg,#5C2ED4,#A614C3); transform: scale(1.05); }
+.ovctl-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ovctl-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.ovctl-time { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.88); font-variant-numeric: tabular-nums; min-width: 54px; }
+.ovctl-scrub {
+  flex: 1; display: flex; gap: 2px; height: 14px; align-items: center; cursor: pointer;
+}
+.ovctl-seg { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.26); overflow: hidden; transition: height .12s ease; }
+.ovctl-scrub:hover .ovctl-seg { height: 5px; }
+.ovctl-seg i { display: block; height: 100%; width: 0; background: #fff; border-radius: 2px; }
+.ovctl-seg.done i { width: 100%; }
+.ovctl-seg.cur i { background: linear-gradient(90deg,#A614C3,#D36BEA); }
+
+/* Big center play chip that appears only while paused, mirroring the
+   big initial Play overlay but half the size. */
+.ovcenter {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%);
+  width: 72px; height: 72px; border-radius: 999px; border: 0;
+  background: rgba(0,0,0,.45); color: #fff; cursor: pointer;
+  display: none; align-items: center; justify-content: center;
+  backdrop-filter: blur(6px); transition: background .15s ease, transform .15s ease;
+}
+.ovcenter:hover { background: linear-gradient(90deg,#5C2ED4,#A614C3); transform: translate(-50%,-50%) scale(1.06); }
+.ovcenter svg { width: 32px; height: 32px; fill: currentColor; margin-left: 3px; }
+body.video-mode .player.paused .ovcenter { display: inline-flex; }
+body.video-mode .player.paused .stage .start:not([hidden]) ~ .ovcenter { display: none; }
 </style>
 
 <div class="wrap">
@@ -446,11 +491,81 @@ new ResizeObserver(fitMail).observe(stage); fitMail();
 show(0);
 
 // Video mode (opened from the "Watch the video" button). Strip the UI
-// to stage + captions + minimal play/pause, and update the page title so
-// the browser tab reads like a video.
+// to stage + captions, build a YouTube-style overlay with play/pause and
+// a scrub bar that appears on hover (and stays while paused), and make
+// clicking the stage toggle play/pause.
 if (new URLSearchParams(location.search).get("video") === "1") {
   document.body.classList.add("video-mode");
   document.title = "NorbieLink Team Setup — Watch the video";
+
+  const PLAY_ICON = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+  const PAUSE_ICON = '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>';
+
+  const ovCenter = document.createElement("button");
+  ovCenter.type = "button"; ovCenter.className = "ovcenter";
+  ovCenter.setAttribute("aria-label", "Play"); ovCenter.innerHTML = PLAY_ICON;
+  stage.appendChild(ovCenter);
+
+  const ovctl = document.createElement("div");
+  ovctl.className = "ovctl";
+  ovctl.innerHTML = `
+    <div class="ovctl-row">
+      <button type="button" class="ovctl-btn" id="ovplay" aria-label="Pause">${PAUSE_ICON}</button>
+      <div class="ovctl-scrub" id="ovscrub"></div>
+      <span class="ovctl-time" id="ovtime">1 / ${S.length}</span>
+    </div>`;
+  stage.appendChild(ovctl);
+
+  const ovScrub = ovctl.querySelector("#ovscrub");
+  const ovSegs = S.map((_, i) => {
+    const seg = document.createElement("button");
+    seg.type = "button"; seg.className = "ovctl-seg"; seg.innerHTML = "<i></i>";
+    seg.setAttribute("aria-label", `Step ${i + 1}`);
+    seg.style.border = "0"; seg.style.padding = "0"; seg.style.background = "transparent";
+    seg.onclick = (e) => { e.stopPropagation(); go(i, playing); };
+    ovScrub.appendChild(seg);
+    return seg;
+  });
+  const ovPlayBtn = ovctl.querySelector("#ovplay");
+  const ovTime = ovctl.querySelector("#ovtime");
+  const syncOverlay = () => {
+    const p = playing;
+    ovPlayBtn.innerHTML = p ? PAUSE_ICON : PLAY_ICON;
+    ovPlayBtn.setAttribute("aria-label", p ? "Pause" : "Play");
+    ovCenter.innerHTML = PLAY_ICON;
+    ovTime.textContent = `${idx + 1} / ${S.length}`;
+    ovSegs.forEach((s, k) => {
+      s.classList.toggle("done", k < idx);
+      s.classList.toggle("cur", k === idx);
+      // Mirror the native segment-bar's CSS animation duration onto our scrub.
+      if (k === idx) {
+        const i = s.querySelector("i");
+        const src = segs[idx].querySelector("i");
+        i.style.animation = p ? `fill ${src.style.animationDuration || "4s"} linear forwards` : "none";
+        i.style.width = p ? "" : (k < idx ? "100%" : "0");
+      } else {
+        const i = s.querySelector("i");
+        i.style.animation = "none";
+        i.style.width = k < idx ? "100%" : "0";
+      }
+    });
+  };
+  // Hook into state changes. The native show()/setPlaying() already touch
+  // the DOM for the default UI; piggyback via a MutationObserver on the
+  // native play button's text and the current step's progress segment.
+  new MutationObserver(syncOverlay).observe($("play"), { childList: true, characterData: true, subtree: true });
+  new MutationObserver(syncOverlay).observe($("count"), { childList: true, characterData: true, subtree: true });
+
+  stage.addEventListener("click", (e) => {
+    // Don't swallow clicks on the big initial Start button or on overlay controls.
+    if (e.target.closest("#start") || e.target.closest(".ovctl") || e.target.closest(".ovcenter")) return;
+    if (!started) { setPlaying(true); return; }
+    setPlaying(!playing);
+  });
+  ovPlayBtn.onclick = (e) => { e.stopPropagation(); setPlaying(!playing); };
+  ovCenter.onclick = (e) => { e.stopPropagation(); if (!started) setPlaying(true); else setPlaying(!playing); };
+
+  syncOverlay();
 }
 </script>
 
