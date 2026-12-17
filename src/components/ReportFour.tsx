@@ -3189,7 +3189,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                 <Funnel steps={steps} c={c} showStep />
               </Card>
               <Card title="Book mix" note={`Written premium by LOB · ${lobBook.length} active lines`} c={c}>
-                <LobDonut items={lobBook} fmt={prem} c={c} size={200} unit="lines" hideLegend={false} />
+                <LobDonut items={lobBook} fmt={prem} c={c} size={200} unit="lines" legendCols={2} />
               </Card>
               <Card title="Recent quotes" note={`Last ${recentQuotes.length} · newest first`} c={c}>
                 <AgencyList c={c} rows={recentQuotes.map(q => ({
