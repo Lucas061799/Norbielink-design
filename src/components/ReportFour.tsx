@@ -3243,7 +3243,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             detail: (
               <div className="space-y-4">
                 <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${c.line}` }}>
-                  <div className="grid items-center gap-x-6 px-4 py-2.5 text-[11px] uppercase font-semibold" style={{ color: c.faint, background: c.track, borderBottom: `1px solid ${c.line}`, letterSpacing: "0.06em", gridTemplateColumns: "minmax(180px, 295px) 70px 80px 80px 110px" }}>
+                  <div className="grid items-center gap-x-6 px-4 py-2.5 text-[11px] uppercase font-semibold" style={{ color: c.faint, background: c.track, borderBottom: `1px solid ${c.line}`, letterSpacing: "0.06em", gridTemplateColumns: "minmax(180px, 275px) 70px 80px 80px 110px" }}>
                     <span>Producer</span>
                     <span className="text-center">Quotes</span>
                     <span className="text-center">Bind rate</span>
@@ -3255,7 +3255,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                     return (
                       <button key={r.user.email} type="button" onClick={() => openProducerDetail(r)}
                         className="w-full grid items-center gap-x-6 px-4 py-2.5 text-[13.5px] text-left cursor-pointer transition-colors"
-                        style={{ gridTemplateColumns: "minmax(180px, 295px) 70px 80px 80px 110px", background: "transparent", borderTop: i > 0 ? `1px solid ${c.line}` : undefined }}
+                        style={{ gridTemplateColumns: "minmax(180px, 275px) 70px 80px 80px 110px", background: "transparent", borderTop: i > 0 ? `1px solid ${c.line}` : undefined }}
                         onMouseEnter={e => (e.currentTarget.style.background = c.track)}
                         onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                         <div className="min-w-0">
