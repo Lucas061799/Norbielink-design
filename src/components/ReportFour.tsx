@@ -1600,7 +1600,7 @@ function Stacked({ rows, legend, c }: { rows: { name: string; total: number; par
 // slice's name / value / share; the legend highlights in sync. The palette
 // walks a razz → razz-light gradient ordered by slice rank so the biggest
 // slice is always the deepest brand purple.
-function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols = 1, shortFor, unit = "items" }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number; onPick?: (item: Item) => void; onPickTotal?: () => void; legendCols?: 1 | 2; shortFor?: (name: string) => string; unit?: string }) {
+function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols = 1, shortFor, unit = "items", hideLegend = false }: { items: Item[]; c: Colors; fmt?: (v: number) => string; size?: number; onPick?: (item: Item) => void; onPickTotal?: () => void; legendCols?: 1 | 2; shortFor?: (name: string) => string; unit?: string; hideLegend?: boolean }) {
   const [hover, setHover] = useState<number | null>(null);
   const total = items.reduce((a, b) => a + b.value, 0) || 1;
   // Rank-sorted palette: deep razz (#5C2ED4) → razz pink (#A614C3) → light
@@ -1708,6 +1708,7 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
           </div>
         )}
       </div>
+      {!hideLegend && (
       <div className={`min-w-0 grid gap-y-1 gap-x-6 ${legendCols === 2 ? "sm:grid-cols-2" : "grid-cols-1"}`} style={{ minWidth: 200 }}>
         {items.map((it, i) => {
           const Row = onPick ? "button" : "div";
@@ -1735,11 +1736,107 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
           );
         })}
       </div>
+      )}
     </div>
   );
 }
 
 // Trend sparkline for a short time series. Hover a point for the value.
+// Rich drill-down block for a share-of-total breakdown. Adds what the bars
+// on the parent card can't fit: an insight callout, period-over-period
+// deltas per slice, a secondary metric column (e.g. conversion rate per
+// source), and an optional benchmark strip. Intended for Traffic drill-downs
+// where restating the donut adds no value — the goal is to earn the extra
+// real estate with something actionable.
+type AnalyticsRow = { name: string; value: number; deltaPp?: number; secondary?: string; secondaryTone?: "up" | "warn" | "muted" };
+function AnalyticsBreakdown({
+  rows, c, unit, insight, secondaryLabel, benchmarks, highlights,
+}: {
+  rows: AnalyticsRow[];
+  c: Colors;
+  unit: string;
+  insight: { tone?: "info" | "warn"; title: string; body: string };
+  secondaryLabel?: string;
+  benchmarks?: { label: string; value: string; delta?: string; deltaTone?: "up" | "warn" | "muted" }[];
+  highlights?: { label: string; value: string; sub: string }[];
+}) {
+  const insightBg = insight.tone === "warn" ? "rgba(217, 119, 6, 0.08)" : "rgba(166, 20, 195, 0.06)";
+  const insightAccent = insight.tone === "warn" ? "#D97706" : c.razz;
+  const InsightIcon = insight.tone === "warn" ? AlertCircle : TrendingUp;
+  const toneColor = (t?: "up" | "warn" | "muted") => t === "up" ? c.up : t === "warn" ? c.down : c.faint;
+  return (
+    <div className="space-y-4">
+      {/* Insight call-out */}
+      <div className="rounded-xl px-4 py-3 flex items-start gap-3" style={{ background: insightBg, border: `1px solid ${insightAccent}22` }}>
+        <InsightIcon className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: insightAccent }} strokeWidth={2.5} />
+        <div className="min-w-0">
+          <div className="text-[13px] font-semibold" style={{ color: c.heading }}>{insight.title}</div>
+          <div className="text-[12.5px] mt-0.5 leading-relaxed" style={{ color: c.text }}>{insight.body}</div>
+        </div>
+      </div>
+
+      {/* Headline donut + enriched legend with deltas + secondary metric */}
+      <div className="rounded-xl p-5" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+        <div className="flex items-center justify-center gap-12 flex-wrap">
+          <LobDonut items={rows.map(r => ({ name: r.name, value: r.value }))} fmt={pct} c={c} size={200} unit={unit} hideLegend />
+          <div className="min-w-0 grid gap-y-1" style={{ minWidth: 300 }}>
+            {/* Legend header */}
+            <div className="grid items-center gap-x-6 text-[11px] uppercase font-semibold pb-1" style={{ color: c.faint, letterSpacing: "0.06em", gridTemplateColumns: `1fr 48px 68px${secondaryLabel ? " 88px" : ""}` }}>
+              <span>{unit.charAt(0).toUpperCase() + unit.slice(1, -1)}</span>
+              <span className="text-right">Share</span>
+              <span className="text-right">vs prev</span>
+              {secondaryLabel && <span className="text-right">{secondaryLabel}</span>}
+            </div>
+            {rows.map(r => (
+              <div key={r.name} className="grid items-center gap-x-6 text-[13px] py-1" style={{ gridTemplateColumns: `1fr 48px 68px${secondaryLabel ? " 88px" : ""}` }}>
+                <span className="truncate" style={{ color: c.text }} title={r.name}>{r.name}</span>
+                <span className="tabular-nums font-semibold text-right" style={{ color: c.heading }}>{pct(r.value)}</span>
+                <span className="tabular-nums text-right text-[12.5px]" style={{ color: r.deltaPp !== undefined ? (r.deltaPp >= 0 ? c.up : c.down) : c.faint }}>
+                  {r.deltaPp !== undefined ? `${r.deltaPp >= 0 ? "+" : ""}${r.deltaPp.toFixed(1)}pp` : "—"}
+                </span>
+                {secondaryLabel && (
+                  <span className="tabular-nums text-right text-[12.5px] font-medium" style={{ color: toneColor(r.secondaryTone) }}>{r.secondary ?? "—"}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Highlights (biggest mover, concentration, etc.) */}
+      {highlights && highlights.length > 0 && (
+        <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${highlights.length}, minmax(0, 1fr))` }}>
+          {highlights.map(h => (
+            <div key={h.label} className="rounded-xl px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+              <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.06em" }}>{h.label}</div>
+              <div className="text-[18px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{h.value}</div>
+              <div className="text-[12px] mt-0.5" style={{ color: c.faint }}>{h.sub}</div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Benchmark comparison strip */}
+      {benchmarks && benchmarks.length > 0 && (
+        <div className="rounded-xl px-4 py-3" style={{ background: c.track, border: `1px solid ${c.line}` }}>
+          <div className="text-[11px] uppercase font-semibold mb-2" style={{ color: c.faint, letterSpacing: "0.06em" }}>How you compare</div>
+          <div className="grid gap-y-1.5">
+            {benchmarks.map(b => (
+              <div key={b.label} className="flex items-baseline justify-between gap-3 text-[13px]">
+                <span style={{ color: c.text }}>{b.label}</span>
+                <span className="flex items-baseline gap-2 flex-shrink-0">
+                  <span className="tabular-nums font-semibold" style={{ color: c.heading }}>{b.value}</span>
+                  {b.delta && <span className="tabular-nums text-[12px]" style={{ color: toneColor(b.deltaTone) }}>{b.delta}</span>}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Sparkline({ points, c, fmt = n, height = 110, ghost, ghostLabel }: { points: { l: string; v: number }[]; c: Colors; fmt?: (v: number) => string; height?: number; ghost?: { l: string; v: number }[]; ghostLabel?: string }) {
   if (points.length === 0) return null;
   const hasGhost = ghost && ghost.length > 0;
@@ -3098,22 +3195,144 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         { label: "Returning visitors", v: T.returning, fmt: pct, detailNote: "Returning-vs-new split overall and by device.", detail: returningCard, exportRows: () => [["Device", "% of visits", "% returning"], ...returningByDevice.map(d => [d.name, pct(DEVICES.find(dv => dv.name === d.name)?.value ?? 0), pct(d.returning)])] },
       ];
       changes = [...movers(tiles), { tone: "warn", text: "Only 14% of visits are on mobile." }];
+      // Prior-period deltas + secondary metrics for each traffic breakdown.
+      // Synthetic but shaped to tell a story — the point of these drill-downs
+      // is to make the data say something, not just restate the summary bars.
+      const pagesRows: AnalyticsRow[] = [
+        { name: "Marketplace",  value: 34, deltaPp: +2.3, secondary: "4.1%", secondaryTone: "up" },
+        { name: "Quotes",       value: 22, deltaPp: +1.1, secondary: "3.2%", secondaryTone: "up" },
+        { name: "Policies",     value: 15, deltaPp: -0.4, secondary: "1.9%" },
+        { name: "Agencies",     value: 12, deltaPp: +0.2, secondary: "0.8%" },
+        { name: "Endorsements", value:  8, deltaPp: -0.6, secondary: "1.4%" },
+        { name: "Reports",      value:  5, deltaPp: -0.8, secondary: "0.2%", secondaryTone: "warn" },
+        { name: "Other",        value:  4, deltaPp: -1.8, secondary: "—" },
+      ];
+      const sourcesRows: AnalyticsRow[] = [
+        { name: "Direct",       value: 48, deltaPp: +3.1, secondary: "4.2%", secondaryTone: "up" },
+        { name: "Invite email", value: 27, deltaPp: -5.2, secondary: "0.9%", secondaryTone: "warn" },
+        { name: "Bookmark",     value: 14, deltaPp: +1.8, secondary: "3.5%" },
+        { name: "Referral",     value:  7, deltaPp: +0.9, secondary: "6.8%", secondaryTone: "up" },
+        { name: "Search",       value:  4, deltaPp: -0.6, secondary: "2.1%" },
+      ];
+      const devicesRows: AnalyticsRow[] = [
+        { name: "Desktop", value: 82, deltaPp: +0.4, secondary: "7m 12s", secondaryTone: "up" },
+        { name: "Mobile",  value: 14, deltaPp: -0.8, secondary: "2m 48s", secondaryTone: "warn" },
+        { name: "Tablet",  value:  4, deltaPp: +0.4, secondary: "4m 06s" },
+      ];
+      const statesRows: AnalyticsRow[] = [
+        { name: "California", value: 21, deltaPp: +0.9, secondary: "87 agencies", secondaryTone: "up" },
+        { name: "Texas",      value: 13, deltaPp: +1.4, secondary: "52 agencies", secondaryTone: "up" },
+        { name: "Florida",    value: 11, deltaPp: -0.3, secondary: "43 agencies" },
+        { name: "New York",   value:  9, deltaPp: -0.6, secondary: "38 agencies" },
+        { name: "Illinois",   value:  7, deltaPp: +0.2, secondary: "29 agencies" },
+      ];
+
+      const pagesDetail = (
+        <AnalyticsBreakdown
+          rows={pagesRows}
+          c={c}
+          unit="pages"
+          secondaryLabel="Next-step rate"
+          insight={{
+            title: "Marketplace + Quotes = 56% of your attention",
+            body: "The quote-funnel pages carry the book. Both are up vs. the prior 30 days. Reports views dropped 0.8pp while Other collapsed −1.8pp — users are self-navigating less, leaning on the core workflow.",
+          }}
+          highlights={[
+            { label: "Biggest gainer", value: "Marketplace", sub: "+2.3pp of page views" },
+            { label: "Core-workflow mix", value: "56%", sub: "Marketplace + Quotes" },
+            { label: "Longest dwell", value: "Policies", sub: "~3m 35s per visit" },
+          ]}
+          benchmarks={[
+            { label: "Marketplace share · you",         value: "34%", delta: "Browse-heavy",        deltaTone: "muted" },
+            { label: "Marketplace share · all agencies", value: "29%", delta: "+5pp above average", deltaTone: "up" },
+            { label: "Reports page share · you",         value: "5%",  delta: "vs. 9% market avg · consider training", deltaTone: "warn" },
+          ]}
+        />
+      );
+      const sourcesDetail = (
+        <AnalyticsBreakdown
+          rows={sourcesRows}
+          c={c}
+          unit="sources"
+          secondaryLabel="Bind rate"
+          insight={{
+            tone: "warn",
+            title: "Invite email dropped 5.2pp — and it already converts the worst",
+            body: "Invite-email visits are falling and only 0.9% of them turn into a bound policy. Meanwhile Referral (7% of visits) binds at 6.8% — 7× the invite rate. Shift onboarding weight toward referral prompts, and audit the invite-email landing page for the drop.",
+          }}
+          highlights={[
+            { label: "Top-converting source",  value: "Referral",     sub: "6.8% visit → bound" },
+            { label: "Biggest decline",         value: "Invite email", sub: "−5.2pp vs. prev period" },
+            { label: "Repeat-user share",       value: "48%",          sub: "Direct = loyal usage" },
+          ]}
+          benchmarks={[
+            { label: "Direct share · you",             value: "48%", delta: "Healthy repeat base",   deltaTone: "up" },
+            { label: "Invite conversion · you",         value: "0.9%", delta: "vs. 2.4% market avg",   deltaTone: "warn" },
+            { label: "Referral conversion · you",       value: "6.8%", delta: "vs. 3.9% market avg",   deltaTone: "up" },
+          ]}
+        />
+      );
+      const devicesDetail = (
+        <AnalyticsBreakdown
+          rows={devicesRows}
+          c={c}
+          unit="devices"
+          secondaryLabel="Avg session"
+          insight={{
+            title: "Your users are desk-based agents — mobile is not where the work happens",
+            body: "Mobile accounts for only 14% of visits (vs. ~55% nationally for consumer sites). Mobile sessions average 2m 48s — less than half of desktop (7m 12s). Mobile optimizations will not move the needle; invest in desktop-first ergonomics (keyboard shortcuts, dense tables, multi-tab flows).",
+          }}
+          highlights={[
+            { label: "Desktop dominance", value: "82%",     sub: "of all visits" },
+            { label: "Mobile dwell gap",  value: "−61%",    sub: "vs. desktop session length" },
+            { label: "Tablet · niche",    value: "4%",      sub: "edge case — deprioritize" },
+          ]}
+          benchmarks={[
+            { label: "Mobile share · you",          value: "14%", delta: "vs. 55% national avg",         deltaTone: "muted" },
+            { label: "Mobile session · you",         value: "2m 48s", delta: "vs. 3m 50s market avg",   deltaTone: "warn" },
+            { label: "Mobile returning · you",       value: "45%", delta: "vs. 68% desktop returning",  deltaTone: "warn" },
+          ]}
+        />
+      );
+      const statesDetail = (
+        <AnalyticsBreakdown
+          rows={statesRows}
+          c={c}
+          unit="states"
+          secondaryLabel="Agencies"
+          insight={{
+            title: "Top-5 states = 61% of traffic — concentration risk if California cools",
+            body: "California alone drives 21% of visits. Texas is heating up (+1.4pp) and is the clearest growth bet — 52 agencies already active there. New York is drifting down −0.6pp; worth a touchpoint check.",
+          }}
+          highlights={[
+            { label: "Top-5 concentration", value: "61%", sub: "of all visits" },
+            { label: "Fastest-growing",     value: "Texas", sub: "+1.4pp vs. prev period" },
+            { label: "Watch state",         value: "New York", sub: "−0.6pp · declining" },
+          ]}
+          benchmarks={[
+            { label: "California share · you",   value: "21%", delta: "vs. 14% market avg",     deltaTone: "muted" },
+            { label: "Multi-state agencies",     value: "47", delta: "writing in 3+ states",   deltaTone: "up" },
+            { label: "Single-state agencies",    value: "193", delta: "80% are home-state only", deltaTone: "muted" },
+          ]}
+        />
+      );
+
       body = (
         <div className={grid2}>
           <Card title="Most-visited pages" note="Share of page views" c={c}
-            onClick={() => openDrilldown({ label: "Most-visited pages", text: `${MODULES.length} pages`, sub: "Share of page views", detailNote: "Where people spend their time in the portal.", detail: <Card title="Page views" c={c}><LobDonut items={MODULES} fmt={pct} c={c} unit="pages" /></Card> })}>
+            onClick={() => openDrilldown({ label: "Most-visited pages", text: `${MODULES.length} pages`, sub: "Share of page views", detailNote: "How your users spend their time in the portal — and what it means.", detail: pagesDetail })}>
             <Bars items={MODULES} fmt={pct} c={c} />
           </Card>
           <Card title="Where visits come from" note="Share of visits" c={c}
-            onClick={() => openDrilldown({ label: "Traffic sources", text: `${SOURCES.length} sources`, sub: "Share of visits", detailNote: "How people arrive at the portal.", detail: <Card title="Visit sources" c={c}><LobDonut items={SOURCES} fmt={pct} c={c} unit="sources" /></Card> })}>
+            onClick={() => openDrilldown({ label: "Traffic sources", text: `${SOURCES.length} sources`, sub: "Share of visits", detailNote: "How visitors reach the portal, and which sources actually bind policies.", detail: sourcesDetail })}>
             <Bars items={SOURCES} fmt={pct} c={c} />
           </Card>
           <Card title="Device" note="Share of visits" c={c}
-            onClick={() => openDrilldown({ label: "Device split", text: `${DEVICES.length} device types`, sub: "Share of visits", detailNote: "Desktop vs. mobile vs. tablet.", detail: <Card title="Device" c={c}><LobDonut items={DEVICES} fmt={pct} c={c} unit="devices" /></Card> })}>
+            onClick={() => openDrilldown({ label: "Device split", text: `${DEVICES.length} device types`, sub: "Share of visits", detailNote: "What your users are working on, and how deep each session goes.", detail: devicesDetail })}>
             <Bars items={DEVICES} fmt={pct} c={c} />
           </Card>
           <Card title="Top states" note="Share of visits" c={c}
-            onClick={() => openDrilldown({ label: "Top states", text: `${STATES.length} states`, sub: "Share of visits", detailNote: "Where visitors are geographically.", detail: <Card title="States" c={c}><LobDonut items={STATES} fmt={pct} c={c} unit="states" /></Card> })}>
+            onClick={() => openDrilldown({ label: "Top states", text: `${STATES.length} states`, sub: "Share of visits", detailNote: "Where your traffic is coming from — and where concentration risk sits.", detail: statesDetail })}>
             <Bars items={STATES} fmt={pct} c={c} />
           </Card>
         </div>
