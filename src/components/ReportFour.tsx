@@ -3106,6 +3106,186 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       );
     } else if (curTab === "Quoting") {
       const funnelDetailCard = <QuoteFunnelDetail steps={steps} c={c} periodLabel={rangeInfo.label.toLowerCase()} bindRate={bindRate} />;
+      // Per-producer breakdown — synthesizes a plausible book of work for
+      // every Producer / Principal in USERS, deterministic from the name so
+      // numbers stay stable across renders. Each producer gets quotesMade,
+      // bind rate, avg premium, and derived bound-count + written premium.
+      const producers = USERS.filter(u => u.role === "Producer" || u.role === "Principal");
+      const hashStr = (s: string) => {
+        let h = 2166136261 >>> 0;
+        for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+        return h >>> 0;
+      };
+      const producerRows = producers.map(u => {
+        const seed = hashStr(u.email + u.name);
+        const quotesMade = 18 + (seed % 72);
+        const bindRatePct = 5.5 + ((seed >>> 7) % 90) / 10;
+        const avgPremium = (6500 + ((seed >>> 13) % 24000)) / 1_000_000; // stored in $M to match prem()
+        const boundCount = Math.round(quotesMade * bindRatePct / 100);
+        const writtenPremium = boundCount * avgPremium;
+        const lastQuoteDays = (seed >>> 20) % 14;
+        return { user: u, quotesMade, bindRatePct, avgPremium, boundCount, writtenPremium, lastQuoteDays };
+      }).sort((a, b) => b.writtenPremium - a.writtenPremium);
+      const producerTotalQuotes = producerRows.reduce((s, r) => s + r.quotesMade, 0);
+      const producerTotalBound = producerRows.reduce((s, r) => s + r.boundCount, 0);
+      const producerAvgBindRate = producerTotalQuotes > 0 ? (producerTotalBound / producerTotalQuotes) * 100 : 0;
+      const topProducer = producerRows[0];
+      const openProducerDetail = (p: typeof producerRows[number]) => {
+        const steps: number[] = [
+          p.quotesMade,
+          Math.round(p.quotesMade * 0.72),
+          Math.round(p.quotesMade * 0.58),
+          Math.round(p.quotesMade * 0.44),
+          p.boundCount,
+        ];
+        const theirBindRate = p.bindRatePct;
+        const delta = theirBindRate - producerAvgBindRate;
+        const theirLobSeed = (p.user.name.length * 97) >>> 0;
+        const lobShares = LOB.map((l, i) => {
+          const noise = (((theirLobSeed >>> (i % 10)) & 0x7f) / 128) * 0.015;
+          return { name: l.name, share: Math.max(0.005, l.share + noise - 0.0075) };
+        });
+        const lobTotal = lobShares.reduce((s, x) => s + x.share, 0);
+        const lobBook = lobShares.map(x => ({ name: x.name, value: (p.writtenPremium * x.share) / lobTotal })).filter(x => x.value > 0.001).sort((a, b) => b.value - a.value);
+        const recentQuoteSeed = (p.user.name.length * 2654435761) >>> 0;
+        const recentQuotes = Array.from({ length: Math.min(8, p.quotesMade) }, (_, i) => {
+          const rs = (recentQuoteSeed + i * 16777619) >>> 0;
+          const lobIdx = rs % LOB.length;
+          const bound = (rs >>> 8) % 100 < theirBindRate;
+          const ago = (rs >>> 14) % 30;
+          const premium = p.avgPremium * (0.4 + ((rs >>> 20) & 0x7f) / 128 * 1.2);
+          return { lob: LOB[lobIdx].name, premium, bound, days: ago };
+        }).sort((a, b) => a.days - b.days);
+        const producerTile: Tile = {
+          label: p.user.name,
+          text: prem(p.writtenPremium),
+          sub: `${p.user.role} · ${p.user.agency}`,
+          detailNote: `${p.user.role} at ${p.user.agency}. Last active ${p.user.lastActive.toLowerCase()}. ${p.user.logins30} logins in the last 30 days.`,
+          detail: (
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="rounded-xl px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+                  <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.06em" }}>Quotes made</div>
+                  <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{p.quotesMade}</div>
+                  <div className="text-[11.5px] mt-0.5" style={{ color: c.faint }}>in last {rangeInfo.label.toLowerCase()}</div>
+                </div>
+                <div className="rounded-xl px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+                  <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.06em" }}>Bind rate</div>
+                  <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{p.bindRatePct.toFixed(1)}%</div>
+                  <div className="text-[11.5px] mt-0.5" style={{ color: delta >= 0 ? c.up : c.down }}>{delta >= 0 ? "+" : ""}{delta.toFixed(1)}pp vs. team avg</div>
+                </div>
+                <div className="rounded-xl px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+                  <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.06em" }}>Avg premium</div>
+                  <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{prem(p.avgPremium)}</div>
+                  <div className="text-[11.5px] mt-0.5" style={{ color: c.faint }}>per bound policy</div>
+                </div>
+                <div className="rounded-xl px-4 py-3" style={{ background: c.card, border: `1px solid ${c.line}` }}>
+                  <div className="text-[11px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.06em" }}>Written</div>
+                  <div className="text-[22px] font-bold mt-1 tabular-nums" style={{ color: c.heading }}>{prem(p.writtenPremium)}</div>
+                  <div className="text-[11.5px] mt-0.5" style={{ color: c.faint }}>{p.boundCount} bound policies</div>
+                </div>
+              </div>
+              <Card title={`${p.user.name.split(" ")[0]}'s quote funnel`} note={`${p.quotesMade} started · ${p.boundCount} bound (${p.bindRatePct.toFixed(1)}%)`} c={c}>
+                <Funnel steps={steps} c={c} showStep />
+              </Card>
+              <Card title="Book mix" note={`Written premium by LOB · ${lobBook.length} active lines`} c={c}>
+                <LobDonut items={lobBook} fmt={prem} c={c} size={200} unit="lines" hideLegend={false} />
+              </Card>
+              <Card title="Recent quotes" note={`Last ${recentQuotes.length} · newest first`} c={c}>
+                <AgencyList c={c} rows={recentQuotes.map(q => ({
+                  name: q.lob,
+                  sub: `${q.days === 0 ? "today" : q.days === 1 ? "yesterday" : `${q.days} days ago`}`,
+                  right: prem(q.premium),
+                  rightSub: q.bound ? "bound" : "open",
+                  rightSubTone: q.bound ? ("muted" as const) : ("warn" as const),
+                  tone: q.bound ? ("up" as const) : undefined,
+                }))} />
+              </Card>
+            </div>
+          ),
+          exportRows: () => [
+            ["Metric", "Value"],
+            ["Quotes made", String(p.quotesMade)],
+            ["Bind rate", `${p.bindRatePct.toFixed(1)}%`],
+            ["Avg premium / bound", prem(p.avgPremium)],
+            ["Bound policies", String(p.boundCount)],
+            ["Written premium", prem(p.writtenPremium)],
+            ["Last active", p.user.lastActive],
+            ["30-day logins", String(p.user.logins30)],
+          ],
+        };
+        setPicked(producerTile);
+      };
+      const producersCard = (
+        <Card title="Top producers" note={`${producerRows.length} producers · ${n(producerTotalQuotes)} quotes · ${prem(producerRows.reduce((s, r) => s + r.writtenPremium, 0))} written · click any row`} c={c}
+          onClick={() => openDrilldown({
+            label: "Producer leaderboard",
+            text: `${producerRows.length} producers`,
+            sub: `${prem(producerRows.reduce((s, r) => s + r.writtenPremium, 0))} written`,
+            detailNote: `${topProducer.user.name} leads at ${prem(topProducer.writtenPremium)} written on ${topProducer.boundCount} bound policies. Team-average bind rate is ${producerAvgBindRate.toFixed(1)}%.`,
+            exportRows: () => [["Producer", "Agency", "Role", "Quotes", "Bind rate", "Avg premium", "Bound", "Written premium", "Last quote"], ...producerRows.map(r => [r.user.name, r.user.agency, r.user.role, String(r.quotesMade), `${r.bindRatePct.toFixed(1)}%`, prem(r.avgPremium), String(r.boundCount), prem(r.writtenPremium), r.lastQuoteDays === 0 ? "today" : `${r.lastQuoteDays}d ago`])],
+            detail: (
+              <div className="space-y-4">
+                <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${c.line}` }}>
+                  <div className="grid items-center gap-x-4 px-4 py-2.5 text-[11px] uppercase font-semibold" style={{ color: c.faint, background: c.track, borderBottom: `1px solid ${c.line}`, letterSpacing: "0.06em", gridTemplateColumns: "1.6fr 70px 80px 80px 110px" }}>
+                    <span>Producer</span>
+                    <span className="text-right">Quotes</span>
+                    <span className="text-right">Bind rate</span>
+                    <span className="text-right">Avg prem</span>
+                    <span className="text-right">Written</span>
+                  </div>
+                  {producerRows.map((r, i) => {
+                    const rateDelta = r.bindRatePct - producerAvgBindRate;
+                    return (
+                      <button key={r.user.email} type="button" onClick={() => openProducerDetail(r)}
+                        className="w-full grid items-center gap-x-4 px-4 py-2.5 text-[13.5px] text-left cursor-pointer transition-colors"
+                        style={{ gridTemplateColumns: "1.6fr 70px 80px 80px 110px", background: "transparent", borderTop: i > 0 ? `1px solid ${c.line}` : undefined }}
+                        onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                        onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                        <div className="min-w-0">
+                          <div className="truncate font-medium" style={{ color: c.heading }}>{r.user.name}</div>
+                          <div className="text-[12px] truncate" style={{ color: c.faint }}>{r.user.role} · {r.user.agency}</div>
+                        </div>
+                        <span className="tabular-nums text-right" style={{ color: c.text }}>{r.quotesMade}</span>
+                        <span className="tabular-nums text-right" style={{ color: rateDelta >= 0 ? c.up : c.down, fontWeight: 600 }}>{r.bindRatePct.toFixed(1)}%</span>
+                        <span className="tabular-nums text-right" style={{ color: c.text }}>{prem(r.avgPremium)}</span>
+                        <span className="tabular-nums text-right font-semibold" style={{ color: c.heading }}>{prem(r.writtenPremium)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ),
+          })}
+        >
+          <div className="space-y-1.5">
+            {producerRows.slice(0, 5).map(r => {
+              const maxWritten = producerRows[0].writtenPremium || 1;
+              const rateDelta = r.bindRatePct - producerAvgBindRate;
+              return (
+                <button key={r.user.email} type="button" onClick={(e) => { e.stopPropagation(); openProducerDetail(r); }}
+                  className="w-full grid items-center gap-3 rounded-lg px-2 py-1.5 text-left cursor-pointer transition-colors"
+                  style={{ gridTemplateColumns: "1.5fr 1fr 70px 90px", background: "transparent" }}
+                  onMouseEnter={e => (e.currentTarget.style.background = c.track)}
+                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                  <div className="min-w-0">
+                    <div className="truncate text-[13.5px] font-medium" style={{ color: c.heading }}>{r.user.name}</div>
+                    <div className="truncate text-[11.5px]" style={{ color: c.faint }}>{r.user.agency}</div>
+                  </div>
+                  <div className="h-2 rounded relative overflow-hidden" style={{ background: c.track }}>
+                    <div className="h-full" style={{ width: `${(r.writtenPremium / maxWritten) * 100}%`, background: "linear-gradient(90deg,#5C2ED4 0%,#A614C3 65%)" }} />
+                  </div>
+                  <span className="tabular-nums text-[12.5px] text-right" style={{ color: rateDelta >= 0 ? c.up : c.down, fontWeight: 600 }}>{r.bindRatePct.toFixed(1)}%</span>
+                  <span className="tabular-nums text-[13px] text-right font-semibold" style={{ color: c.heading }}>{prem(r.writtenPremium)}</span>
+                </button>
+              );
+            })}
+            <div className="pt-2 text-[12px] font-medium" style={{ color: c.razz }}>
+              See all {producerRows.length} producers →
+            </div>
+          </div>
+        </Card>
+      );
       const lobRanked = LOB.map((l, i) => {
         const v = premium[0] * l.share;
         const prevV = (premium[1] || v) * l.share;
@@ -3191,6 +3371,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <Bars items={feats.slice(6)} c={c} />
             </div>
           </Card>
+          {producersCard}
         </>
       );
     } else if (curTab === "ProSuite") {
@@ -3271,7 +3452,9 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
             </Card>
             <Card title="Why members cancel" note="Exit survey · last 90 days" c={c}
               onClick={() => openDrilldown({ label: "Why members cancel", text: "5 reasons", sub: "From exit survey", detailNote: "Top exit-survey themes over the last 90 days.", detail: <Card title="Cancellation reasons" c={c}><LobDonut items={CANCEL_REASONS} fmt={pct} c={c} unit="reasons" /></Card> })}>
-              <Bars items={CANCEL_REASONS} fmt={pct} c={c} />
+              <div className="flex-1 flex items-center justify-center">
+                <LobDonut items={CANCEL_REASONS} fmt={pct} c={c} unit="reasons" />
+              </div>
             </Card>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
