@@ -8184,9 +8184,9 @@ function AgencyDetailView({ agency, isDark, onBack, c, btnGrad, stars, onToggleS
                           {[
                             { label: "Schedule a call", Icon: CalendarDays, toast: { title: "Schedule a call", description: "Opens a calendar to book time with the support team." } },
                             { label: "Watch the video", Icon: PlayCircle, toast: { title: "Watch the video", description: "Opens the 2-minute team setup walkthrough." } },
-                            { label: "View guide", Icon: ListChecks, toast: { title: "View guide", description: "Opens the written guide with screenshots." } },
-                          ].map(({ label, Icon, toast }) => (
-                            <button key={label} type="button" onClick={() => showToast(toast)}
+                            { label: "View guide", Icon: ListChecks, href: "/team-setup-walkthrough/index.html", toast: { title: "View guide", description: "Opens the written guide with screenshots." } },
+                          ].map(({ label, Icon, href, toast }) => (
+                            <button key={label} type="button" onClick={() => { if (href) window.open(href, "_blank", "noopener,noreferrer"); else showToast(toast); }}
                               className="flex flex-col items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-center cursor-pointer transition-colors"
                               style={{ background: "transparent", border: `1px solid ${c.border}` }}
                               onMouseEnter={e => (e.currentTarget.style.borderColor = RZ)}
