@@ -2910,7 +2910,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         const bothDelta = delta([bothTotal, bothPrev]);
         const RAZZ_G = "linear-gradient(90deg,#5C2ED4 0%,#A614C3 65%)";
         const btnCls = "text-left rounded-md px-2 py-1 -mx-2 -my-1 block cursor-pointer transition-colors w-full";
-        const hoverOn = (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = c.tabBg; };
+        const hoverOn = (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = c.hoverBg; };
         const hoverOff = (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = "transparent"; };
         const trendText = (d: number, lowerIsBetter: boolean) => {
           const good = lowerIsBetter ? d <= 0 : d >= 0;
@@ -3276,17 +3276,19 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
           })}
         >
           <div className="space-y-1">
-            <div className="flex items-center gap-5 px-2 pb-1.5 text-[10.5px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.06em", borderBottom: `1px solid ${c.line}` }}>
+            <div className="flex items-center justify-between gap-4 px-2 pb-1.5 text-[10.5px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.06em", borderBottom: `1px solid ${c.line}` }}>
               <span style={{ width: 170 }} className="min-w-0">Producer</span>
-              <span style={{ width: 50 }} className="text-center">Quotes</span>
-              <span style={{ width: 60 }} className="text-center">Bind</span>
-              <span style={{ width: 65 }} className="text-right">Written</span>
+              <div className="flex items-center gap-6">
+                <span style={{ width: 50 }} className="text-center">Quotes</span>
+                <span style={{ width: 60 }} className="text-center">Bind</span>
+                <span style={{ width: 65 }} className="text-right">Written</span>
+              </div>
             </div>
             {producerRows.slice(0, 5).map((r, i) => {
               const rateDelta = r.bindRatePct - producerAvgBindRate;
               return (
                 <button key={r.user.email} type="button" onClick={(e) => { e.stopPropagation(); openProducerDetail(r); }}
-                  className="w-full flex items-center gap-5 rounded-lg px-2 py-2 text-left cursor-pointer transition-colors"
+                  className="w-full flex items-center justify-between gap-4 rounded-lg px-2 py-2 text-left cursor-pointer transition-colors"
                   style={{ background: "transparent", borderTop: i > 0 ? `1px dashed ${c.line}` : undefined }}
                   onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
                   onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
@@ -3294,9 +3296,11 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                     <div className="truncate text-[13.5px] font-medium" style={{ color: c.heading }}>{r.user.name}</div>
                     <div className="truncate text-[11.5px]" style={{ color: c.faint }}>{r.user.agency}</div>
                   </div>
-                  <span style={{ width: 50, color: c.text }} className="tabular-nums text-[13px] text-center">{r.quotesMade}</span>
-                  <span style={{ width: 60, color: rateDelta >= 0 ? c.up : c.down, fontWeight: 600 }} className="tabular-nums text-[12.5px] text-center">{r.bindRatePct.toFixed(1)}%</span>
-                  <span style={{ width: 65, color: c.heading }} className="tabular-nums text-[13px] text-right font-semibold">{prem(r.writtenPremium)}</span>
+                  <div className="flex items-center gap-6">
+                    <span style={{ width: 50, color: c.text }} className="tabular-nums text-[13px] text-center">{r.quotesMade}</span>
+                    <span style={{ width: 60, color: rateDelta >= 0 ? c.up : c.down, fontWeight: 600 }} className="tabular-nums text-[12.5px] text-center">{r.bindRatePct.toFixed(1)}%</span>
+                    <span style={{ width: 65, color: c.heading }} className="tabular-nums text-[13px] text-right font-semibold">{prem(r.writtenPremium)}</span>
+                  </div>
                 </button>
               );
             })}
@@ -4017,7 +4021,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       // LEGACY_USAGE counts, same denominator across the three segments.
       const RAZZ_G = "linear-gradient(90deg,#5C2ED4 0%,#A614C3 65%)";
       const btnCls = "text-left rounded-md px-2 py-1 -mx-2 -my-1 block cursor-pointer transition-colors w-full";
-      const hoverOn = (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = c.tabBg; };
+      const hoverOn = (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = c.hoverBg; };
       const hoverOff = (e: React.MouseEvent<HTMLButtonElement>) => { e.currentTarget.style.background = "transparent"; };
       const funnelTotal = Math.max(1, a.users);
       const activeN = activeU.length;
@@ -4237,12 +4241,58 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
       // / returned / bound — the closed-this-period list belongs with them.
       const bound = policyRows.filter(r => r.stage === "Bound").sort((x, y) => x.daysAgo - y.daysAgo);
       const boundPremiumTotal = bound.reduce((s, r) => s + r.premium$, 0);
+      // Per-producer breakdown for this agency. Scale per-producer quote
+      // counts so they sum to roughly the agency's submission volume.
+      const aHashStr = (s: string) => {
+        let h = 2166136261 >>> 0;
+        for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
+        return h >>> 0;
+      };
+      const agencyProducers = USERS.filter(u => u.agency === a.name && (u.role === "Producer" || u.role === "Principal"));
+      const agencyProducerRows = (() => {
+        if (agencyProducers.length === 0 || submissions === 0) return [];
+        const raws = agencyProducers.map(u => {
+          const seed = aHashStr(u.email + u.name);
+          const rawQuotes = 1 + (seed % 10);
+          const bindRatePct = 5.5 + ((seed >>> 7) % 90) / 10;
+          const avgPremium = (6500 + ((seed >>> 13) % 24000)) / 1_000_000;
+          return { u, rawQuotes, bindRatePct, avgPremium };
+        });
+        const rawSum = raws.reduce((s, r) => s + r.rawQuotes, 0);
+        const scale = submissions / Math.max(1, rawSum);
+        return raws.map(({ u, rawQuotes, bindRatePct, avgPremium }) => {
+          const quotesMade = Math.max(1, Math.round(rawQuotes * scale));
+          const boundCount = Math.round(quotesMade * bindRatePct / 100);
+          const writtenPremium = boundCount * avgPremium;
+          return { user: u, quotesMade, bindRatePct, avgPremium, boundCount, writtenPremium };
+        }).sort((x, y) => y.writtenPremium - x.writtenPremium);
+      })();
+      const agencyAvgBindRate = agencyProducerRows.length > 0
+        ? agencyProducerRows.reduce((s, r) => s + r.bindRatePct, 0) / agencyProducerRows.length
+        : 0;
       body = (
         <>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <Card title="Quote funnel" note={`${bindRate.toFixed(1)}% vs. ${portalBind.toFixed(1)}% average · Marketplace-origin path`} c={c}>
-            <Funnel steps={steps} c={c} showStep />
-            <div className="mt-4 pt-3 flex items-center gap-4 flex-wrap text-[12.5px]" style={{ borderTop: `1px solid ${c.line}`, color: c.faint }}>
-              <span style={{ color: c.heading, fontWeight: 600 }}>Submissions came in via:</span>
+            <div className="flex-1 flex flex-col justify-center py-2">
+              <div className="space-y-5">
+                {FUNNEL_STEPS.map((nm, i) => {
+                  const widthPct = steps[0] > 0 ? (steps[i] / steps[0]) * 100 : 0;
+                  return (
+                    <div key={nm} className="grid items-center gap-4" style={{ gridTemplateColumns: "170px minmax(0,1fr) 65px 60px" }}>
+                      <span className="text-[13px] truncate" style={{ color: c.text }}>{nm}</span>
+                      <span className="h-3.5 rounded" style={{ background: c.track }} title={`${nm}: ${n(steps[i])}`}>
+                        <span className="block h-full rounded" style={{ width: `${Math.max(widthPct, 2)}%`, background: c.razz }} />
+                      </span>
+                      <span className="tabular-nums text-[13.5px] font-semibold text-right" style={{ color: c.heading }}>{n(steps[i])}</span>
+                      <span className="text-[12px] text-right" style={{ color: c.faint }}>{i === 0 ? "start" : steps[i - 1] > 0 ? `${Math.round((steps[i] / steps[i - 1]) * 100)}% on` : "—"}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="mt-auto pt-3 flex items-center gap-x-4 gap-y-1 flex-wrap text-[12.5px]" style={{ borderTop: `1px solid ${c.line}`, color: c.faint }}>
+              <span style={{ color: c.heading, fontWeight: 600 }}>Via:</span>
               {QUOTE_SOURCES.map((s, idx) => (
                 <span key={s.name} className="inline-flex items-center gap-1.5">
                   <span className="inline-block w-2 h-2 rounded-full" style={{ background: ["rgb(92,46,212)", "rgb(166,20,195)", "rgb(217,137,230)", "rgb(240,211,245)"][idx] }} />
@@ -4253,6 +4303,43 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               ))}
             </div>
           </Card>
+          {agencyProducerRows.length > 0 && (
+            <Card title="Top producers" note={`${agencyProducerRows.length} at ${a.name} · ${n(agencyProducerRows.reduce((s, r) => s + r.quotesMade, 0))} quotes · ${prem(agencyProducerRows.reduce((s, r) => s + r.writtenPremium, 0))} written`} c={c}>
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-4 px-2 pb-1.5 text-[10.5px] uppercase font-semibold" style={{ color: c.faint, letterSpacing: "0.06em", borderBottom: `1px solid ${c.line}` }}>
+                  <span style={{ width: 170 }} className="min-w-0">Producer</span>
+                  <div className="flex items-center gap-6">
+                    <span style={{ width: 50 }} className="text-center">Quotes</span>
+                    <span style={{ width: 60 }} className="text-center">Bind</span>
+                    <span style={{ width: 65 }} className="text-right">Written</span>
+                  </div>
+                </div>
+                {agencyProducerRows.slice(0, 5).map((r, i) => {
+                  const rateDelta = r.bindRatePct - agencyAvgBindRate;
+                  return (
+                    <div key={r.user.email} className="w-full flex items-center justify-between gap-4 rounded-lg px-2 py-2 text-left"
+                      style={{ borderTop: i > 0 ? `1px dashed ${c.line}` : undefined }}>
+                      <div className="min-w-0" style={{ width: 170 }}>
+                        <div className="truncate text-[13.5px] font-medium" style={{ color: c.heading }}>{r.user.name}</div>
+                        <div className="truncate text-[11.5px]" style={{ color: c.faint }}>{r.user.role}</div>
+                      </div>
+                      <div className="flex items-center gap-6">
+                        <span style={{ width: 50, color: c.text }} className="tabular-nums text-[13px] text-center">{r.quotesMade}</span>
+                        <span style={{ width: 60, color: rateDelta >= 0 ? c.up : c.down, fontWeight: 600 }} className="tabular-nums text-[12.5px] text-center">{r.bindRatePct.toFixed(1)}%</span>
+                        <span style={{ width: 65, color: c.heading }} className="tabular-nums text-[13px] text-right font-semibold">{prem(r.writtenPremium)}</span>
+                      </div>
+                    </div>
+                  );
+                })}
+                {agencyProducerRows.length > 5 && (
+                  <div className="pt-2 text-[12px] font-medium" style={{ color: c.razz }}>
+                    See all {agencyProducerRows.length} producers →
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
+          </div>
           <Card title="Recent policies bound" note={`${bound.length} in ${rangeInfo.label.toLowerCase()} · ${prem(boundPremiumTotal)} written`} c={c}
             onClick={() => openDrilldown({ label: "Bound policies", text: n(bound.length), sub: `${prem(boundPremiumTotal)} in written premium`, detailNote: `All policies bound by ${a.name} in ${rangeInfo.label.toLowerCase()}, ranked most recent first.`, detail: boundCardList, exportRows: policyExport(r => r.stage === "Bound") })}>
             {bound.length > 0
@@ -4806,7 +4893,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
                       <button type="button" onClick={exitAgencyView}
                         className="w-full flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-[12.5px] font-medium cursor-pointer"
                         style={{ fontFamily: FONT, color: c.text, background: "transparent" }}
-                        onMouseEnter={e => (e.currentTarget.style.background = c.tabBg)}
+                        onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
                         onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                         <X className="w-3.5 h-3.5" /> Exit agency view
                       </button>
