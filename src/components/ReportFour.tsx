@@ -1803,7 +1803,7 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
   });
   const focus = hover !== null ? { it: items[hover], share: arcs[hover].share } : null;
   return (
-    <div className="flex items-center justify-center gap-12 flex-wrap">
+    <div className={`flex items-center justify-center gap-8 ${legendCols === 2 ? "" : "flex-wrap gap-12"}`}>
       <div className="relative flex-shrink-0" style={{ width: size, height: size }}>
         <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} onMouseLeave={() => setHover(null)}>
           {arcs.map(({ d }, i) => (
@@ -1869,7 +1869,7 @@ function LobDonut({ items, c, fmt, size = 220, onPick, onPickTotal, legendCols =
         )}
       </div>
       {!hideLegend && (
-      <div className={`min-w-0 grid gap-y-1 gap-x-6 ${legendCols === 2 ? "sm:grid-cols-2" : "grid-cols-1"}`} style={{ minWidth: 200 }}>
+      <div className={`flex-1 min-w-0 grid gap-y-1 gap-x-6 ${legendCols === 2 ? "sm:grid-cols-2" : "grid-cols-1"}`} style={legendCols === 2 ? undefined : { minWidth: 200 }}>
         {items.map((it, i) => {
           const Row = onPick ? "button" : "div";
           // When fmt already renders a percentage (e.g. pct → "34%"), skip
@@ -3147,15 +3147,35 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
         });
         const lobTotal = lobShares.reduce((s, x) => s + x.share, 0);
         const lobBook = lobShares.map(x => ({ name: x.name, value: (p.writtenPremium * x.share) / lobTotal })).filter(x => x.value > 0.001).sort((a, b) => b.value - a.value);
-        const recentQuoteSeed = (p.user.name.length * 2654435761) >>> 0;
-        const recentQuotes = Array.from({ length: Math.min(8, p.quotesMade) }, (_, i) => {
-          const rs = (recentQuoteSeed + i * 16777619) >>> 0;
-          const lobIdx = rs % LOB.length;
-          const bound = (rs >>> 8) % 100 < theirBindRate;
-          const ago = (rs >>> 14) % 30;
-          const premium = p.avgPremium * (0.4 + ((rs >>> 20) & 0x7f) / 128 * 1.2);
+        const allQuotes = Array.from({ length: p.quotesMade }, (_, i) => {
+          // Fresh FNV-1a hash per quote — avoids the arithmetic-progression
+          // collisions that made every recent quote land on the same LOB.
+          const h1 = hashStr(`${p.user.email}#q${i}`);
+          const h2 = hashStr(`${p.user.email}#p${i}`);
+          const h3 = hashStr(`${p.user.email}#d${i}`);
+          const lobIdx = h1 % LOB.length;
+          const bound = (h2 >>> 0) % 1000 < theirBindRate * 10;
+          const ago = h3 % 120;
+          const premium = p.avgPremium * (0.4 + ((h2 >>> 10) & 0xff) / 256 * 1.2);
           return { lob: LOB[lobIdx].name, premium, bound, days: ago };
         }).sort((a, b) => a.days - b.days);
+        const recentQuotes = allQuotes.slice(0, 8);
+        const allQuotesRows = allQuotes.map(q => ({
+          name: q.lob,
+          sub: q.days === 0 ? "today" : q.days === 1 ? "yesterday" : `${q.days} days ago`,
+          right: prem(q.premium),
+          rightSub: q.bound ? "bound" : "open",
+          rightSubTone: q.bound ? ("muted" as const) : ("warn" as const),
+          tone: q.bound ? ("up" as const) : undefined,
+        }));
+        const openAllQuotes = () => setPicked({
+          label: `${p.user.name} · all quotes`,
+          text: `${p.quotesMade} quotes`,
+          sub: `${p.boundCount} bound (${p.bindRatePct.toFixed(1)}%) · ${prem(p.writtenPremium)} written`,
+          detailNote: `Every quote ${p.user.name.split(" ")[0]} started in the ${rangeInfo.label.toLowerCase()}, newest first.`,
+          detail: <AgencyList c={c} rows={allQuotesRows} />,
+          exportRows: () => [["LOB", "Premium", "Status", "Age"], ...allQuotes.map(q => [q.lob, prem(q.premium), q.bound ? "bound" : "open", q.days === 0 ? "today" : `${q.days}d ago`])],
+        });
         const producerTile: Tile = {
           label: p.user.name,
           text: prem(p.writtenPremium),
@@ -3191,15 +3211,11 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               <Card title="Book mix" note={`Written premium by LOB · ${lobBook.length} active lines`} c={c}>
                 <LobDonut items={lobBook} fmt={prem} c={c} size={200} unit="lines" legendCols={2} />
               </Card>
-              <Card title="Recent quotes" note={`Last ${recentQuotes.length} · newest first`} c={c}>
-                <AgencyList c={c} rows={recentQuotes.map(q => ({
-                  name: q.lob,
-                  sub: `${q.days === 0 ? "today" : q.days === 1 ? "yesterday" : `${q.days} days ago`}`,
-                  right: prem(q.premium),
-                  rightSub: q.bound ? "bound" : "open",
-                  rightSubTone: q.bound ? ("muted" as const) : ("warn" as const),
-                  tone: q.bound ? ("up" as const) : undefined,
-                }))} />
+              <Card title="Recent quotes" note={`Last ${recentQuotes.length} of ${p.quotesMade} · newest first`} c={c} onClick={openAllQuotes}>
+                <AgencyList c={c} rows={allQuotesRows.slice(0, 8)} />
+                <div className="pt-3 mt-1 text-[12.5px] font-medium" style={{ color: c.razz, borderTop: `1px solid ${c.line}` }}>
+                  View all {p.quotesMade} quotes →
+                </div>
               </Card>
             </div>
           ),
@@ -3265,7 +3281,7 @@ export default function ReportFour({ isDark = false }: ReportsProps) {
               return (
                 <button key={r.user.email} type="button" onClick={(e) => { e.stopPropagation(); openProducerDetail(r); }}
                   className="w-full grid items-center gap-3 rounded-lg px-2 py-1.5 text-left cursor-pointer transition-colors"
-                  style={{ gridTemplateColumns: "1.5fr 1fr 70px 90px", background: "transparent" }}
+                  style={{ gridTemplateColumns: "minmax(140px, 220px) 1fr 70px 90px", background: "transparent" }}
                   onMouseEnter={e => (e.currentTarget.style.background = c.track)}
                   onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                   <div className="min-w-0">
