@@ -8183,7 +8183,7 @@ function AgencyDetailView({ agency, isDark, onBack, c, btnGrad, stars, onToggleS
                         <div className="grid grid-cols-3 gap-2">
                           {[
                             { label: "Schedule a call", Icon: CalendarDays, toast: { title: "Schedule a call", description: "Opens a calendar to book time with the support team." } },
-                            { label: "Watch the video", Icon: PlayCircle, toast: { title: "Watch the video", description: "Opens the 2-minute team setup walkthrough." } },
+                            { label: "Watch the video", Icon: PlayCircle, href: "/team-setup-walkthrough/index.html?video=1", toast: { title: "Watch the video", description: "Opens the 2-minute team setup walkthrough." } },
                             { label: "View guide", Icon: ListChecks, href: "/team-setup-walkthrough/index.html", toast: { title: "View guide", description: "Opens the written guide with screenshots." } },
                           ].map(({ label, Icon, href, toast }) => (
                             <button key={label} type="button" onClick={() => { if (href) window.open(href, "_blank", "noopener,noreferrer"); else showToast(toast); }}

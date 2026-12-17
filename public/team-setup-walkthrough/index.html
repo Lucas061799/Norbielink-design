@@ -144,6 +144,31 @@ aside h2 { margin: 2px 6px 8px; font-size: 11px; font-weight: 700; letter-spacin
   .cam, .ring, .layer { transition: none; }
   .ring::after { animation: none; }
 }
+
+/* Video mode: cinematic, stage-only. Opened via ?video=1 — the "Watch the
+   video" button in the app. Hides chapters, admin block, header and
+   fine-grained controls; keeps captions and a minimal play/pause toggle so
+   the viewer can still pause or step through. */
+body.video-mode { background: #0A0812; color: #F4F1FA; padding-block: 0; min-height: 100vh; display: grid; place-items: center; }
+body.video-mode .wrap { max-width: min(1200px, 100vw); gap: 0; width: 100%; padding: 16px; }
+body.video-mode header,
+body.video-mode aside,
+body.video-mode .admin,
+body.video-mode .bar,
+body.video-mode .controls .btn#prev,
+body.video-mode .controls .btn#next,
+body.video-mode .controls .btn#voice,
+body.video-mode .controls .count { display: none !important; }
+body.video-mode .main { grid-template-columns: 1fr; gap: 0; }
+body.video-mode .player { background: #000; border-color: #1A1626; border-radius: 16px; overflow: hidden; }
+body.video-mode .stage { background: #000; }
+body.video-mode .caption { background: #0A0812; color: #F4F1FA; padding: 18px 22px 10px; min-height: 80px; }
+body.video-mode .caption .chap { color: #D36BEA; }
+body.video-mode .caption .line { color: #F4F1FA; font-size: 15.5px; }
+body.video-mode .controls { background: #0A0812; justify-content: center; padding: 8px 18px 18px; }
+body.video-mode .controls .btn.primary { background: linear-gradient(90deg, #5C2ED4, #A614C3); min-width: 110px; }
+body.video-mode .start { background: rgba(0, 0, 0, 0.5); }
+body.video-mode .start span { padding: 16px 28px; font-size: 16px; }
 </style>
 
 <div class="wrap">
@@ -419,6 +444,14 @@ stage.style.containerType = "size";
 const fitMail = () => { const k = stage.clientWidth / 800; document.querySelectorAll(".mailwrap").forEach(m => m.style.transform = `scale(${k})`); };
 new ResizeObserver(fitMail).observe(stage); fitMail();
 show(0);
+
+// Video mode (opened from the "Watch the video" button). Strip the UI
+// to stage + captions + minimal play/pause, and update the page title so
+// the browser tab reads like a video.
+if (new URLSearchParams(location.search).get("video") === "1") {
+  document.body.classList.add("video-mode");
+  document.title = "NorbieLink Team Setup — Watch the video";
+}
 </script>
 
 
