@@ -37,7 +37,7 @@ interface MarketplaceProps {
 // currently on the three shop-flow tiles (Inland Marine + the two newly-
 // added personal/affinity lines).
 const CATEGORIES: { label: string; icon: string; noDark?: boolean; isNew?: boolean }[] = [
-  { label: "Contractor General Liability", icon: "General Liability" },
+  { label: "Contractor General Liability", icon: "General Liability", isNew: true },
   { label: "Worker's Comp",                icon: "Workers Comp", noDark: true },
   { label: "Non-Contractors GL/BOP",       icon: "Business Owners" },
   { label: "Excess",                       icon: "Excess" },
@@ -370,7 +370,7 @@ export default function Marketplace({ isDark = false, teamSetupBannerVisible = f
                     {cat.label}
                   </span>
                   {cat.label === "Contractor General Liability" && (
-                    <span className="text-[10.5px] text-center leading-tight px-1 mt-0.5" style={{ color: "#6B7280" }}>
+                    <span className="font-semibold text-center whitespace-nowrap mt-0.5 inline-block" style={{ color: "#6B7280", fontSize: "10px", letterSpacing: "-0.01em", transform: "scaleX(0.86)", transformOrigin: "center" }}>
                       Occurrence & Claims-Made
                     </span>
                   )}
