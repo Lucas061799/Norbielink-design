@@ -284,7 +284,7 @@ export default function Marketplace({ isDark = false, teamSetupBannerVisible = f
           <div
             className="grid gap-4"
             style={{
-              gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
+              gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
             }}
           >
             {CATEGORIES.map(cat => {
@@ -311,8 +311,8 @@ export default function Marketplace({ isDark = false, teamSetupBannerVisible = f
                   style={{
                     background: cardBg,
                     border: `1px solid ${border}`,
-                    padding: "20px 12px",
-                    minHeight: 140,
+                    padding: "24px 16px",
+                    minHeight: 160,
                   }}
                   onMouseEnter={e => {
                     e.currentTarget.style.background = `linear-gradient(${cardBg}, ${cardBg}) padding-box, linear-gradient(to right, #5C2ED4 0%, #A614C3 65%) border-box`;
@@ -370,8 +370,8 @@ export default function Marketplace({ isDark = false, teamSetupBannerVisible = f
                     {cat.label}
                   </span>
                   {cat.label === "Contractor General Liability" && (
-                    <span className="font-semibold text-center whitespace-nowrap mt-0.5 inline-block" style={{ color: "#6B7280", fontSize: "10px", letterSpacing: "-0.01em", transform: "scaleX(0.86)", transformOrigin: "center" }}>
-                      Occurrence & Claims-Made
+                    <span className="text-[11px] font-bold text-center leading-tight px-1" style={{ color: "#4B5563" }}>
+                      Occurrence &<br />Claims-Made
                     </span>
                   )}
                 </button>
