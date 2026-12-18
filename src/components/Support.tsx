@@ -225,6 +225,14 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
   const [helpToast, setHelpToast] = useState<string | null>(null);
 
+  // Hero search box — filters the FAQ list below as the user types.
+  const [searchQuery, setSearchQuery] = useState("");
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredFaqs = normalizedQuery
+    ? FAQS.map((faq, idx) => ({ faq, idx }))
+         .filter(({ faq }) => faq.q.toLowerCase().includes(normalizedQuery) || faq.a.toLowerCase().includes(normalizedQuery))
+    : FAQS.map((faq, idx) => ({ faq, idx }));
+
   // Schedule a call modal
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [scheduleTopic, setScheduleTopic] = useState<string>("General question");
@@ -286,6 +294,8 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               <input
                 type="search"
                 placeholder="Start typing your question..."
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
                 className="w-full outline-none focus:outline-none"
                 style={{
                   fontFamily: FONT,
@@ -406,11 +416,22 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               See all →
             </button>
           </div>
+          {filteredFaqs.length === 0 && (
+            <div className="px-6 py-8 text-center text-[13px]" style={{ color: c.muted }}>
+              No FAQ matches &ldquo;{searchQuery}&rdquo;. Try{" "}
+              <button type="button" onClick={e => { e.stopPropagation(); openTicket(); }}
+                className="font-semibold cursor-pointer outline-none focus:outline-none inline"
+                style={{ color: RAZZ, background: "transparent", border: "none", padding: 0 }}>
+                submitting a ticket
+              </button>{" "}
+              instead.
+            </div>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2">
-            {FAQS.map((faq, idx) => {
+            {filteredFaqs.map(({ faq, idx }, pos) => {
               const expanded = expandedFaq === idx;
-              const isLeft = idx % 2 === 0;
-              const isFirstRow = idx < 2;
+              const isLeft = pos % 2 === 0;
+              const isFirstRow = pos < 2;
               return (
                 <div key={idx}
                   style={{
