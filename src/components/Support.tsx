@@ -3,7 +3,7 @@
 import { useState } from "react";
 import {
   ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
-  Send, FileText, HelpCircle, Paperclip, Mail, Inbox,
+  Send, FileText, HelpCircle, Paperclip, Mail, Inbox, Search,
   CalendarDays, PlayCircle, ListChecks,
   FilePen, ShieldAlert, FileSearch, CreditCard, UserCog, Sparkles,
   Check, X,
@@ -272,56 +272,84 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
-        {/* Page header — two paired CTAs on the right */}
-        <div className="mb-6 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-[22px] font-bold" style={{ color: c.text, marginBottom: 2 }}>Support</h1>
-            <p className="text-[13px]" style={{ color: c.muted }}>
-              Find an answer, open a ticket, or book a call with the right team.
+        {/* Hero banner — Jasper-style help center landing. Centered title,
+            subtitle, big search bar, and the two primary CTAs. Soft razz
+            gradient so it feels on-brand without stealing attention from
+            the content cards below. */}
+        <div
+          className="rounded-2xl px-6 py-10 mb-6 relative overflow-hidden"
+          style={{
+            background: isDark
+              ? "linear-gradient(135deg, #1D1738 0%, #2A1548 100%)"
+              : "linear-gradient(135deg, #F6F0FB 0%, #EFE4F5 100%)",
+            border: `1px solid ${c.border}`,
+          }}
+          onClick={e => e.stopPropagation()}>
+          <div className="max-w-2xl mx-auto text-center flex flex-col items-center gap-4">
+            <h1 className="text-[28px] font-bold" style={{ color: c.text }}>How can we help?</h1>
+            <p className="text-[14px]" style={{ color: c.muted }}>
+              Search our help center, browse by topic, or get in touch with the right team.
             </p>
-          </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              type="button"
-              onClick={e => { e.stopPropagation(); openTicket(); }}
-              className="flex items-center gap-2 text-[13px] font-semibold whitespace-nowrap cursor-pointer outline-none focus:outline-none"
-              style={{
-                background: "transparent",
-                color: RAZZ,
-                padding: "10px 16px",
-                borderRadius: 10,
-                border: `1px solid ${RAZZ}`,
-                transition: "background 0.15s",
-              }}
-              onMouseEnter={e => (e.currentTarget.style.background = RAZZ_SOFT)}
-              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-              <FileText className="w-4 h-4" strokeWidth={2.2} />
-              Submit a ticket
-            </button>
-            <button
-              type="button"
-              onClick={e => { e.stopPropagation(); openScheduleFor(); }}
-              className="flex items-center gap-2 text-[13px] font-semibold text-white whitespace-nowrap cursor-pointer outline-none focus:outline-none"
-              style={{
-                background: RAZZ_GRAD,
-                padding: "10px 18px",
-                borderRadius: 10,
-                border: "none",
-                boxShadow: "0 4px 14px rgba(166,20,195,0.25)",
-                transition: "filter 0.15s",
-              }}
-              onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.08)")}
-              onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
-              <CalendarDays className="w-4 h-4" strokeWidth={2.2} />
-              Schedule a call
-            </button>
+            <div className="relative w-full mt-2">
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2" style={{ color: c.muted }} strokeWidth={2.2} />
+              <input
+                type="search"
+                placeholder="Start typing your question..."
+                className="w-full outline-none focus:outline-none"
+                style={{
+                  fontFamily: FONT,
+                  background: c.cardBg,
+                  border: `1px solid ${c.border}`,
+                  color: c.text,
+                  padding: "14px 18px 14px 44px",
+                  borderRadius: 999,
+                  fontSize: 14,
+                  boxShadow: isDark ? "none" : "0 2px 10px rgba(15,23,42,0.06)",
+                }}
+              />
+            </div>
+            <div className="flex items-center gap-2 mt-1 flex-wrap justify-center">
+              <button
+                type="button"
+                onClick={e => { e.stopPropagation(); openTicket(); }}
+                className="flex items-center gap-2 text-[13px] font-semibold whitespace-nowrap cursor-pointer outline-none focus:outline-none"
+                style={{
+                  background: c.cardBg,
+                  color: RAZZ,
+                  padding: "10px 16px",
+                  borderRadius: 10,
+                  border: `1px solid ${RAZZ}`,
+                  transition: "background 0.15s",
+                }}
+                onMouseEnter={e => (e.currentTarget.style.background = RAZZ_SOFT)}
+                onMouseLeave={e => (e.currentTarget.style.background = c.cardBg)}>
+                <FileText className="w-4 h-4" strokeWidth={2.2} />
+                Submit a ticket
+              </button>
+              <button
+                type="button"
+                onClick={e => { e.stopPropagation(); openScheduleFor(); }}
+                className="flex items-center gap-2 text-[13px] font-semibold text-white whitespace-nowrap cursor-pointer outline-none focus:outline-none"
+                style={{
+                  background: RAZZ_GRAD,
+                  padding: "10px 18px",
+                  borderRadius: 10,
+                  border: "none",
+                  boxShadow: "0 4px 14px rgba(166,20,195,0.25)",
+                  transition: "filter 0.15s",
+                }}
+                onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.08)")}
+                onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
+                <CalendarDays className="w-4 h-4" strokeWidth={2.2} />
+                Schedule a call
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Row 1 — Discovery: topics (2/3) + FAQ teaser (1/3) */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5 items-stretch">
-          {/* Browse help by topic */}
-          <div className="lg:col-span-2 rounded-2xl px-6 py-5"
+        {/* Browse help by topic — now full-width below the hero */}
+        <div className="mb-5">
+          <div className="rounded-2xl px-6 py-5"
             style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}
             onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-1 gap-3">
@@ -378,67 +406,63 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             </div>
           </div>
 
-          {/* FAQ teaser — the OUTER relative wrapper is the grid item; the
-              inner absolute div fills whatever height items-stretch gives us
-              from the Browse-help card. overflow-hidden on the inner means
-              expanding an answer clips the bottom questions off the card
-              instead of pushing the whole row taller. */}
-          <div className="relative">
-            <div className="absolute inset-0 rounded-2xl overflow-hidden flex flex-col"
-              style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
-              <div className="px-6 py-4 flex items-center justify-between gap-2 flex-shrink-0"
-                style={{ borderBottom: `1px solid ${c.border}` }}>
-                <div className="flex items-center gap-2">
-                  <HelpCircle className="w-4 h-4" style={{ color: RAZZ }} />
-                  <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Frequently Asked Questions</h2>
-                </div>
-                <button type="button" onClick={goToFaqs}
-                  className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none"
-                  style={{ color: RAZZ, background: "transparent", border: "none" }}>
-                  See all →
-                </button>
-              </div>
-              <div className="flex-1 overflow-hidden">
-                {FAQS.map((faq, idx) => {
-                  const expanded = expandedFaq === idx;
-                  return (
-                    <div key={idx} style={{ borderTop: idx === 0 ? "none" : `1px solid ${c.border}` }}>
-                      <button
-                        onClick={() => setExpandedFaq(expanded ? null : idx)}
-                        className="w-full px-5 py-3 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-                        style={{ background: "transparent" }}
-                        onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                        onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                        <span className="text-[12.5px] font-medium" style={{ color: c.text }}>{faq.q}</span>
-                        {expanded
-                          ? <ChevronUp className="w-3.5 h-3.5 flex-shrink-0" style={{ color: c.muted }} />
-                          : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: c.muted }} />}
-                      </button>
-                      {expanded && (
-                        <div className="px-5 pb-4">
-                          <div className="text-[12px]"
-                            style={{
-                              color: c.muted,
-                              lineHeight: 1.55,
-                              display: "-webkit-box",
-                              WebkitLineClamp: 5,
-                              WebkitBoxOrient: "vertical",
-                              overflow: "hidden",
-                            }}>
-                            {faq.a}
-                          </div>
-                          <button type="button" onClick={goToFaqs}
-                            className="mt-2 text-[11.5px] font-semibold inline-flex items-center gap-1 cursor-pointer outline-none focus:outline-none"
-                            style={{ color: RAZZ, background: "transparent", border: "none", padding: 0 }}>
-                            View full answer →
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+        </div>
+
+        {/* Frequently Asked Questions — full-width accordion, no longer
+            crammed into a sidebar. Split into two columns on wider screens
+            so the eye can scan more questions at once. */}
+        <div className="rounded-2xl mb-5 overflow-hidden"
+          style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}
+          onClick={e => e.stopPropagation()}>
+          <div className="px-6 py-4 flex items-center justify-between gap-2"
+            style={{ borderBottom: `1px solid ${c.border}` }}>
+            <div className="flex items-center gap-2">
+              <HelpCircle className="w-4 h-4" style={{ color: RAZZ }} />
+              <h2 className="text-[15px] font-semibold" style={{ color: c.text }}>Frequently Asked Questions</h2>
             </div>
+            <button type="button" onClick={goToFaqs}
+              className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none"
+              style={{ color: RAZZ, background: "transparent", border: "none" }}>
+              See all →
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2">
+            {FAQS.map((faq, idx) => {
+              const expanded = expandedFaq === idx;
+              const isLeft = idx % 2 === 0;
+              const isFirstRow = idx < 2;
+              return (
+                <div key={idx}
+                  style={{
+                    borderTop: isFirstRow ? "none" : `1px solid ${c.border}`,
+                    borderLeft: !isLeft ? `1px solid ${c.border}` : undefined,
+                  }}>
+                  <button
+                    onClick={() => setExpandedFaq(expanded ? null : idx)}
+                    className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                    style={{ background: "transparent" }}
+                    onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                    onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                    <span className="text-[13px] font-medium" style={{ color: c.text }}>{faq.q}</span>
+                    {expanded
+                      ? <ChevronUp className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />
+                      : <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />}
+                  </button>
+                  {expanded && (
+                    <div className="px-5 pb-4">
+                      <div className="text-[12.5px]" style={{ color: c.muted, lineHeight: 1.6 }}>
+                        {faq.a}
+                      </div>
+                      <button type="button" onClick={goToFaqs}
+                        className="mt-2 text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer outline-none focus:outline-none"
+                        style={{ color: RAZZ, background: "transparent", border: "none", padding: 0 }}>
+                        View full answer →
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
 
