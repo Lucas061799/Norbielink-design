@@ -371,7 +371,7 @@ export default function Marketplace({ isDark = false, teamSetupBannerVisible = f
                   </span>
                   {cat.label === "Contractor General Liability" && (
                     <span className="text-[11px] font-bold text-center leading-tight px-1" style={{ color: "#4B5563" }}>
-                      Occurrence &<br />Claims-Made
+                      Occurrence & Claims-Made
                     </span>
                   )}
                 </button>
