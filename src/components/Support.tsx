@@ -272,39 +272,40 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
-        {/* Hero banner — Jasper-style help center landing. Centered title,
-            subtitle, big search bar, and the two primary CTAs. Soft razz
-            gradient so it feels on-brand without stealing attention from
-            the content cards below. */}
+        {/* Hero banner — dark on-brand gradient (violet → razz) with soft
+            radial highlights, so it reads like a proper help-center landing
+            instead of a tinted band. Text/CTAs are inverted (white + razz
+            glass pill) to pop on the dark surface. */}
         <div
-          className="rounded-2xl px-6 py-10 mb-6 relative overflow-hidden"
+          className="rounded-2xl px-6 py-12 mb-6 relative overflow-hidden"
           style={{
-            background: isDark
-              ? "linear-gradient(135deg, #1D1738 0%, #2A1548 100%)"
-              : "linear-gradient(135deg, #F6F0FB 0%, #EFE4F5 100%)",
-            border: `1px solid ${c.border}`,
+            background:
+              "radial-gradient(900px 400px at 20% 0%, rgba(166,20,195,0.45) 0%, transparent 60%)," +
+              "radial-gradient(700px 400px at 100% 100%, rgba(92,46,212,0.55) 0%, transparent 55%)," +
+              "linear-gradient(135deg, #2A1148 0%, #1C0F32 100%)",
+            border: "none",
           }}
           onClick={e => e.stopPropagation()}>
-          <div className="max-w-2xl mx-auto text-center flex flex-col items-center gap-4">
-            <h1 className="text-[28px] font-bold" style={{ color: c.text }}>How can we help?</h1>
-            <p className="text-[14px]" style={{ color: c.muted }}>
+          <div className="max-w-2xl mx-auto text-center flex flex-col items-center gap-4 relative z-10">
+            <h1 className="text-[28px] font-bold" style={{ color: "#FFFFFF" }}>How can we help?</h1>
+            <p className="text-[14px]" style={{ color: "rgba(255,255,255,0.8)" }}>
               Search our help center, browse by topic, or get in touch with the right team.
             </p>
             <div className="relative w-full mt-2">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2" style={{ color: c.muted }} strokeWidth={2.2} />
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2" style={{ color: "#6B7280" }} strokeWidth={2.2} />
               <input
                 type="search"
                 placeholder="Start typing your question..."
                 className="w-full outline-none focus:outline-none"
                 style={{
                   fontFamily: FONT,
-                  background: c.cardBg,
-                  border: `1px solid ${c.border}`,
-                  color: c.text,
+                  background: "#FFFFFF",
+                  border: "1px solid rgba(255,255,255,0.3)",
+                  color: "#1F2937",
                   padding: "14px 18px 14px 44px",
                   borderRadius: 999,
                   fontSize: 14,
-                  boxShadow: isDark ? "none" : "0 2px 10px rgba(15,23,42,0.06)",
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.25)",
                 }}
               />
             </div>
@@ -314,31 +315,33 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 onClick={e => { e.stopPropagation(); openTicket(); }}
                 className="flex items-center gap-2 text-[13px] font-semibold whitespace-nowrap cursor-pointer outline-none focus:outline-none"
                 style={{
-                  background: c.cardBg,
-                  color: RAZZ,
+                  background: "rgba(255,255,255,0.12)",
+                  color: "#FFFFFF",
                   padding: "10px 16px",
                   borderRadius: 10,
-                  border: `1px solid ${RAZZ}`,
+                  border: "1px solid rgba(255,255,255,0.3)",
+                  backdropFilter: "blur(6px)",
                   transition: "background 0.15s",
                 }}
-                onMouseEnter={e => (e.currentTarget.style.background = RAZZ_SOFT)}
-                onMouseLeave={e => (e.currentTarget.style.background = c.cardBg)}>
+                onMouseEnter={e => (e.currentTarget.style.background = "rgba(255,255,255,0.2)")}
+                onMouseLeave={e => (e.currentTarget.style.background = "rgba(255,255,255,0.12)")}>
                 <FileText className="w-4 h-4" strokeWidth={2.2} />
                 Submit a ticket
               </button>
               <button
                 type="button"
                 onClick={e => { e.stopPropagation(); openScheduleFor(); }}
-                className="flex items-center gap-2 text-[13px] font-semibold text-white whitespace-nowrap cursor-pointer outline-none focus:outline-none"
+                className="flex items-center gap-2 text-[13px] font-semibold whitespace-nowrap cursor-pointer outline-none focus:outline-none"
                 style={{
-                  background: RAZZ_GRAD,
+                  background: "#FFFFFF",
+                  color: "#5C2ED4",
                   padding: "10px 18px",
                   borderRadius: 10,
                   border: "none",
-                  boxShadow: "0 4px 14px rgba(166,20,195,0.25)",
+                  boxShadow: "0 4px 14px rgba(0,0,0,0.2)",
                   transition: "filter 0.15s",
                 }}
-                onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.08)")}
+                onMouseEnter={e => (e.currentTarget.style.filter = "brightness(0.95)")}
                 onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
                 <CalendarDays className="w-4 h-4" strokeWidth={2.2} />
                 Schedule a call
