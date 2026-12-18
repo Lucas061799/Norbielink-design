@@ -141,12 +141,12 @@ const FAQS: { q: string; a: string }[] = [
 
 interface HelpTopic { title: string; blurb: string; Icon: LucideIcon; }
 const HELP_TOPICS: HelpTopic[] = [
-  { title: "Submitting an endorsement", blurb: "Add, remove, or change coverage on an active policy.",      Icon: FilePen      },
-  { title: "Reporting a claim",         blurb: "File a new loss or follow one already in motion.",          Icon: ShieldAlert  },
-  { title: "Requesting loss runs",      blurb: "Pull a carrier's loss history to support an underwriter.",  Icon: FileSearch   },
-  { title: "Billing & payments",        blurb: "Invoices, payment methods, and commission statements.",     Icon: CreditCard   },
-  { title: "Managing users & admins",   blurb: "Add teammates, change roles, deactivate accounts.",         Icon: UserCog      },
-  { title: "Quoting & appetite",        blurb: "Start a quote, check appetite, troubleshoot declines.",     Icon: Sparkles     },
+  { title: "Quoting",       blurb: "Start a quote, check appetite, troubleshoot declines.",     Icon: Sparkles     },
+  { title: "Endorsements",  blurb: "Add, remove, or change coverage on an active policy.",      Icon: FilePen      },
+  { title: "Claims",        blurb: "File a new loss or follow one already in motion.",          Icon: ShieldAlert  },
+  { title: "Payments",      blurb: "Invoices, payment methods, and commission statements.",     Icon: CreditCard   },
+  { title: "Loss Runs",     blurb: "Pull a carrier's loss history to support an underwriter.",  Icon: FileSearch   },
+  { title: "Users & Admins",blurb: "Add teammates, change roles, deactivate accounts.",         Icon: UserCog      },
 ];
 const TOPIC_PICKER_OPTIONS = ["General question", ...HELP_TOPICS.map(t => t.title)];
 
@@ -369,39 +369,28 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               </div>
             </div>
             <p className="text-[12px] mb-4" style={{ color: c.muted }}>
-              Watch a short walkthrough or follow a step-by-step guide for any topic.
+              Pick a topic to see guides, videos, and common questions.
             </p>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {HELP_TOPICS.map(({ title, blurb, Icon }) => (
-                <div key={title} className="rounded-xl p-3.5 flex flex-col"
-                  style={{ background: c.subtleBg, border: `1px solid ${c.border}` }}>
-                  <div className="flex items-start gap-2.5 mb-3">
-                    <div className="rounded-lg flex items-center justify-center flex-shrink-0"
-                      style={{ width: 30, height: 30, background: RAZZ_SOFT }}>
-                      <Icon className="w-[15px] h-[15px]" style={{ color: RAZZ }} strokeWidth={2} />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[13px] font-semibold leading-tight" style={{ color: c.text }}>{title}</div>
-                      <div className="text-[11.5px] mt-1 leading-snug" style={{ color: c.muted }}>{blurb}</div>
-                    </div>
+                <button
+                  key={title}
+                  type="button"
+                  onClick={() => goToLearningCenter()}
+                  className="text-left rounded-xl p-4 flex items-start gap-3 cursor-pointer transition-all outline-none focus:outline-none"
+                  style={{ background: c.cardBg, border: `1px solid ${c.border}` }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.background = RAZZ_SOFT; }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.background = c.cardBg; }}>
+                  <div className="rounded-lg flex items-center justify-center flex-shrink-0"
+                    style={{ width: 36, height: 36, background: RAZZ_SOFT }}>
+                    <Icon className="w-[18px] h-[18px]" style={{ color: RAZZ }} strokeWidth={2} />
                   </div>
-                  <div className="grid grid-cols-2 gap-2 mt-auto">
-                    {[
-                      { label: "Watch video", Icon: PlayCircle },
-                      { label: "View guide",  Icon: ListChecks },
-                    ].map(({ label, Icon: ActionIcon }) => (
-                      <button key={label} type="button" onClick={() => triggerHelpAction(title, label === "Watch video" ? "Watch the video" : "View guide")}
-                        className="flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 cursor-pointer transition-colors"
-                        style={{ background: c.cardBg, border: `1px solid ${c.border}` }}
-                        onMouseEnter={e => (e.currentTarget.style.borderColor = RAZZ)}
-                        onMouseLeave={e => (e.currentTarget.style.borderColor = c.border)}>
-                        <ActionIcon className="w-3.5 h-3.5 flex-shrink-0" style={{ color: RAZZ }} strokeWidth={2} />
-                        <span className="text-[11.5px] font-semibold leading-tight" style={{ color: c.text }}>{label}</span>
-                      </button>
-                    ))}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13.5px] font-semibold leading-tight" style={{ color: c.text }}>{title}</div>
+                    <div className="text-[11.5px] mt-1 leading-snug" style={{ color: c.muted }}>{blurb}</div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
