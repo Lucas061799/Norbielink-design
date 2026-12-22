@@ -187,10 +187,9 @@ export default function TeamSetupModal({ isDark, open, onClose, onRemindLater, o
                 Who else should be an Admin?
               </h2>
               <p className="text-[12.5px] mt-1" style={{ fontFamily: FONT, color: muted, lineHeight: 1.5 }}>
-                You&apos;re set as an Admin because you&apos;re the primary contact &mdash; this doesn&apos;t
-                mean you&apos;re the Principal. Admins can view accounting statements and add, edit, or delete
-                users. Turn on Admin for your Principal(s) and anyone else who needs it, and check each
-                person&apos;s job title.
+                You&apos;re set as an Admin because you&apos;re the primary contact. Admins can view accounting
+                statements and add, edit, or delete users. Pick your own title, set one for each teammate,
+                and turn on Admin for your Principal and anyone else who needs it.
               </p>
               <p className="text-[12.5px] mt-1.5" style={{ fontFamily: FONT, color: muted, lineHeight: 1.5 }}>
                 You can add Admins anytime in{" "}
