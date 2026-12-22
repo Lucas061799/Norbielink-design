@@ -41,7 +41,7 @@ type MockUser = {
 // extra agents after Diane stand in for a large agency so the scrolling
 // list can be seen.
 const SEED_USERS: MockUser[] = [
-  { id: "u1",  name: "Jason Smith",  email: "jason@acmeins.com",   jobTitle: "",          isAdmin: true, isYou: true },
+  { id: "u1",  name: "John Smith",   email: "john@acmeins.com",    jobTitle: "",          isAdmin: true, isYou: true },
   { id: "u3",  name: "Tom Garfield", email: "tom.g@acmeins.com",   jobTitle: "Principal", isAdmin: true  },
   { id: "u4",  name: "Amy Chen",     email: "amy.chen@acmeins.com",jobTitle: "",          isAdmin: false },
   { id: "u5",  name: "Brian Nguyen", email: "b.nguyen@acmeins.com",jobTitle: "",          isAdmin: false },
