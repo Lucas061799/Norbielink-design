@@ -1035,7 +1035,7 @@ export default function Endorsements({ isDark, layout = "3col", skipSearch = fal
                       onChange={e => setReqSearch(e.target.value)}
                       placeholder="Search Submission ID or Line of Business..."
                       className="flex-1 outline-none w-full font-medium"
-                      style={{ fontFamily: FONT, background: c.inputBg, border: `1px solid ${isDark ? "rgba(255,255,255,0.18)" : "#D1D5DB"}`, borderRadius: 10, color: c.text, padding: "8px 14px 8px 34px", fontSize: 13 }}
+                      style={{ fontFamily: FONT, background: c.inputBg, border: `1px solid ${c.border}`, borderRadius: 10, color: c.text, padding: "8px 14px 8px 34px", fontSize: 13 }}
                     />
                   </div>
                 </div>

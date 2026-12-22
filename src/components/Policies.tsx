@@ -746,7 +746,7 @@ export default function Policies({ isDark }: { isDark: boolean }) {
               style={{
                 fontFamily: FONT,
                 background: c.cardBg,
-                border: `1px solid ${c.borderStrong}`,
+                border: `1px solid ${c.border}`,
                 borderRadius: 8,
                 padding: "6.5px 12px 6.5px 32px",
                 color: c.text,

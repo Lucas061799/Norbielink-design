@@ -320,7 +320,7 @@ export default function LearningCenter({ isDark = false }: { isDark?: boolean })
             <input value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search topics, webinars, tutorials…"
               className="w-full bg-transparent outline-none text-[12px] font-medium"
-              style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${isDark ? "rgba(255,255,255,0.18)" : "#D1D5DB"}`, borderRadius: 8, padding: "6.5px 12px 6.5px 32px", color: c.text }} />
+              style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, borderRadius: 8, padding: "6.5px 12px 6.5px 32px", color: c.text }} />
           </div>
         </div>
 

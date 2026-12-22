@@ -314,7 +314,7 @@ export default function TopBar({ isDark = false, activePage, teamSetupBellVisibl
             style={{
               fontFamily: FONT,
               background: isDark ? "rgba(255,255,255,0.06)" : "#FFFFFF",
-              border: `1px solid ${isDark ? "rgba(255,255,255,0.14)" : "#D1D5DB"}`,
+              border: `0.78125px solid ${isDark ? "rgba(255,255,255,0.10)" : "#E5E7EB"}`,
               borderRadius: 10.9375,
               padding: "7.8125px 12.5px 7.8125px 34.375px",
               height: 35.94,

@@ -300,7 +300,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 style={{
                   fontFamily: FONT,
                   background: c.cardBg,
-                  border: `1px solid ${isDark ? "rgba(255,255,255,0.18)" : "#D1D5DB"}`,
+                  border: `1px solid ${c.border}`,
                   color: c.text,
                   padding: "14px 18px 14px 44px",
                   borderRadius: 999,

@@ -12713,14 +12713,14 @@ export default function Agencies({ isDark, clientMode = false, initialTab, pageT
             style={{
               fontFamily: FONT,
               background: c.cardBg,
-              border: `1px solid ${c.borderStrong}`,
+              border: `1px solid ${c.border}`,
               borderRadius: 10,
               color: c.text,
               padding: "9px 14px 9px 36px",
               fontSize: 13,
             }}
             onFocus={e => (e.currentTarget.style.borderColor = "#A614C3")}
-            onBlur={e => (e.currentTarget.style.borderColor = c.borderStrong)} />
+            onBlur={e => (e.currentTarget.style.borderColor = c.border)} />
         </div>
         <div className="flex-1" />
         {/* Drafts entry — visible whenever saved drafts exist; lets users hop back into in-progress agencies */}
