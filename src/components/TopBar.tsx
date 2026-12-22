@@ -312,6 +312,7 @@ export default function TopBar({ isDark = false, activePage, teamSetupBellVisibl
             placeholder="Search clients, quotes or policies..."
             className="bg-transparent outline-none w-full"
             style={{
+              fontFamily: FONT,
               background: isDark ? "rgba(255,255,255,0.06)" : "#FFFFFF",
               border: `1px solid ${isDark ? "rgba(255,255,255,0.14)" : "#D1D5DB"}`,
               borderRadius: 10.9375,
