@@ -189,7 +189,7 @@ export default function TeamSetupModal({ isDark, open, onClose, onRemindLater, o
               <p className="text-[12.5px] mt-1" style={{ fontFamily: FONT, color: muted, lineHeight: 1.5 }}>
                 You&apos;re set as an Admin because you&apos;re the primary contact. Admins can view accounting
                 statements and add, edit, or delete users. Pick your own title, set one for each teammate,
-                and turn on Admin for your Principal and anyone else who needs it.
+                and turn on Admin for anyone who needs it.
               </p>
               <p className="text-[12.5px] mt-1.5" style={{ fontFamily: FONT, color: muted, lineHeight: 1.5 }}>
                 You can add Admins anytime in{" "}
