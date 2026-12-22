@@ -322,7 +322,7 @@ export default function TeamSetupModal({ isDark, open, onClose, onRemindLater, o
                             <div className="flex items-center justify-between gap-2">
                               <span>{t}</span>
                               {disabled && (
-                                <span className="text-[10px] italic flex-shrink-0" style={{ color: muted }}>Only 1 allowed</span>
+                                <span className="text-[10px] italic flex-shrink-0" style={{ color: muted }}>Already assigned</span>
                               )}
                             </div>
                           </button>
