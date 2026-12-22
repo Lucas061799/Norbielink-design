@@ -176,8 +176,9 @@ export default function TeamSetupModal({ isDark, open, onClose, onRemindLater, o
                 Who else should be an Admin?
               </h2>
               <p className="text-[12.5px] mt-1" style={{ fontFamily: FONT, color: muted, lineHeight: 1.5 }}>
-                You&apos;re set as an Admin because you&apos;re the primary contact. Admins can view accounting
-                statements and add, edit, or delete users. Turn on Admin for anyone who needs it, and check each
+                You&apos;re set as an Admin because you&apos;re the primary contact &mdash; this doesn&apos;t
+                mean you&apos;re the Principal. Admins can view accounting statements and add, edit, or delete
+                users. Turn on Admin for your Principal(s) and anyone else who needs it, and check each
                 person&apos;s job title.
               </p>
               <p className="text-[12.5px] mt-1.5" style={{ fontFamily: FONT, color: muted, lineHeight: 1.5 }}>
@@ -370,7 +371,7 @@ export default function TeamSetupModal({ isDark, open, onClose, onRemindLater, o
         >
           <div className="text-[12px] min-w-0" style={{ fontFamily: FONT, color: muted }}>
             <span style={{ color: adminCount > 0 ? "#A614C3" : muted, fontWeight: 600 }}>
-              {adminCount === 1 ? "Just you as Admin" : `${adminCount} admins, including you`}
+              {adminCount === 1 ? "Only you as Admin — add a Principal" : `${adminCount} admins, including you`}
             </span>
             {missingTitleCount > 0 && (
               <>
