@@ -138,12 +138,23 @@ export default function TeamSetupModal({ isDark, open, onClose, onRemindLater, o
 
   const toggleAdmin = (id: string) => {
     const u = users.find(x => x.id === id);
-    if (!u || u.isYou) return;
+    if (!u || u.isYou || u.jobTitle === "Principal") return;
     updateUser(id, { isAdmin: !u.isAdmin });
   };
 
   const setTitle = (id: string, title: string) => {
-    updateUser(id, { jobTitle: title });
+    setUsers(prev => prev.map(u => {
+      if (u.id === id) {
+        // Picking Principal also promotes to Admin (locked on).
+        return { ...u, jobTitle: title, isAdmin: title === "Principal" ? true : u.isAdmin };
+      }
+      // Principal is a single-holder role — demote any previous holder.
+      // Their admin bit stays as-is (primary contact keeps admin regardless).
+      if (title === "Principal" && u.jobTitle === "Principal") {
+        return { ...u, jobTitle: "" };
+      }
+      return u;
+    }));
     setOpenTitleFor("");
   };
 
@@ -322,37 +333,48 @@ export default function TeamSetupModal({ isDark, open, onClose, onRemindLater, o
                 </div>
 
                 {/* Admin toggle — identical pattern to Add User's toggle.
-                    Locked on for the primary contact (you can't demote
-                    yourself here). */}
-                <div
-                  className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg flex-shrink-0"
-                  style={{ background: togglePillBg }}
-                  title={u.isYou ? "You're an Admin as the primary contact" : undefined}
-                >
-                  <span className="text-[11.5px] font-medium" style={{ fontFamily: FONT, color: text }}>Admin</span>
-                  <button
-                    type="button"
-                    disabled={u.isYou}
-                    onClick={() => toggleAdmin(u.id)}
-                    aria-label={u.isYou ? "You're an Admin as the primary contact" : u.isAdmin ? `Remove ${u.name} as admin` : `Make ${u.name} admin`}
-                    className="relative transition-all flex-shrink-0"
-                    style={{
-                      width: 34,
-                      height: 20,
-                      borderRadius: 9999,
-                      border: "none",
-                      padding: 0,
-                      background: u.isAdmin ? RAZZ_GRAD : "#D1D5DB",
-                      cursor: u.isYou ? "not-allowed" : "pointer",
-                      opacity: u.isYou ? 0.6 : 1,
-                    }}
-                  >
+                    Locked on for the primary contact and anyone with the
+                    Principal title (change the title to demote them). */}
+                {(() => {
+                  const isPrincipalLock = !u.isYou && u.jobTitle === "Principal";
+                  const locked = u.isYou || isPrincipalLock;
+                  const lockReason = u.isYou
+                    ? "You're an Admin as the primary contact"
+                    : isPrincipalLock
+                    ? "Principals are Admins by default — change the title to demote"
+                    : undefined;
+                  return (
                     <div
-                      className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all"
-                      style={{ left: u.isAdmin ? 16 : 2 }}
-                    />
-                  </button>
-                </div>
+                      className="flex items-center gap-2 px-2.5 py-1.5 rounded-lg flex-shrink-0"
+                      style={{ background: togglePillBg }}
+                      title={lockReason}
+                    >
+                      <span className="text-[11.5px] font-medium" style={{ fontFamily: FONT, color: text }}>Admin</span>
+                      <button
+                        type="button"
+                        disabled={locked}
+                        onClick={() => toggleAdmin(u.id)}
+                        aria-label={lockReason ?? (u.isAdmin ? `Remove ${u.name} as admin` : `Make ${u.name} admin`)}
+                        className="relative transition-all flex-shrink-0"
+                        style={{
+                          width: 34,
+                          height: 20,
+                          borderRadius: 9999,
+                          border: "none",
+                          padding: 0,
+                          background: u.isAdmin ? RAZZ_GRAD : "#D1D5DB",
+                          cursor: locked ? "not-allowed" : "pointer",
+                          opacity: locked ? 0.6 : 1,
+                        }}
+                      >
+                        <div
+                          className="absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all"
+                          style={{ left: u.isAdmin ? 16 : 2 }}
+                        />
+                      </button>
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}
