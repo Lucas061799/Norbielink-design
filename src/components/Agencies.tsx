@@ -12706,21 +12706,21 @@ export default function Agencies({ isDark, clientMode = false, initialTab, pageT
           the table, so the extra click was purely decorative. */}
       <div className="flex items-center gap-3 mb-6">
         <div className="relative flex flex-1 max-w-[420px]">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none" style={{ color: c.muted }} />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none" style={{ color: c.text }} strokeWidth={2.2} />
           <input value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search by agency, code, or user..."
-            className="flex-1 outline-none w-full"
+            className="flex-1 outline-none w-full font-medium"
             style={{
               fontFamily: FONT,
               background: c.cardBg,
-              border: `1px solid ${c.border}`,
+              border: `1px solid ${c.borderStrong}`,
               borderRadius: 10,
               color: c.text,
               padding: "9px 14px 9px 36px",
               fontSize: 13,
             }}
             onFocus={e => (e.currentTarget.style.borderColor = "#A614C3")}
-            onBlur={e => (e.currentTarget.style.borderColor = c.border)} />
+            onBlur={e => (e.currentTarget.style.borderColor = c.borderStrong)} />
         </div>
         <div className="flex-1" />
         {/* Drafts entry — visible whenever saved drafts exist; lets users hop back into in-progress agencies */}

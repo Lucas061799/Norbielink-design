@@ -1301,11 +1301,11 @@ export default function Clients({ isDark = false }: { isDark?: boolean }) {
               placeholder fits without truncating. (Policies/Quotes get away with 300px because
               their placeholder is shorter.) */}
           <div className="flex items-center"
-            style={{ width: 360, maxWidth: "100%", background: c.cardBg, border: `1px solid ${c.border}`, borderRadius: 10, overflow: "hidden", transition: "background 0.15s, border-color 0.15s" }}>
-            <Search className="w-3.5 h-3.5 flex-shrink-0 ml-3" style={{ color: c.muted }} />
+            style={{ width: 360, maxWidth: "100%", background: c.cardBg, border: `1px solid ${c.borderStrong}`, borderRadius: 10, overflow: "hidden", transition: "background 0.15s, border-color 0.15s" }}>
+            <Search className="w-3.5 h-3.5 flex-shrink-0 ml-3" style={{ color: c.text }} strokeWidth={2.2} />
             <input placeholder="Search clients by name, email, or phone..."
               value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}
-              className="flex-1 outline-none min-w-0"
+              className="flex-1 outline-none min-w-0 font-medium"
               style={{ fontFamily: FONT, background: "transparent", color: c.text, padding: "6.5px 12px", fontSize: 12, border: "none" }} />
           </div>
 

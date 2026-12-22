@@ -306,19 +306,20 @@ export default function TopBar({ isDark = false, activePage, teamSetupBellVisibl
       {/* Search */}
       {!hideSearch && (
         <div className="relative transition-colors duration-300" style={{ width: 400 }}>
-          <Search className="absolute left-[12.5px] top-1/2 -translate-y-1/2 w-3.5 h-3.5 flex-shrink-0" style={{ color: isDark ? "#6B7280" : "#9CA3AF" }} />
+          <Search className="absolute left-[12.5px] top-1/2 -translate-y-1/2 w-3.5 h-3.5 flex-shrink-0" style={{ color: isDark ? "#9CA3AF" : "#6B7280" }} strokeWidth={2.2} />
           <input
             type="text"
             placeholder="Search clients, quotes or policies..."
             className="bg-transparent outline-none w-full"
             style={{
               background: isDark ? "rgba(255,255,255,0.06)" : "#FFFFFF",
-              border: `0.78125px solid ${isDark ? "rgba(255,255,255,0.10)" : "#E5E7EB"}`,
+              border: `1px solid ${isDark ? "rgba(255,255,255,0.14)" : "#D1D5DB"}`,
               borderRadius: 10.9375,
               padding: "7.8125px 12.5px 7.8125px 34.375px",
               height: 35.94,
               fontSize: 12,
-              color: isDark ? "#9CA3AF" : "#6B7280",
+              fontWeight: 500,
+              color: isDark ? "#E5E7EB" : "#374151",
               boxSizing: "border-box",
             }}
           />

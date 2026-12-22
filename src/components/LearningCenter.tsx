@@ -316,11 +316,11 @@ export default function LearningCenter({ isDark = false }: { isDark?: boolean })
             </div>
           </div>
           <div className="relative flex-shrink-0 w-full md:w-[320px]">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none" style={{ color: c.muted }} />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none" style={{ color: c.text }} strokeWidth={2.2} />
             <input value={search} onChange={e => setSearch(e.target.value)}
               placeholder="Search topics, webinars, tutorials…"
-              className="w-full bg-transparent outline-none text-[12px]"
-              style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, borderRadius: 8, padding: "6.5px 12px 6.5px 32px", color: c.text }} />
+              className="w-full bg-transparent outline-none text-[12px] font-medium"
+              style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${isDark ? "rgba(255,255,255,0.18)" : "#D1D5DB"}`, borderRadius: 8, padding: "6.5px 12px 6.5px 32px", color: c.text }} />
           </div>
         </div>
 

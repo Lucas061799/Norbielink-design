@@ -290,17 +290,17 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               Search our help center, browse by topic, or get in touch with the right team.
             </p>
             <div className="relative w-full mt-2">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2" style={{ color: c.muted }} strokeWidth={2.2} />
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2" style={{ color: c.text }} strokeWidth={2.2} />
               <input
                 type="search"
                 placeholder="Start typing your question..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full outline-none focus:outline-none"
+                className="w-full outline-none focus:outline-none font-medium"
                 style={{
                   fontFamily: FONT,
                   background: c.cardBg,
-                  border: `1px solid ${c.border}`,
+                  border: `1px solid ${isDark ? "rgba(255,255,255,0.18)" : "#D1D5DB"}`,
                   color: c.text,
                   padding: "14px 18px 14px 44px",
                   borderRadius: 999,

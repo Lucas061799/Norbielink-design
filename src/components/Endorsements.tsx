@@ -1029,13 +1029,13 @@ export default function Endorsements({ isDark, layout = "3col", skipSearch = fal
                     })}
                   </div>
                   <div className="relative flex" style={{ minWidth: 280 }}>
-                    <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: c.muted }} />
+                    <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: c.text }} strokeWidth={2.2} />
                     <input
                       value={reqSearch}
                       onChange={e => setReqSearch(e.target.value)}
                       placeholder="Search Submission ID or Line of Business..."
-                      className="flex-1 outline-none w-full"
-                      style={{ fontFamily: FONT, background: c.inputBg, border: `1px solid ${c.border}`, borderRadius: 10, color: c.text, padding: "8px 14px 8px 34px", fontSize: 13 }}
+                      className="flex-1 outline-none w-full font-medium"
+                      style={{ fontFamily: FONT, background: c.inputBg, border: `1px solid ${isDark ? "rgba(255,255,255,0.18)" : "#D1D5DB"}`, borderRadius: 10, color: c.text, padding: "8px 14px 8px 34px", fontSize: 13 }}
                     />
                   </div>
                 </div>
