@@ -392,7 +392,7 @@ export default function TeamSetupModal({ isDark, open, onClose, onRemindLater, o
         >
           <div className="text-[12px] min-w-0" style={{ fontFamily: FONT, color: muted }}>
             <span style={{ color: adminCount > 0 ? "#A614C3" : muted, fontWeight: 600 }}>
-              {adminCount === 1 ? "Only you as Admin — add a Principal" : `${adminCount} admins, including you`}
+              {adminCount === 1 ? "Only you as Admin — add a Principal" : `${adminCount} Admins, including you`}
             </span>
             {missingTitleCount > 0 && (
               <>
