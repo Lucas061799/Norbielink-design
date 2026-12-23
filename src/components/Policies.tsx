@@ -737,7 +737,7 @@ export default function Policies({ isDark }: { isDark: boolean }) {
           {/* Search — grows to fill leftover space, but can also shrink down to a usable
               min-width when the toolbar is crowded (custom range + other filters). */}
           <div className="relative flex-1 min-w-[180px]" style={{ maxWidth: 300 }}>
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none" style={{ color: c.sub }} strokeWidth={2.2} />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none" style={{ color: c.muted }} strokeWidth={2.2} />
             <input
               placeholder="Search by ID, client, or producer…"
               value={search}
