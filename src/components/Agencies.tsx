@@ -366,7 +366,7 @@ const INITIAL_ITC_RECORDS: Record<string, ITCRecord | null> = {
     // ITC still has the older Cherry Ave + a stale phone — surfaces as
     // "2 pending updates" on the ITC Record for the super admin to review.
     address: "980 Cherry Ave", city: "Des Moines", state: "IA", zip: "50314",
-    telephone: "5152220999", email: "jason@acmeins.com", accountingEmail: "d.kim@acmeins.com", statementEmail: "d.kim@acmeins.com",
+    telephone: "5152220999", email: "john@acmeins.com", accountingEmail: "d.kim@acmeins.com", statementEmail: "d.kim@acmeins.com",
     appointmentDate: "03/24/2026", licenseNo: "LC-88210", licenseExpires: "03/24/2028",
     eoPolicyNo: "EO-4421", eoPolicyExpires: "03/24/2027", taxId: "121222334455", tax1099Type: "LLC", tax1099Name: "Acme Insurance Agency LLC",
     emailStatements: true, directDeposits: true, directDepositsCommissionOnly: false,
@@ -485,7 +485,7 @@ interface AgencyDetail extends Agency {
 }
 
 const mockDetails: Record<string, Partial<AgencyDetail>> = {
-  "1": { website: "www.acmeins.com",      street: "1111 6th Ave",   zip: "50314", apptDate: "03/24/2026", contact: "Jason Smith",      contactPhone: "650-768-0850", contactEmail: "jason@acmeins.com",     bizType: "LLC",            taxId: "121222334455", phone: "515-222-1000", tollFree: "",             npn: "17482910", licenseNo: "LC-88210", licenseExp: "12/24/2027", eoPolicyNo: "EO-4421", eoExp: "03/24/2026", agencyBill: true,  directBill: true,  premiumFin: true,  agencyType: "Retail",     affiliations: ["AAA/ACG (AC364)", "Acrisure"], workersComp: ["AIG", "AmTrust"], badges: ["Strategic Partner", "VIP"] },
+  "1": { website: "www.acmeins.com",      street: "1111 6th Ave",   zip: "50314", apptDate: "03/24/2026", contact: "John Smith",       contactPhone: "650-768-0850", contactEmail: "john@acmeins.com",      bizType: "LLC",            taxId: "121222334455", phone: "515-222-1000", tollFree: "",             npn: "17482910", licenseNo: "LC-88210", licenseExp: "12/24/2027", eoPolicyNo: "EO-4421", eoExp: "03/24/2026", agencyBill: true,  directBill: true,  premiumFin: true,  agencyType: "Retail",     affiliations: ["AAA/ACG (AC364)", "Acrisure"], workersComp: ["AIG", "AmTrust"], badges: ["Strategic Partner", "VIP"] },
   "2": { website: "www.summitsol.com",    street: "200 N Michigan",  zip: "60601", apptDate: "01/15/2025", contact: "Maria Chen",       contactPhone: "312-555-0190", contactEmail: "m.chen@summitsol.com",  bizType: "Corporation",    taxId: "930011223",   phone: "312-555-0100", tollFree: "800-555-0100", npn: "20911345", licenseNo: "LC-22110", licenseExp: "01/15/2027", eoPolicyNo: "EO-1120", eoExp: "01/15/2027", agencyBill: true,  directBill: false, premiumFin: true,  agencyType: "Wholesale",  affiliations: ["Acrisure", "Acceptance"], workersComp: ["CNA"], badges: ["DreamTeam"] },
   "3": { website: "",                     street: "",                zip: "",      apptDate: "06/01/2024", contact: "Tom Lawson",       contactPhone: "",             contactEmail: "",                      bizType: "Sole Proprietor",taxId: "456789012",   phone: "",             tollFree: "",             licenseNo: "LC-77001", licenseExp: "06/01/2026", eoPolicyNo: "EO-7701", eoExp: "06/01/2026", agencyBill: false, directBill: true,  premiumFin: false, agencyType: "Retail",     affiliations: ["Farmers", "ISU"], workersComp: ["GUARD", "Zenith"], badges: [] },
 };
@@ -583,7 +583,7 @@ interface AgencyNote {
   visibility?: "Private" | "Shared";
 }
 const mockAgencyNotes: AgencyNote[] = [
-  { id:"an1", title:"Initial Appointment Call",   content:"Spoke with Jason Smith about getting appointed. They handle primarily commercial lines in the Midwest. Sent onboarding packet.",       author:"Sarah Johnson", timestamp:"2026-03-01T10:00:00", agencyId:"1", type:"Meeting",   visibility:"Shared"  },
+  { id:"an1", title:"Initial Appointment Call",   content:"Spoke with John Smith about getting appointed. They handle primarily commercial lines in the Midwest. Sent onboarding packet.",        author:"Sarah Johnson", timestamp:"2026-03-01T10:00:00", agencyId:"1", type:"Meeting",   visibility:"Shared"  },
   { id:"an2", title:"E&O Verification",           content:"Confirmed E&O policy is current. Expires 03/24/2026. Requested updated cert for file.",                                              author:"Jane Smith",    timestamp:"2026-03-10T14:30:00", agencyId:"1", type:"Policy",    visibility:"Shared"  },
   { id:"an3", title:"Follow up on license renewal", content:"License renewal reminder sent. LC-88210 expires soon. Jason confirmed they are in process.",                                      author:"Sarah Johnson", timestamp:"2026-03-20T09:00:00", agencyId:"1", type:"Follow-up", visibility:"Private" },
   { id:"an4", title:"Portal access set up",       content:"Created login credentials for the agency portal. Sent welcome email with training links.",                                          author:"Mike Chen",     timestamp:"2026-04-01T11:15:00", agencyId:"1", type:"General",   visibility:"Shared"  },
@@ -631,8 +631,8 @@ interface AgencyUser {
 }
 const mockAgencyUsers: AgencyUser[] = [
   // Acme Insurance Agency (1)
-  { id:"u1",  name:"Jason Smith",      isAdmin:true,  jobTitle:"Principal",       email:"jason@acmeins.com",        phone:"(888) 888-8888", ext:"125", agencyId:"1" },
-  { id:"u3",  name:"Tom Garfield",     isAdmin:true,  jobTitle:"Producer",        email:"tom.g@acmeins.com",        phone:"(888) 888-8888", ext:"126", agencyId:"1" },
+  { id:"u1",  name:"John Smith",       isAdmin:true,  jobTitle:"Account Manager", email:"john@acmeins.com",         phone:"(888) 888-8888", ext:"125", agencyId:"1" },
+  { id:"u3",  name:"Tom Garfield",     isAdmin:true,  jobTitle:"Principal",       email:"tom.g@acmeins.com",        phone:"(888) 888-8888", ext:"126", agencyId:"1" },
   { id:"u4",  name:"Amy Chen",         isAdmin:true,  jobTitle:"Producer",        email:"amy.chen@acmeins.com",     phone:"(888) 888-8888", ext:"127", agencyId:"1" },
   { id:"u5",  name:"Brian Nguyen",     isAdmin:false, jobTitle:"Producer",        email:"b.nguyen@acmeins.com",     phone:"(888) 888-8888", ext:"128", agencyId:"1" },
   { id:"u6",  name:"Sandra Park",      isAdmin:false, jobTitle:"Producer",        email:"s.park@acmeins.com",       phone:"(888) 888-8888", ext:"129", agencyId:"1" },
@@ -2239,9 +2239,9 @@ function AgencyDetailView({ agency, isDark, onBack, c, btnGrad, stars, onToggleS
     { id: "l16", name: "Grace Liu",         email: "grace.liu@btis.com",           isAdmin: true  },
     { id: "l17", name: "Henry Okafor",      email: "henry.okafor@btis.com",        isAdmin: false },
     { id: "l18", name: "Ivy Robinson",      email: "ivy.robinson@btis.com",        isAdmin: false },
-    // "Jason Smith" matches the existing agency 1 Principal — same
-    // email, so the import flow flags it as a duplicate.
-    { id: "l19", name: "Jason Smith",       email: "jason@acmeins.com",            isAdmin: true  },
+    // "John Smith" matches the existing agency 1 primary contact —
+    // same email, so the import flow flags it as a duplicate.
+    { id: "l19", name: "John Smith",        email: "john@acmeins.com",             isAdmin: true  },
   ];
   const existingEmails = new Set(mockAgencyUsers.filter(u => u.agencyId === agency.id && !removedUserIds.has(u.id)).map(u => u.email.toLowerCase()));
   const legacyRosterTagged = legacyRoster.map(u => ({ ...u, duplicate: existingEmails.has(u.email.toLowerCase()) }));
@@ -9265,7 +9265,7 @@ function AgencyDetailView({ agency, isDark, onBack, c, btnGrad, stars, onToggleS
               {contactMode === "reassign" && (() => {
                 const q = reassignSearch.trim().toLowerCase();
                 // Match on word prefixes only — "T" should match "Tom Garfield" (name starts with T)
-                // but NOT "Jason Smith" (has T mid-word) or "Diane Kim" (jobTitle "Accounting").
+                // but NOT "Diane Kim" (jobTitle "Accounting").
                 const matches = q
                   ? eligibleUsers.filter(u => {
                       const nameWords = u.name.toLowerCase().split(/\s+/);
