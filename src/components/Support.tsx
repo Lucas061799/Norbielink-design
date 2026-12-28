@@ -343,13 +343,47 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   };
   const closeTopic = () => setActiveTopic(null);
 
-  // Hero search box — filters the FAQ list below as the user types.
+  // Hero search box — powers the typeahead panel under the input.
+  // No home FAQ list anymore; results now drill into topic pages.
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const normalizedQuery = searchQuery.trim().toLowerCase();
-  const filteredFaqs = normalizedQuery
+
+  // Reverse index: FAQ index -> owning topic title, for routing a result click
+  // back to the right topic drill-down.
+  const faqToTopic: Record<number, string> = {};
+  for (const [topicTitle, content] of Object.entries(TOPIC_CONTENT)) {
+    for (const i of content.faqIndices) faqToTopic[i] = topicTitle;
+  }
+
+  const topicMatches = normalizedQuery
+    ? HELP_TOPICS.filter(t =>
+        t.title.toLowerCase().includes(normalizedQuery) ||
+        t.blurb.toLowerCase().includes(normalizedQuery))
+    : [];
+  const faqMatches = normalizedQuery
     ? FAQS.map((faq, idx) => ({ faq, idx }))
          .filter(({ faq }) => faq.q.toLowerCase().includes(normalizedQuery) || faq.a.toLowerCase().includes(normalizedQuery))
-    : FAQS.map((faq, idx) => ({ faq, idx }));
+         .slice(0, 5)
+    : [];
+  const guideMatches = normalizedQuery
+    ? Object.entries(TOPIC_CONTENT).flatMap(([topicTitle, content]) =>
+        content.guides
+          .filter(g => g.title.toLowerCase().includes(normalizedQuery))
+          .map(g => ({ topicTitle, guide: g })))
+        .slice(0, 5)
+    : [];
+  const hasAnyMatch = topicMatches.length > 0 || faqMatches.length > 0 || guideMatches.length > 0;
+  const showSearchPanel = normalizedQuery.length > 0 && searchFocused;
+
+  const openSearchResult = (topicTitle: string, opts?: { faqIdx?: number; guideTitle?: string }) => {
+    setActiveTopic(topicTitle);
+    setTopicFaqExpanded(opts?.faqIdx ?? null);
+    setTopicGuideExpanded(opts?.guideTitle ?? null);
+    setTopicVideoPlaying(null);
+    setSearchFocused(false);
+    setSearchQuery("");
+  };
 
   // Schedule a call modal
   const [scheduleOpen, setScheduleOpen] = useState(false);
@@ -628,18 +662,20 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             <p className="text-[14px]" style={{ color: c.muted }}>
               Search our help center, browse by topic, or get in touch with the right team.
             </p>
-            <div className="relative w-full mt-2">
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2" style={{ color: c.text }} strokeWidth={2.2} />
+            <div className="relative w-full mt-2" onClick={e => e.stopPropagation()}>
+              <Search className="w-4 h-4 absolute left-4 top-[22px] -translate-y-1/2 z-10" style={{ color: c.text }} strokeWidth={2.2} />
               <input
                 type="search"
                 placeholder="Start typing your question..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
                 className="w-full outline-none focus:outline-none font-medium"
                 style={{
                   fontFamily: FONT,
                   background: c.cardBg,
-                  border: `1px solid ${c.border}`,
+                  border: `1px solid ${showSearchPanel ? RAZZ : c.border}`,
                   color: c.text,
                   padding: "14px 18px 14px 44px",
                   borderRadius: 999,
@@ -647,6 +683,147 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)",
                 }}
               />
+
+              {/* Typeahead panel — topics first, then FAQs, then guides. Empty
+                  state falls back to all six topics so the user still has a
+                  path forward when nothing matched. */}
+              {showSearchPanel && (
+                <div
+                  className="absolute left-0 right-0 text-left overflow-hidden z-20"
+                  style={{
+                    top: "calc(100% + 8px)",
+                    background: c.cardBg,
+                    border: `1px solid ${c.border}`,
+                    borderRadius: 16,
+                    boxShadow: isDark ? "0 10px 30px rgba(0,0,0,0.4)" : "0 12px 32px rgba(15,23,42,0.12)",
+                    maxHeight: 440,
+                    overflowY: "auto",
+                  }}>
+
+                  {hasAnyMatch ? (
+                    <>
+                      {topicMatches.length > 0 && (
+                        <div>
+                          <div className="px-4 pt-3 pb-1.5 text-[10.5px] font-bold uppercase tracking-wider"
+                            style={{ color: c.muted }}>Topics</div>
+                          {topicMatches.map(t => {
+                            const Icon = t.Icon;
+                            return (
+                              <button
+                                key={t.title}
+                                type="button"
+                                onMouseDown={e => e.preventDefault()}
+                                onClick={() => openSearchResult(t.title)}
+                                className="w-full flex items-center gap-3 px-4 py-2.5 cursor-pointer transition-colors outline-none focus:outline-none"
+                                style={{ background: "transparent" }}
+                                onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                                <div className="rounded-md flex items-center justify-center flex-shrink-0"
+                                  style={{ width: 28, height: 28, background: RAZZ_SOFT }}>
+                                  <Icon className="w-[14px] h-[14px]" style={{ color: RAZZ }} strokeWidth={2} />
+                                </div>
+                                <div className="min-w-0 flex-1 text-left">
+                                  <div className="text-[13px] font-semibold truncate" style={{ color: c.text }}>{t.title}</div>
+                                  <div className="text-[11.5px] truncate" style={{ color: c.muted }}>{t.blurb}</div>
+                                </div>
+                                <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" style={{ color: c.muted }} strokeWidth={2} />
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {faqMatches.length > 0 && (
+                        <div style={{ borderTop: topicMatches.length > 0 ? `1px solid ${c.border}` : "none" }}>
+                          <div className="px-4 pt-3 pb-1.5 text-[10.5px] font-bold uppercase tracking-wider"
+                            style={{ color: c.muted }}>Questions</div>
+                          {faqMatches.map(({ faq, idx }) => {
+                            const owner = faqToTopic[idx];
+                            return (
+                              <button
+                                key={idx}
+                                type="button"
+                                onMouseDown={e => e.preventDefault()}
+                                onClick={() => owner && openSearchResult(owner, { faqIdx: idx })}
+                                disabled={!owner}
+                                className="w-full flex items-start gap-3 px-4 py-2.5 cursor-pointer transition-colors outline-none focus:outline-none"
+                                style={{ background: "transparent", opacity: owner ? 1 : 0.6 }}
+                                onMouseEnter={e => owner && (e.currentTarget.style.background = c.hoverBg)}
+                                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                                <HelpCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: c.muted }} strokeWidth={2} />
+                                <div className="min-w-0 flex-1 text-left">
+                                  <div className="text-[13px] font-medium" style={{ color: c.text }}>{faq.q}</div>
+                                  {owner && <div className="text-[11px] mt-0.5" style={{ color: RAZZ }}>{owner}</div>}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      {guideMatches.length > 0 && (
+                        <div style={{ borderTop: (topicMatches.length + faqMatches.length) > 0 ? `1px solid ${c.border}` : "none" }}>
+                          <div className="px-4 pt-3 pb-1.5 text-[10.5px] font-bold uppercase tracking-wider"
+                            style={{ color: c.muted }}>User guides</div>
+                          {guideMatches.map(({ topicTitle, guide }) => (
+                            <button
+                              key={`${topicTitle}-${guide.title}`}
+                              type="button"
+                              onMouseDown={e => e.preventDefault()}
+                              onClick={() => openSearchResult(topicTitle, { guideTitle: guide.title })}
+                              className="w-full flex items-center gap-3 px-4 py-2.5 cursor-pointer transition-colors outline-none focus:outline-none"
+                              style={{ background: "transparent" }}
+                              onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                              <FileText className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} strokeWidth={2} />
+                              <div className="min-w-0 flex-1 text-left">
+                                <div className="text-[13px] font-medium truncate" style={{ color: c.text }}>{guide.title}</div>
+                                <div className="text-[11px] mt-0.5" style={{ color: RAZZ }}>{topicTitle} · {guide.mins} min read</div>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div>
+                      <div className="px-4 pt-3 pb-2 text-[12.5px]" style={{ color: c.muted }}>
+                        No match for <span className="font-semibold" style={{ color: c.text }}>&ldquo;{searchQuery}&rdquo;</span>. Try a topic:
+                      </div>
+                      {HELP_TOPICS.map(t => {
+                        const Icon = t.Icon;
+                        return (
+                          <button
+                            key={t.title}
+                            type="button"
+                            onMouseDown={e => e.preventDefault()}
+                            onClick={() => openSearchResult(t.title)}
+                            className="w-full flex items-center gap-3 px-4 py-2.5 cursor-pointer transition-colors outline-none focus:outline-none"
+                            style={{ background: "transparent" }}
+                            onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                            onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                            <div className="rounded-md flex items-center justify-center flex-shrink-0"
+                              style={{ width: 24, height: 24, background: RAZZ_SOFT }}>
+                              <Icon className="w-[13px] h-[13px]" style={{ color: RAZZ }} strokeWidth={2} />
+                            </div>
+                            <span className="text-[13px] font-medium text-left" style={{ color: c.text }}>{t.title}</span>
+                          </button>
+                        );
+                      })}
+                      <div className="px-4 py-2.5 text-[11.5px] border-t" style={{ color: c.muted, borderColor: c.border }}>
+                        Still stuck?{" "}
+                        <button type="button"
+                          onMouseDown={e => e.preventDefault()}
+                          onClick={() => { setSearchFocused(false); setSearchQuery(""); openTicket(); }}
+                          className="font-semibold cursor-pointer outline-none focus:outline-none"
+                          style={{ color: RAZZ, background: "transparent", border: "none", padding: 0 }}>
+                          Submit a ticket
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
             <div className="flex items-center gap-2 mt-1 flex-wrap justify-center">
               <button
