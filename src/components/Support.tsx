@@ -737,63 +737,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
 
         </div>
 
-        {/* Frequently Asked Questions — full-width accordion, no longer
-            crammed into a sidebar. Split into two columns on wider screens
-            so the eye can scan more questions at once. */}
-        <div className="rounded-2xl mb-5 overflow-hidden"
-          style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}
-          onClick={e => e.stopPropagation()}>
-          <div className="px-6 py-4 flex items-center gap-2"
-            style={{ borderBottom: `1px solid ${c.border}` }}>
-            <HelpCircle className="w-4 h-4" style={{ color: RAZZ }} />
-            <h2 className="text-[15px] font-semibold" style={{ color: c.text }}>Frequently Asked Questions</h2>
-          </div>
-          {filteredFaqs.length === 0 && (
-            <div className="px-6 py-8 text-center text-[13px]" style={{ color: c.muted }}>
-              No FAQ matches &ldquo;{searchQuery}&rdquo;. Try{" "}
-              <button type="button" onClick={e => { e.stopPropagation(); openTicket(); }}
-                className="font-semibold cursor-pointer outline-none focus:outline-none inline"
-                style={{ color: RAZZ, background: "transparent", border: "none", padding: 0 }}>
-                submitting a ticket
-              </button>{" "}
-              instead.
-            </div>
-          )}
-          <div className="grid grid-cols-1 md:grid-cols-2">
-            {filteredFaqs.map(({ faq, idx }, pos) => {
-              const expanded = expandedFaq === idx;
-              const isLeft = pos % 2 === 0;
-              const isFirstRow = pos < 2;
-              return (
-                <div key={idx}
-                  style={{
-                    borderTop: isFirstRow ? "none" : `1px solid ${c.border}`,
-                    borderLeft: !isLeft ? `1px solid ${c.border}` : undefined,
-                  }}>
-                  <button
-                    onClick={() => setExpandedFaq(expanded ? null : idx)}
-                    className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-                    style={{ background: "transparent" }}
-                    onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                    onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                    <span className="text-[13px] font-medium" style={{ color: c.text }}>{faq.q}</span>
-                    {expanded
-                      ? <ChevronUp className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />
-                      : <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />}
-                  </button>
-                  {expanded && (
-                    <div className="px-5 pb-4">
-                      <div className="text-[12.5px]" style={{ color: c.muted, lineHeight: 1.6 }}>
-                        {faq.a}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Row 2 — Your tickets. Each row expands to show the full thread,
             who's working on it, and a reply composer. */}
         <div className="rounded-2xl overflow-hidden"
