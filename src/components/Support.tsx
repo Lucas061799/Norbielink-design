@@ -538,13 +538,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                             : <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />}
                         </button>
                         {open && (
-                          <div className="px-5 pb-4 text-[12.5px]" style={{ color: c.muted, lineHeight: 1.65 }}>
+                          <div className="px-5 pb-4 text-[13px]" style={{ color: c.text, lineHeight: 1.65 }}>
                             <p className="mb-2">
-                              This is a {g.mins}-minute walkthrough on <strong style={{ color: c.text }}>{g.title.toLowerCase()}</strong>.
+                              This is a {g.mins}-minute walkthrough on <strong>{g.title.toLowerCase()}</strong>.
                               In the real product this would render the published article with screenshots,
                               step-by-step instructions, and inline tips from the {topic.title.toLowerCase()} team.
                             </p>
-                            <ol className="list-decimal pl-4 space-y-1">
+                            <ol className="list-decimal pl-5 space-y-1.5">
                               <li>Open the relevant screen from the left-hand navigation.</li>
                               <li>Follow the on-page prompts in order — each step auto-saves.</li>
                               <li>If something unexpected comes up, the Still-stuck card on the right routes you to the team.</li>
@@ -641,7 +641,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                               : <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />}
                           </button>
                           {expanded && (
-                            <div className="px-5 pb-4 text-[12.5px]" style={{ color: c.muted, lineHeight: 1.6 }}>
+                            <div className="px-5 pb-4 text-[13px]" style={{ color: c.text, lineHeight: 1.65 }}>
                               {faq.a}
                             </div>
                           )}
