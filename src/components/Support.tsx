@@ -150,6 +150,86 @@ const HELP_TOPICS: HelpTopic[] = [
 ];
 const TOPIC_PICKER_OPTIONS = ["General question", ...HELP_TOPICS.map(t => t.title)];
 
+// Per-topic drill-down: clicking a tile opens a scoped page with just this
+// topic's guides, videos, and FAQs — not the full Learning Center.
+// faqIndices references FAQS by position. Empty means "no matching FAQ".
+interface TopicContent {
+  guides: { title: string; mins: number }[];
+  videos: { title: string; mins: number }[];
+  faqIndices: number[];
+}
+const TOPIC_CONTENT: Record<string, TopicContent> = {
+  "Quoting": {
+    guides: [
+      { title: "Start a new quote",                            mins: 3 },
+      { title: "Check appetite before you quote",              mins: 2 },
+      { title: "What to do when a carrier declines",           mins: 4 },
+      { title: "Compare quotes side by side",                  mins: 3 },
+    ],
+    videos: [
+      { title: "2-minute quote walkthrough",                   mins: 2 },
+      { title: "Appetite check demo",                          mins: 3 },
+    ],
+    faqIndices: [1, 3, 6],
+  },
+  "Endorsements": {
+    guides: [
+      { title: "Submit an endorsement in 3 clicks",            mins: 2 },
+      { title: "Common endorsement types & timing",            mins: 3 },
+      { title: "Review a change after you submit",             mins: 2 },
+    ],
+    videos: [
+      { title: "Endorsement walkthrough",                      mins: 4 },
+    ],
+    faqIndices: [],
+  },
+  "Claims": {
+    guides: [
+      { title: "Report a new claim",                           mins: 3 },
+      { title: "Attach documents to an open claim",            mins: 2 },
+      { title: "Follow a claim's status",                      mins: 2 },
+    ],
+    videos: [
+      { title: "Claim intake walkthrough",                     mins: 5 },
+    ],
+    faqIndices: [],
+  },
+  "Payments": {
+    guides: [
+      { title: "Make a one-time payment",                      mins: 2 },
+      { title: "Change the payment method on file",            mins: 2 },
+      { title: "Read your commission statement",               mins: 3 },
+    ],
+    videos: [
+      { title: "Paying an invoice",                            mins: 2 },
+    ],
+    faqIndices: [0],
+  },
+  "Loss Runs": {
+    guides: [
+      { title: "Request loss runs",                            mins: 2 },
+      { title: "Read a loss run",                              mins: 3 },
+      { title: "Speed-up tips for urgent requests",            mins: 2 },
+    ],
+    videos: [
+      { title: "Loss run request demo",                        mins: 3 },
+    ],
+    faqIndices: [2],
+  },
+  "Users & Admins": {
+    guides: [
+      { title: "Add a teammate",                               mins: 2 },
+      { title: "Change someone's role",                        mins: 2 },
+      { title: "Deactivate an account",                        mins: 2 },
+      { title: "Admin vs Producer — what each can see",        mins: 3 },
+    ],
+    videos: [
+      { title: "Team setup walkthrough",                       mins: 4 },
+    ],
+    faqIndices: [],
+  },
+};
+
 type DaySlots = { day: string; date: string; times: string[] };
 const CALL_WEEKS: DaySlots[][] = [
   [
@@ -224,6 +304,16 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
   const [helpToast, setHelpToast] = useState<string | null>(null);
 
+  // Topic drill-down: when set, Support hides the home view and renders the
+  // scoped topic page (guides, videos, FAQs for just this topic).
+  const [activeTopic, setActiveTopic] = useState<string | null>(null);
+  const [topicFaqExpanded, setTopicFaqExpanded] = useState<number | null>(null);
+  const openTopic = (title: string) => {
+    setActiveTopic(title);
+    setTopicFaqExpanded(null);
+  };
+  const closeTopic = () => setActiveTopic(null);
+
   // Hero search box — filters the FAQ list below as the user types.
   const [searchQuery, setSearchQuery] = useState("");
   const normalizedQuery = searchQuery.trim().toLowerCase();
@@ -274,6 +364,189 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
 
   const labelStyle: React.CSSProperties = { fontFamily: FONT, color: c.muted, fontSize: 12, fontWeight: 500, marginBottom: 6, display: "block" };
   const inputStyle: React.CSSProperties = { fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "9px 12px", borderRadius: 8, fontSize: 13, width: "100%", outline: "none" };
+
+  // Topic drill-down page — scoped guides, videos, FAQs for the selected topic.
+  // Rendered in place of the Support home when activeTopic is set.
+  if (activeTopic) {
+    const topic = HELP_TOPICS.find(t => t.title === activeTopic);
+    const content = TOPIC_CONTENT[activeTopic];
+    // Guard: if the topic lookup ever misses, render nothing — the caller
+    // can only pick from HELP_TOPICS, so this is defensive only.
+    if (!topic || !content) return null;
+    const TopicIcon = topic.Icon;
+    const topicFaqs = content.faqIndices.map(idx => ({ faq: FAQS[idx], idx })).filter(x => x.faq);
+    return (
+      <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }}>
+        <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
+
+          {/* Back + hero */}
+          <div className="max-w-4xl mx-auto px-1 mb-6">
+            <button
+              type="button"
+              onClick={closeTopic}
+              className="flex items-center gap-1.5 text-[12.5px] font-semibold mb-5 cursor-pointer outline-none focus:outline-none"
+              style={{ color: c.muted, background: "transparent", border: "none", padding: 0 }}>
+              <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
+              Back to Support
+            </button>
+            <div className="flex items-start gap-4">
+              <div className="rounded-xl flex items-center justify-center flex-shrink-0"
+                style={{ width: 52, height: 52, background: RAZZ_SOFT }}>
+                <TopicIcon className="w-6 h-6" style={{ color: RAZZ }} strokeWidth={2} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-[22px] font-bold" style={{ color: c.text }}>{topic.title}</h1>
+                <p className="text-[13.5px] mt-1" style={{ color: c.muted }}>{topic.blurb}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Two-column layout: guides + videos on left, FAQs on right.
+              Mirrors the Admin › Users detail page the user referenced. */}
+          <div className="max-w-4xl mx-auto px-1 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+
+            {/* Left column — User guides + Videos */}
+            <div className="flex flex-col gap-5 min-w-0">
+
+              {/* User guides */}
+              <div className="rounded-2xl overflow-hidden"
+                style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
+                <div className="px-5 py-4 flex items-center gap-2"
+                  style={{ borderBottom: `1px solid ${c.border}` }}>
+                  <FileText className="w-4 h-4" style={{ color: RAZZ }} strokeWidth={2.2} />
+                  <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>User guides</h2>
+                </div>
+                <div>
+                  {content.guides.map((g, i) => (
+                    <button
+                      key={g.title}
+                      type="button"
+                      onClick={() => triggerHelpAction(g.title, "View guide")}
+                      className="w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left cursor-pointer transition-colors outline-none focus:outline-none"
+                      style={{ borderTop: i === 0 ? "none" : `1px solid ${c.border}`, background: "transparent" }}
+                      onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                      onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[13px] font-medium truncate" style={{ color: c.text }}>{g.title}</div>
+                        <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{g.mins} min read</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} strokeWidth={2} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Videos */}
+              {content.videos.length > 0 && (
+                <div className="rounded-2xl overflow-hidden"
+                  style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
+                  <div className="px-5 py-4 flex items-center gap-2"
+                    style={{ borderBottom: `1px solid ${c.border}` }}>
+                    <PlayCircle className="w-4 h-4" style={{ color: RAZZ }} strokeWidth={2.2} />
+                    <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Videos</h2>
+                  </div>
+                  <div className="p-4 grid gap-3 sm:grid-cols-2">
+                    {content.videos.map(v => (
+                      <button
+                        key={v.title}
+                        type="button"
+                        onClick={() => triggerHelpAction(v.title, "Watch the video")}
+                        className="text-left rounded-xl overflow-hidden cursor-pointer transition-colors outline-none focus:outline-none"
+                        style={{ background: c.subtleBg, border: `1px solid ${c.border}` }}
+                        onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; }}
+                        onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; }}>
+                        <div className="flex items-center justify-center"
+                          style={{ height: 96, background: `linear-gradient(135deg, ${RAZZ_SOFT} 0%, rgba(92,46,212,0.08) 100%)` }}>
+                          <PlayCircle className="w-9 h-9" style={{ color: RAZZ }} strokeWidth={1.8} />
+                        </div>
+                        <div className="px-3 py-3">
+                          <div className="text-[12.5px] font-semibold leading-snug" style={{ color: c.text }}>{v.title}</div>
+                          <div className="text-[11px] mt-1" style={{ color: c.muted }}>{v.mins} min</div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Right column — Common questions + still-stuck CTA */}
+            <div className="flex flex-col gap-5 min-w-0">
+              <div className="rounded-2xl overflow-hidden"
+                style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
+                <div className="px-5 py-4 flex items-center gap-2"
+                  style={{ borderBottom: `1px solid ${c.border}` }}>
+                  <HelpCircle className="w-4 h-4" style={{ color: RAZZ }} strokeWidth={2.2} />
+                  <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Common questions</h2>
+                </div>
+                {topicFaqs.length === 0 ? (
+                  <div className="px-5 py-6 text-[12.5px]" style={{ color: c.muted }}>
+                    No FAQ on this yet. If you have a question, submit a ticket and we&rsquo;ll add the answer here.
+                  </div>
+                ) : (
+                  <div>
+                    {topicFaqs.map(({ faq, idx }, pos) => {
+                      const expanded = topicFaqExpanded === idx;
+                      return (
+                        <div key={idx} style={{ borderTop: pos === 0 ? "none" : `1px solid ${c.border}` }}>
+                          <button
+                            type="button"
+                            onClick={() => setTopicFaqExpanded(expanded ? null : idx)}
+                            className="w-full px-5 py-3.5 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer outline-none focus:outline-none"
+                            style={{ background: "transparent" }}
+                            onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                            onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                            <span className="text-[13px] font-medium" style={{ color: c.text }}>{faq.q}</span>
+                            {expanded
+                              ? <ChevronUp className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />
+                              : <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />}
+                          </button>
+                          {expanded && (
+                            <div className="px-5 pb-4 text-[12.5px]" style={{ color: c.muted, lineHeight: 1.6 }}>
+                              {faq.a}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Still stuck — route to ticket / call */}
+              <div className="rounded-2xl p-5"
+                style={{ background: c.subtleBg, border: `1px solid ${c.border}` }}>
+                <div className="text-[13px] font-semibold mb-1" style={{ color: c.text }}>Still stuck?</div>
+                <div className="text-[12px] mb-3" style={{ color: c.muted }}>
+                  Submit a ticket for {topic.title.toLowerCase()} or schedule a 15-minute call with the team.
+                </div>
+                <div className="flex gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={() => { closeTopic(); openTicket(); }}
+                    className="text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none"
+                    style={{ background: "transparent", color: RAZZ, padding: "8px 12px", borderRadius: 8, border: `1px solid ${RAZZ}` }}
+                    onMouseEnter={e => (e.currentTarget.style.background = RAZZ_SOFT)}
+                    onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                    Submit a ticket
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => { const t = activeTopic; closeTopic(); openScheduleFor(t ?? undefined); }}
+                    className="text-[12.5px] font-semibold text-white cursor-pointer outline-none focus:outline-none"
+                    style={{ background: RAZZ_GRAD, padding: "8px 14px", borderRadius: 8, border: "none" }}
+                    onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.08)")}
+                    onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
+                    Schedule a call
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
@@ -377,7 +650,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 <button
                   key={title}
                   type="button"
-                  onClick={() => goToLearningCenter()}
+                  onClick={() => openTopic(title)}
                   className="text-left rounded-xl p-4 flex items-start gap-3 cursor-pointer transition-colors outline-none focus:outline-none"
                   style={{ background: c.cardBg, border: `1px solid ${c.border}` }}
                   onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.background = c.hoverBg; }}
