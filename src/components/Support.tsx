@@ -123,6 +123,7 @@ const MOCK_TICKETS: Ticket[] = [
 ];
 
 const FAQS: { q: string; a: string }[] = [
+  // 0-6: original generic FAQs (surfaced on Support home + referenced by topic pages via index)
   { q: "How do I request a Broker of Record change?",
     a: "Norbielink accepts Broker of Record letters exclusively during renewal periods, requiring submission between 5 full calendar days before and no more than 60 days prior to the renewal date. The letter must appear on the insured's letterhead or an Acord form, display the broker's name as it appears on their insurance license, and be signed and dated by someone with authority. We then notify the incumbent broker, who has 5 full calendar days to rescind." },
   { q: "I need to issue a certificate. How is that completed?",
@@ -137,6 +138,30 @@ const FAQS: { q: string; a: string }[] = [
     a: "Norbielink offers coverage for home-based businesses including home-based contracting operations, with a complete listing of eligible classes available on our products page." },
   { q: "Once I receive a quote for a bond, how long will it remain valid?",
     a: "Quotes for Contractor License Bonds in California, Oregon, and Washington remain valid for 60 days." },
+
+  // 7-8: Endorsements
+  { q: "How long do endorsements take to process?",
+    a: "Most endorsements are processed within 1-2 business days. Mid-term changes that require carrier review (added locations, revised sales figures, scheduled equipment over $50K) can take 3-5 business days depending on the carrier." },
+  { q: "Can I cancel an endorsement after it's submitted?",
+    a: "Yes, as long as the endorsement has not yet been bound. Open the endorsement from the Endorsements page and choose Withdraw. If it is already bound, a new reversing endorsement is required — contact underwriting and we will issue it for you." },
+
+  // 9-10: Claims
+  { q: "What information do I need to report a claim?",
+    a: "Date of loss, policy number, insured contact info, a short description of what happened, and any supporting documentation (photos, police report, witness statements). You can start a claim with the basics and upload the rest later." },
+  { q: "How long until I hear back after filing a claim?",
+    a: "The claims team acknowledges every new claim within one business day and assigns an adjuster within two business days. You will see status changes directly on the policy's Claims tab." },
+
+  // 11-12: Payments
+  { q: "What payment methods are accepted?",
+    a: "ACH, credit card (Visa, Mastercard, Amex), and check. ACH is the fastest option and avoids the 2.9% processing fee applied to card payments. Checks should be mailed to the address printed on the invoice." },
+  { q: "When are commissions paid out?",
+    a: "Commissions are reconciled monthly and paid by the 15th of the following month via ACH to the account on file. Statements for the prior month are available under Accounting › Statements on the 5th." },
+
+  // 13-14: Users & Admins
+  { q: "What's the difference between Admin and Producer roles?",
+    a: "Admins can invite teammates, change roles, see account-level billing, and configure agency defaults. Producers can quote, bind, and service policies but cannot modify team settings or billing. Every agency needs at least one Admin." },
+  { q: "How do I deactivate a teammate who's leaving?",
+    a: "In Admin › Users, open their profile and toggle Active off. Their open quotes and policies transfer to you by default; you can reassign them individually from the user's detail panel before you deactivate." },
 ];
 
 interface HelpTopic { title: string; blurb: string; Icon: LucideIcon; }
@@ -181,7 +206,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
     videos: [
       { title: "Endorsement walkthrough",                      mins: 4 },
     ],
-    faqIndices: [],
+    faqIndices: [7, 8],
   },
   "Claims": {
     guides: [
@@ -192,7 +217,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
     videos: [
       { title: "Claim intake walkthrough",                     mins: 5 },
     ],
-    faqIndices: [],
+    faqIndices: [9, 10],
   },
   "Payments": {
     guides: [
@@ -203,7 +228,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
     videos: [
       { title: "Paying an invoice",                            mins: 2 },
     ],
-    faqIndices: [0],
+    faqIndices: [11, 12, 0],
   },
   "Loss Runs": {
     guides: [
@@ -226,7 +251,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
     videos: [
       { title: "Team setup walkthrough",                       mins: 4 },
     ],
-    faqIndices: [],
+    faqIndices: [13, 14],
   },
 };
 
