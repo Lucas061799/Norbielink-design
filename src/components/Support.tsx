@@ -380,7 +380,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
         <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
           {/* Back + hero */}
-          <div className="max-w-4xl mx-auto px-1 mb-6">
+          <div className="mb-6">
             <button
               type="button"
               onClick={closeTopic}
@@ -403,7 +403,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
 
           {/* Two-column layout: guides + videos on left, FAQs on right.
               Mirrors the Admin › Users detail page the user referenced. */}
-          <div className="max-w-4xl mx-auto px-1 grid gap-5 lg:grid-cols-[1.4fr_1fr]">
+          <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
 
             {/* Left column — User guides + Videos */}
             <div className="flex flex-col gap-5 min-w-0">
