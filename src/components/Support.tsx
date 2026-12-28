@@ -189,7 +189,6 @@ const STATUS_COLORS: Record<TicketStatus, string> = {
 };
 
 export default function Support({ isDark = false, onNavigate }: { isDark?: boolean; onNavigate?: (page: string) => void }) {
-  const goToFaqs = () => onNavigate?.("Tools & Resources · FAQs");
   const goToLearningCenter = () => onNavigate?.("Tools & Resources · Learning Center");
   const c = {
     text:        isDark ? "#F9FAFB" : "#1F2937",
@@ -404,17 +403,10 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
         <div className="rounded-2xl mb-5 overflow-hidden"
           style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}
           onClick={e => e.stopPropagation()}>
-          <div className="px-6 py-4 flex items-center justify-between gap-2"
+          <div className="px-6 py-4 flex items-center gap-2"
             style={{ borderBottom: `1px solid ${c.border}` }}>
-            <div className="flex items-center gap-2">
-              <HelpCircle className="w-4 h-4" style={{ color: RAZZ }} />
-              <h2 className="text-[15px] font-semibold" style={{ color: c.text }}>Frequently Asked Questions</h2>
-            </div>
-            <button type="button" onClick={goToFaqs}
-              className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none"
-              style={{ color: RAZZ, background: "transparent", border: "none" }}>
-              See all →
-            </button>
+            <HelpCircle className="w-4 h-4" style={{ color: RAZZ }} />
+            <h2 className="text-[15px] font-semibold" style={{ color: c.text }}>Frequently Asked Questions</h2>
           </div>
           {filteredFaqs.length === 0 && (
             <div className="px-6 py-8 text-center text-[13px]" style={{ color: c.muted }}>
@@ -454,11 +446,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                       <div className="text-[12.5px]" style={{ color: c.muted, lineHeight: 1.6 }}>
                         {faq.a}
                       </div>
-                      <button type="button" onClick={goToFaqs}
-                        className="mt-2 text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer outline-none focus:outline-none"
-                        style={{ color: RAZZ, background: "transparent", border: "none", padding: 0 }}>
-                        View full answer →
-                      </button>
                     </div>
                   )}
                 </div>

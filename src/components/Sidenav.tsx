@@ -191,7 +191,6 @@ export default function Sidenav({ isDark = false, onToggleDark, activeItem = "Ma
       { label: "How to Report a Claim" },
       { label: "Forms & Applications" },
       { label: "Loss Run Request" },
-      { label: "FAQs" },
     ] },
     { label: "Support",           icon: <HelpCircle className="w-[18px] h-[18px]" /> },
     { label: "Admin",             icon: <UserCog    className="w-[18px] h-[18px]" /> },
