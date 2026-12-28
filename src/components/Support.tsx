@@ -665,7 +665,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               Search our help center, browse by topic below, or get in touch with the right team.
             </p>
             <div className="relative w-full" onClick={e => e.stopPropagation()}>
-              <Search className="w-4 h-4 absolute left-4 top-[22px] -translate-y-1/2 z-10" style={{ color: c.text }} strokeWidth={2.2} />
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 z-10 pointer-events-none" style={{ color: c.text }} strokeWidth={2.2} />
               <input
                 type="search"
                 placeholder="Start typing your question..."
@@ -812,18 +812,30 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                           </button>
                         );
                       })}
-                      <div className="px-4 py-2.5 text-[11.5px] border-t" style={{ color: c.muted, borderColor: c.border }}>
-                        Still stuck?{" "}
-                        <button type="button"
-                          onMouseDown={e => e.preventDefault()}
-                          onClick={() => { setSearchFocused(false); setSearchQuery(""); openTicket(); }}
-                          className="font-semibold cursor-pointer outline-none focus:outline-none"
-                          style={{ color: RAZZ, background: "transparent", border: "none", padding: 0 }}>
-                          Submit a ticket
-                        </button>
-                      </div>
                     </div>
                   )}
+
+                  {/* Persistent escape hatch — shown whether or not we have
+                      matches, so the user always sees a human-support path. */}
+                  <button
+                    type="button"
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() => { setSearchFocused(false); setSearchQuery(""); openTicket(); }}
+                    className="w-full flex items-center justify-between gap-3 px-4 py-3 cursor-pointer transition-colors outline-none focus:outline-none"
+                    style={{ borderTop: `1px solid ${c.border}`, background: c.subtleBg }}
+                    onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                    onMouseLeave={e => (e.currentTarget.style.background = c.subtleBg)}>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <FileText className="w-4 h-4 flex-shrink-0" style={{ color: RAZZ }} strokeWidth={2.2} />
+                      <div className="min-w-0 text-left">
+                        <div className="text-[12.5px] font-semibold" style={{ color: c.text }}>
+                          {hasAnyMatch ? "Didn't find what you needed?" : "Still stuck?"}
+                        </div>
+                        <div className="text-[11px]" style={{ color: c.muted }}>Submit a ticket and we&rsquo;ll get back within one business day.</div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: RAZZ }} strokeWidth={2} />
+                  </button>
                 </div>
               )}
             </div>
