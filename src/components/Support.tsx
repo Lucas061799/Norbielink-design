@@ -1147,44 +1147,58 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   })}
                 </div>
 
-                {/* Pagination */}
-                {faqPageCount > 1 && (
-                  <div className="flex items-center justify-between mt-4 pt-3" style={{ borderTop: `1px solid ${c.border}` }}>
-                    <div className="text-[11.5px]" style={{ color: c.muted }}>
-                      Page {clampedPage + 1} of {faqPageCount} · {allFaqMatches.length} question{allFaqMatches.length === 1 ? "" : "s"}
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <button type="button"
-                        disabled={clampedPage === 0}
-                        onClick={() => setSearchPage(p => Math.max(0, p - 1))}
-                        className="text-[12px] font-semibold px-2.5 py-1 rounded-md cursor-pointer outline-none focus:outline-none inline-flex items-center gap-1 disabled:cursor-not-allowed"
-                        style={{ color: clampedPage === 0 ? c.muted : c.text, background: "transparent", border: `1px solid ${c.border}`, opacity: clampedPage === 0 ? 0.5 : 1 }}>
-                        <ChevronLeft className="w-3.5 h-3.5" strokeWidth={2.2} />
-                        Prev
-                      </button>
-                      {Array.from({ length: faqPageCount }, (_, i) => (
-                        <button key={i} type="button"
-                          onClick={() => setSearchPage(i)}
-                          className="text-[12px] font-semibold w-7 h-7 rounded-md cursor-pointer outline-none focus:outline-none"
+                {/* Pagination — matches the Quotes / Policies list footer:
+                    "1 – N of M" on the left, range chip + Previous / Next
+                    on the right, in the same type scale and radii. */}
+                {faqPageCount > 1 && (() => {
+                  const first = clampedPage * RESULTS_PER_PAGE + 1;
+                  const last = Math.min((clampedPage + 1) * RESULTS_PER_PAGE, allFaqMatches.length);
+                  const isFirst = clampedPage === 0;
+                  const isLast = clampedPage === faqPageCount - 1;
+                  return (
+                    <div className="flex items-center justify-between gap-3 mt-4 pt-3 flex-wrap"
+                      style={{ borderTop: `1px solid ${isDark ? c.border : "#F3F4F6"}` }}>
+                      <span className="text-[11.5px]" style={{ fontFamily: FONT, color: c.muted }}>
+                        {first} – {last} of {allFaqMatches.length} question{allFaqMatches.length === 1 ? "" : "s"}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 pl-2.5 pr-2 py-1.5 rounded-lg text-[11.5px] font-medium"
+                          style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.text }}>
+                          {first} – {last}
+                          <ChevronDown className="w-3 h-3" style={{ opacity: 0.6 }} />
+                        </div>
+                        <button type="button"
+                          disabled={isFirst}
+                          onClick={() => setSearchPage(p => Math.max(0, p - 1))}
+                          className="text-[11.5px] font-medium px-3 py-1.5 rounded-lg transition-colors"
                           style={{
-                            color: i === clampedPage ? "#fff" : c.text,
-                            background: i === clampedPage ? RAZZ : "transparent",
-                            border: `1px solid ${i === clampedPage ? RAZZ : c.border}`,
+                            fontFamily: FONT,
+                            border: `1px solid ${c.border}`,
+                            color: c.text,
+                            background: c.cardBg,
+                            opacity: isFirst ? 0.5 : 1,
+                            cursor: isFirst ? "not-allowed" : "pointer",
                           }}>
-                          {i + 1}
+                          Previous
                         </button>
-                      ))}
-                      <button type="button"
-                        disabled={clampedPage === faqPageCount - 1}
-                        onClick={() => setSearchPage(p => Math.min(faqPageCount - 1, p + 1))}
-                        className="text-[12px] font-semibold px-2.5 py-1 rounded-md cursor-pointer outline-none focus:outline-none inline-flex items-center gap-1 disabled:cursor-not-allowed"
-                        style={{ color: clampedPage === faqPageCount - 1 ? c.muted : c.text, background: "transparent", border: `1px solid ${c.border}`, opacity: clampedPage === faqPageCount - 1 ? 0.5 : 1 }}>
-                        Next
-                        <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.2} />
-                      </button>
+                        <button type="button"
+                          disabled={isLast}
+                          onClick={() => setSearchPage(p => Math.min(faqPageCount - 1, p + 1))}
+                          className="text-[11.5px] font-medium px-3 py-1.5 rounded-lg transition-colors"
+                          style={{
+                            fontFamily: FONT,
+                            border: `1px solid ${c.border}`,
+                            color: c.text,
+                            background: c.cardBg,
+                            opacity: isLast ? 0.5 : 1,
+                            cursor: isLast ? "not-allowed" : "pointer",
+                          }}>
+                          Next
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             )}
           </div>
