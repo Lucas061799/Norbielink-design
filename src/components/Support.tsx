@@ -162,6 +162,44 @@ const FAQS: { q: string; a: string }[] = [
     a: "Admins can invite teammates, change roles, see account-level billing, and configure agency defaults. Producers can quote, bind, and service policies but cannot modify team settings or billing. Every agency needs at least one Admin." },
   { q: "How do I deactivate a teammate who's leaving?",
     a: "In Admin › Users, open their profile and toggle Active off. Their open quotes and policies transfer to you by default; you can reassign them individually from the user's detail panel before you deactivate." },
+
+  // 15-27: imported / expanded from marketplace.btisinc.com/producer-tools/faq
+
+  // 15-18: Quoting · appetite & product
+  { q: "Is there a General Liability market for smaller artisan contractors?",
+    a: "Yes — we write GL for over 50 artisan and trade classes, from solo electricians and plumbers to small painting, carpentry, and landscaping outfits. Use the appetite check at the top of a new quote to confirm eligibility before you spend time on a submission." },
+  { q: "Does the Workers' Comp program cover businesses outside construction?",
+    a: "Yes. Beyond construction, our Workers' Comp markets write retail stores, professional offices, consultants, and other service businesses. Appetite varies by state and class — check the quote flow for confirmation." },
+  { q: "Can I write Workers' Comp for an owner-only operation?",
+    a: "Yes. Several of our carriers write owner-only policies for businesses with no employees and no reportable payroll — useful for sole proprietors who need a certificate to work on a job site." },
+  { q: "Are there markets for nonprofit organizations?",
+    a: "Yes, we write a range of nonprofits including arts organizations, community associations, houses of worship, foundations, theater groups, and youth sports leagues. Start a quote under Non-Contractors GL/BOP and pick the matching class." },
+
+  // 19-22: Quoting · BOP / Builders Risk / Commercial Auto / Bonds eligibility
+  { q: "How do I know if my client qualifies for a BOP?",
+    a: "BOP eligibility depends on business type, square footage, offsite activity, and the limits requested. If you're not sure, start a Non-Contractors GL/BOP quote and the underwriting questions will route the risk to the right product." },
+  { q: "Who typically needs Builders Risk insurance?",
+    a: "Any party with a financial stake in a construction project: the general contractor, subcontractors, the project owner, and often the lender or developer. Each party can be listed as an additional insured or named insured." },
+  { q: "Is materials theft covered under Builders Risk?",
+    a: "Usually yes. Most Builders Risk policies cover theft of materials either stored on the job site or in a nearby staging area. Coverage specifics (sub-limits, temporary storage radius) vary by carrier — check the quote declarations." },
+  { q: "What commercial auto risks are ineligible?",
+    a: "Ineligible classes include long-haul trucking over 500 miles, hazardous material haulers, buses, taxis and rideshare, limousines, heavy-equipment transport, and specialty vehicles like armored cars. The quote flow shows the full ineligibility list." },
+
+  // 23-24: Quoting · Bonds + Excess
+  { q: "What makes a bond risk ineligible?",
+    a: "A principal in active bankruptcy proceedings (recent Chapter 7 or unresolved Chapter 11) and any applicant with unresolved bond claims or payouts cannot be bonded. Resolved and discharged bankruptcies are reviewed case by case." },
+  { q: "Will my Excess policy auto-renew?",
+    a: "No. Excess policies do not auto-renew — we send a renewal notice about 60 days before expiration, and you need to submit a renewal application through the online portal. You can request a renewal price indication at any time to check appetite." },
+
+  // 25: Claims · audit dispute
+  { q: "How do I submit a Workers' Comp audit dispute?",
+    a: "Download the Clear Spring audit dispute form, fill it in with your supporting payroll records and classification detail, and email it to cswcaudits@btisinc.com. The audit team reviews within 10 business days." },
+
+  // 26-27: Payments · commissions + financing
+  { q: "What's the commission on contractor license bonds?",
+    a: "30% for California and Oregon contractor license bonds, 25% for Washington. Commercial surety bonds (performance, bid, fidelity, etc.) vary by carrier and are shown on the quote before you bind." },
+  { q: "Can clients finance Excess liability premiums?",
+    a: "Yes, through the premium finance partner of your choice. Most carriers require a minimum premium per $1M of limit before financing is offered — the quote shows the threshold up front." },
 ];
 
 interface HelpTopic { title: string; blurb: string; Icon: LucideIcon; }
@@ -195,7 +233,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "2-minute quote walkthrough",                   mins: 2 },
       { title: "Appetite check demo",                          mins: 3 },
     ],
-    faqIndices: [1, 3, 6],
+    faqIndices: [1, 3, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
   },
   "Endorsements": {
     guides: [
@@ -217,7 +255,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
     videos: [
       { title: "Claim intake walkthrough",                     mins: 5 },
     ],
-    faqIndices: [9, 10],
+    faqIndices: [9, 10, 25],
   },
   "Payments": {
     guides: [
@@ -228,7 +266,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
     videos: [
       { title: "Paying an invoice",                            mins: 2 },
     ],
-    faqIndices: [11, 12, 0],
+    faqIndices: [11, 12, 0, 26, 27],
   },
   "Loss Runs": {
     guides: [
@@ -658,8 +696,9 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             to scan one tall center stack. */}
         <div className="pt-6 pb-8 mb-2 grid gap-5 lg:grid-cols-[1.45fr_1fr]" onClick={e => e.stopPropagation()}>
 
-          {/* Left column — search intent */}
-          <div className="flex flex-col justify-center">
+          {/* Left column — search intent. Top-aligned so the title sits
+              level with the first contact card on the right. */}
+          <div className="flex flex-col">
             <h1 className="text-[28px] font-bold leading-tight" style={{ color: c.text }}>How can we help?</h1>
             <p className="text-[14px] mt-2 mb-4" style={{ color: c.muted }}>
               Search our help center, browse by topic below, or get in touch with the right team.
