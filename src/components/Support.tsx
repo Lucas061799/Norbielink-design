@@ -308,9 +308,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   // scoped topic page (guides, videos, FAQs for just this topic).
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [topicFaqExpanded, setTopicFaqExpanded] = useState<number | null>(null);
+  const [topicGuideExpanded, setTopicGuideExpanded] = useState<string | null>(null);
+  const [topicVideoPlaying, setTopicVideoPlaying] = useState<string | null>(null);
   const openTopic = (title: string) => {
     setActiveTopic(title);
     setTopicFaqExpanded(null);
+    setTopicGuideExpanded(null);
+    setTopicVideoPlaying(null);
   };
   const closeTopic = () => setActiveTopic(null);
 
@@ -417,22 +421,42 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>User guides</h2>
                 </div>
                 <div>
-                  {content.guides.map((g, i) => (
-                    <button
-                      key={g.title}
-                      type="button"
-                      onClick={() => triggerHelpAction(g.title, "View guide")}
-                      className="w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left cursor-pointer transition-colors outline-none focus:outline-none"
-                      style={{ borderTop: i === 0 ? "none" : `1px solid ${c.border}`, background: "transparent" }}
-                      onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                      onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-[13px] font-medium truncate" style={{ color: c.text }}>{g.title}</div>
-                        <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{g.mins} min read</div>
+                  {content.guides.map((g, i) => {
+                    const open = topicGuideExpanded === g.title;
+                    return (
+                      <div key={g.title} style={{ borderTop: i === 0 ? "none" : `1px solid ${c.border}` }}>
+                        <button
+                          type="button"
+                          onClick={() => setTopicGuideExpanded(open ? null : g.title)}
+                          className="w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left cursor-pointer transition-colors outline-none focus:outline-none"
+                          style={{ background: "transparent" }}
+                          onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[13px] font-medium" style={{ color: c.text }}>{g.title}</div>
+                            <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{g.mins} min read</div>
+                          </div>
+                          {open
+                            ? <ChevronUp className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />
+                            : <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />}
+                        </button>
+                        {open && (
+                          <div className="px-5 pb-4 text-[12.5px]" style={{ color: c.muted, lineHeight: 1.65 }}>
+                            <p className="mb-2">
+                              This is a {g.mins}-minute walkthrough on <strong style={{ color: c.text }}>{g.title.toLowerCase()}</strong>.
+                              In the real product this would render the published article with screenshots,
+                              step-by-step instructions, and inline tips from the {topic.title.toLowerCase()} team.
+                            </p>
+                            <ol className="list-decimal pl-4 space-y-1">
+                              <li>Open the relevant screen from the left-hand navigation.</li>
+                              <li>Follow the on-page prompts in order — each step auto-saves.</li>
+                              <li>If something unexpected comes up, the Still-stuck card on the right routes you to the team.</li>
+                            </ol>
+                          </div>
+                        )}
                       </div>
-                      <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} strokeWidth={2} />
-                    </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
 
@@ -446,25 +470,43 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                     <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Videos</h2>
                   </div>
                   <div className="p-4 grid gap-3 sm:grid-cols-2">
-                    {content.videos.map(v => (
-                      <button
-                        key={v.title}
-                        type="button"
-                        onClick={() => triggerHelpAction(v.title, "Watch the video")}
-                        className="text-left rounded-xl overflow-hidden cursor-pointer transition-colors outline-none focus:outline-none"
-                        style={{ background: c.subtleBg, border: `1px solid ${c.border}` }}
-                        onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; }}
-                        onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; }}>
-                        <div className="flex items-center justify-center"
-                          style={{ height: 96, background: `linear-gradient(135deg, ${RAZZ_SOFT} 0%, rgba(92,46,212,0.08) 100%)` }}>
-                          <PlayCircle className="w-9 h-9" style={{ color: RAZZ }} strokeWidth={1.8} />
-                        </div>
-                        <div className="px-3 py-3">
-                          <div className="text-[12.5px] font-semibold leading-snug" style={{ color: c.text }}>{v.title}</div>
-                          <div className="text-[11px] mt-1" style={{ color: c.muted }}>{v.mins} min</div>
-                        </div>
-                      </button>
-                    ))}
+                    {content.videos.map(v => {
+                      const playing = topicVideoPlaying === v.title;
+                      return (
+                        <button
+                          key={v.title}
+                          type="button"
+                          onClick={() => setTopicVideoPlaying(playing ? null : v.title)}
+                          className="text-left rounded-xl overflow-hidden cursor-pointer transition-colors outline-none focus:outline-none"
+                          style={{ background: c.subtleBg, border: `1px solid ${playing ? RAZZ : c.border}` }}
+                          onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; }}
+                          onMouseLeave={e => { e.currentTarget.style.borderColor = playing ? RAZZ : c.border; }}>
+                          <div className="flex items-center justify-center relative"
+                            style={{ height: 120, background: playing
+                              ? "#0F1120"
+                              : `linear-gradient(135deg, ${RAZZ_SOFT} 0%, rgba(92,46,212,0.08) 100%)` }}>
+                            {playing ? (
+                              <div className="flex flex-col items-center gap-1">
+                                <div className="rounded-full flex items-center justify-center"
+                                  style={{ width: 44, height: 44, background: "rgba(255,255,255,0.12)", border: "2px solid rgba(255,255,255,0.6)" }}>
+                                  <div className="flex gap-1">
+                                    <span style={{ width: 3, height: 14, background: "#fff" }} />
+                                    <span style={{ width: 3, height: 14, background: "#fff" }} />
+                                  </div>
+                                </div>
+                                <div className="text-[10.5px] font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>Now playing · 0:00 / {v.mins}:00</div>
+                              </div>
+                            ) : (
+                              <PlayCircle className="w-11 h-11" style={{ color: RAZZ }} strokeWidth={1.8} />
+                            )}
+                          </div>
+                          <div className="px-3 py-3">
+                            <div className="text-[12.5px] font-semibold leading-snug" style={{ color: c.text }}>{v.title}</div>
+                            <div className="text-[11px] mt-1" style={{ color: c.muted }}>{v.mins} min {playing ? "· tap to stop" : "· tap to play"}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               )}
