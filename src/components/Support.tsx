@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   Send, FileText, HelpCircle, Paperclip, Mail, Inbox, Search,
@@ -456,20 +456,37 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
         t.title.toLowerCase().includes(normalizedQuery) ||
         t.blurb.toLowerCase().includes(normalizedQuery))
     : [];
-  const faqMatches = normalizedQuery
+  // Full match lists for the results page; dropdown uses the sliced version.
+  const allFaqMatches = normalizedQuery
     ? FAQS.map((faq, idx) => ({ faq, idx }))
          .filter(({ faq }) => faq.q.toLowerCase().includes(normalizedQuery) || faq.a.toLowerCase().includes(normalizedQuery))
-         .slice(0, 5)
     : [];
-  const guideMatches = normalizedQuery
+  const allGuideMatches = normalizedQuery
     ? Object.entries(TOPIC_CONTENT).flatMap(([topicTitle, content]) =>
         content.guides
           .filter(g => g.title.toLowerCase().includes(normalizedQuery))
           .map(g => ({ topicTitle, guide: g })))
-        .slice(0, 5)
     : [];
+  const faqMatches = allFaqMatches.slice(0, 5);
+  const guideMatches = allGuideMatches.slice(0, 5);
   const hasAnyMatch = topicMatches.length > 0 || faqMatches.length > 0 || guideMatches.length > 0;
+  const hasAnyPageMatch = topicMatches.length > 0 || allFaqMatches.length > 0 || allGuideMatches.length > 0;
   const showSearchPanel = normalizedQuery.length > 0 && searchFocused;
+  const inSearchMode = normalizedQuery.length > 0;
+
+  // FAQ pagination on the results page — 5 per page, resets when query changes.
+  const RESULTS_PER_PAGE = 5;
+  const [searchPage, setSearchPage] = useState(0);
+  const prevQueryRef = useRef(normalizedQuery);
+  if (prevQueryRef.current !== normalizedQuery) {
+    prevQueryRef.current = normalizedQuery;
+    if (searchPage !== 0) setSearchPage(0);
+  }
+  const faqPageCount = Math.max(1, Math.ceil(allFaqMatches.length / RESULTS_PER_PAGE));
+  const clampedPage = Math.min(searchPage, faqPageCount - 1);
+  const pagedFaqs = allFaqMatches.slice(clampedPage * RESULTS_PER_PAGE, (clampedPage + 1) * RESULTS_PER_PAGE);
+  const [resultsFaqExpanded, setResultsFaqExpanded] = useState<number | null>(null);
+  const clearSearch = () => { setSearchQuery(""); setSearchFocused(false); setSearchPage(0); setResultsFaqExpanded(null); };
 
   const openSearchResult = (topicTitle: string, opts?: { faqIdx?: number; guideTitle?: string }) => {
     setActiveTopic(topicTitle);
@@ -979,8 +996,204 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           </div>
         </div>
 
+        {/* Search-results view — replaces the normal two-column home grid
+            while there's a query. Clearing the search returns to the home. */}
+        {inSearchMode && (
+          <div className="rounded-2xl overflow-hidden mb-5"
+            style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}
+            onClick={e => e.stopPropagation()}>
+
+            {/* Header — count + clear */}
+            <div className="px-6 py-4 flex items-center justify-between gap-3"
+              style={{ borderBottom: `1px solid ${c.border}` }}>
+              <div className="flex items-center gap-2 min-w-0">
+                <Search className="w-4 h-4 flex-shrink-0" style={{ color: RAZZ }} strokeWidth={2.2} />
+                <h2 className="text-[15px] font-semibold truncate" style={{ color: c.text }}>
+                  Results for &ldquo;{searchQuery}&rdquo;
+                </h2>
+                <span className="text-[11.5px] px-2 py-0.5 rounded-full flex-shrink-0"
+                  style={{ background: RAZZ_SOFT, color: RAZZ, fontWeight: 600 }}>
+                  {topicMatches.length + allGuideMatches.length + allFaqMatches.length}
+                </span>
+              </div>
+              <button type="button" onClick={clearSearch}
+                className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none inline-flex items-center gap-1"
+                style={{ color: c.muted, background: "transparent", border: "none" }}>
+                <X className="w-3.5 h-3.5" strokeWidth={2.2} />
+                Clear
+              </button>
+            </div>
+
+            {!hasAnyPageMatch && (
+              <div className="px-6 py-10 text-center">
+                <div className="text-[14px] font-semibold mb-1" style={{ color: c.text }}>
+                  No results for &ldquo;{searchQuery}&rdquo;
+                </div>
+                <div className="text-[12.5px] mb-4" style={{ color: c.muted }}>
+                  Try a shorter query, or submit a ticket and we&rsquo;ll answer directly.
+                </div>
+                <button type="button" onClick={() => { clearSearch(); openTicket(); }}
+                  className="inline-flex items-center gap-2 text-[13px] font-semibold text-white cursor-pointer outline-none focus:outline-none"
+                  style={{ background: RAZZ_GRAD, padding: "9px 16px", borderRadius: 10, border: "none" }}>
+                  <FileText className="w-4 h-4" strokeWidth={2.2} />
+                  Submit a ticket
+                </button>
+              </div>
+            )}
+
+            {/* Topic matches */}
+            {topicMatches.length > 0 && (
+              <div className="px-6 py-5" style={{ borderBottom: `1px solid ${c.border}` }}>
+                <div className="text-[11px] font-bold uppercase tracking-wider mb-3" style={{ color: c.muted }}>
+                  Topics · {topicMatches.length}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {topicMatches.map(t => {
+                    const Icon = t.Icon;
+                    return (
+                      <button
+                        key={t.title}
+                        type="button"
+                        onClick={() => { clearSearch(); openTopic(t.title); }}
+                        className="text-left rounded-xl p-4 flex items-start gap-3 cursor-pointer transition-colors outline-none focus:outline-none"
+                        style={{ background: c.cardBg, border: `1px solid ${c.border}` }}
+                        onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.background = c.hoverBg; }}
+                        onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.background = c.cardBg; }}>
+                        <div className="rounded-lg flex items-center justify-center flex-shrink-0"
+                          style={{ width: 36, height: 36, background: RAZZ_SOFT }}>
+                          <Icon className="w-[18px] h-[18px]" style={{ color: RAZZ }} strokeWidth={2} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[13.5px] font-semibold leading-tight" style={{ color: c.text }}>{t.title}</div>
+                          <div className="text-[11.5px] mt-1 leading-snug" style={{ color: c.muted }}>{t.blurb}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Guide matches */}
+            {allGuideMatches.length > 0 && (
+              <div className="px-6 py-5" style={{ borderBottom: `1px solid ${c.border}` }}>
+                <div className="text-[11px] font-bold uppercase tracking-wider mb-3" style={{ color: c.muted }}>
+                  User guides · {allGuideMatches.length}
+                </div>
+                <div className="flex flex-col gap-2">
+                  {allGuideMatches.map(({ topicTitle, guide }) => (
+                    <button
+                      key={`${topicTitle}-${guide.title}`}
+                      type="button"
+                      onClick={() => { clearSearch(); openSearchResult(topicTitle, { guideTitle: guide.title }); }}
+                      className="flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors outline-none focus:outline-none"
+                      style={{ background: "transparent", border: `1px solid ${c.border}` }}
+                      onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.background = c.hoverBg; }}
+                      onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.background = "transparent"; }}>
+                      <FileText className="w-4 h-4 flex-shrink-0" style={{ color: RAZZ }} strokeWidth={2} />
+                      <div className="min-w-0 flex-1 text-left">
+                        <div className="text-[13px] font-semibold truncate" style={{ color: c.text }}>{guide.title}</div>
+                        <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{topicTitle} · {guide.mins} min read</div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} strokeWidth={2} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* FAQ matches — paginated 5/page */}
+            {allFaqMatches.length > 0 && (
+              <div className="px-6 py-5">
+                <div className="text-[11px] font-bold uppercase tracking-wider mb-3" style={{ color: c.muted }}>
+                  Questions · {allFaqMatches.length}
+                </div>
+                <div className="flex flex-col gap-2">
+                  {pagedFaqs.map(({ faq, idx }) => {
+                    const expanded = resultsFaqExpanded === idx;
+                    const owner = faqToTopic[idx];
+                    return (
+                      <div key={idx} className="rounded-lg overflow-hidden"
+                        style={{ border: `1px solid ${c.border}` }}>
+                        <button type="button"
+                          onClick={() => setResultsFaqExpanded(expanded ? null : idx)}
+                          className="w-full flex items-center justify-between gap-3 p-3 text-left cursor-pointer transition-colors outline-none focus:outline-none"
+                          style={{ background: "transparent" }}
+                          onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-[13px] font-medium" style={{ color: c.text }}>{faq.q}</div>
+                            {owner && <div className="text-[11px] mt-0.5" style={{ color: RAZZ }}>{owner}</div>}
+                          </div>
+                          {expanded
+                            ? <ChevronUp className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />
+                            : <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />}
+                        </button>
+                        {expanded && (
+                          <div className="px-3 pb-3 text-[13px]" style={{ color: c.text, lineHeight: 1.65 }}>
+                            {faq.a}
+                            {owner && (
+                              <button type="button"
+                                onClick={() => { clearSearch(); openSearchResult(owner, { faqIdx: idx }); }}
+                                className="mt-2 text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer outline-none focus:outline-none"
+                                style={{ color: RAZZ, background: "transparent", border: "none", padding: 0 }}>
+                                Open in {owner} <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.2} />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Pagination */}
+                {faqPageCount > 1 && (
+                  <div className="flex items-center justify-between mt-4 pt-3" style={{ borderTop: `1px solid ${c.border}` }}>
+                    <div className="text-[11.5px]" style={{ color: c.muted }}>
+                      Page {clampedPage + 1} of {faqPageCount} · {allFaqMatches.length} question{allFaqMatches.length === 1 ? "" : "s"}
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button type="button"
+                        disabled={clampedPage === 0}
+                        onClick={() => setSearchPage(p => Math.max(0, p - 1))}
+                        className="text-[12px] font-semibold px-2.5 py-1 rounded-md cursor-pointer outline-none focus:outline-none inline-flex items-center gap-1 disabled:cursor-not-allowed"
+                        style={{ color: clampedPage === 0 ? c.muted : c.text, background: "transparent", border: `1px solid ${c.border}`, opacity: clampedPage === 0 ? 0.5 : 1 }}>
+                        <ChevronLeft className="w-3.5 h-3.5" strokeWidth={2.2} />
+                        Prev
+                      </button>
+                      {Array.from({ length: faqPageCount }, (_, i) => (
+                        <button key={i} type="button"
+                          onClick={() => setSearchPage(i)}
+                          className="text-[12px] font-semibold w-7 h-7 rounded-md cursor-pointer outline-none focus:outline-none"
+                          style={{
+                            color: i === clampedPage ? "#fff" : c.text,
+                            background: i === clampedPage ? RAZZ : "transparent",
+                            border: `1px solid ${i === clampedPage ? RAZZ : c.border}`,
+                          }}>
+                          {i + 1}
+                        </button>
+                      ))}
+                      <button type="button"
+                        disabled={clampedPage === faqPageCount - 1}
+                        onClick={() => setSearchPage(p => Math.min(faqPageCount - 1, p + 1))}
+                        className="text-[12px] font-semibold px-2.5 py-1 rounded-md cursor-pointer outline-none focus:outline-none inline-flex items-center gap-1 disabled:cursor-not-allowed"
+                        style={{ color: clampedPage === faqPageCount - 1 ? c.muted : c.text, background: "transparent", border: `1px solid ${c.border}`, opacity: clampedPage === faqPageCount - 1 ? 0.5 : 1 }}>
+                        Next
+                        <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.2} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Two-column home — Topics on the left (wider), Your tickets as a
-            compact sidebar card on the right. Stacks on narrow screens. */}
+            compact sidebar card on the right. Stacks on narrow screens.
+            Hidden while a search is active — replaced by the results view. */}
+        {!inSearchMode && (
         <div className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
 
           {/* Left — Browse help by topic */}
@@ -1076,6 +1289,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           </div>
 
         </div>
+        )}
       </div>
 
       {/* Ticket detail drawer — slides in from the right, shows the full
