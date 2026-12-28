@@ -653,16 +653,18 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
-        {/* Hero — no background panel. Centered title, subtitle, search
-            pill, and two CTAs sit directly on the page surface so the
-            Support page opens into a clean, focused help-center entry. */}
-        <div className="pt-6 pb-10 mb-2" onClick={e => e.stopPropagation()}>
-          <div className="max-w-2xl mx-auto text-center flex flex-col items-center gap-4">
-            <h1 className="text-[28px] font-bold" style={{ color: c.text }}>How can we help?</h1>
-            <p className="text-[14px]" style={{ color: c.muted }}>
-              Search our help center, browse by topic, or get in touch with the right team.
+        {/* Hero — two-column: self-serve search on the left, human-contact
+            action cards on the right. Clean split so the eye isn't forced
+            to scan one tall center stack. */}
+        <div className="pt-6 pb-8 mb-2 grid gap-5 lg:grid-cols-[1.45fr_1fr]" onClick={e => e.stopPropagation()}>
+
+          {/* Left column — search intent */}
+          <div className="flex flex-col justify-center">
+            <h1 className="text-[28px] font-bold leading-tight" style={{ color: c.text }}>How can we help?</h1>
+            <p className="text-[14px] mt-2 mb-4" style={{ color: c.muted }}>
+              Search our help center, browse by topic below, or get in touch with the right team.
             </p>
-            <div className="relative w-full mt-2" onClick={e => e.stopPropagation()}>
+            <div className="relative w-full" onClick={e => e.stopPropagation()}>
               <Search className="w-4 h-4 absolute left-4 top-[22px] -translate-y-1/2 z-10" style={{ color: c.text }} strokeWidth={2.2} />
               <input
                 type="search"
@@ -825,42 +827,47 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 </div>
               )}
             </div>
-            <div className="flex items-center gap-2 mt-1 flex-wrap justify-center">
-              <button
-                type="button"
-                onClick={e => { e.stopPropagation(); openTicket(); }}
-                className="flex items-center gap-2 text-[13px] font-semibold whitespace-nowrap cursor-pointer outline-none focus:outline-none"
-                style={{
-                  background: "transparent",
-                  color: RAZZ,
-                  padding: "10px 16px",
-                  borderRadius: 10,
-                  border: `1px solid ${RAZZ}`,
-                  transition: "background 0.15s",
-                }}
-                onMouseEnter={e => (e.currentTarget.style.background = RAZZ_SOFT)}
-                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                <FileText className="w-4 h-4" strokeWidth={2.2} />
-                Submit a ticket
-              </button>
-              <button
-                type="button"
-                onClick={e => { e.stopPropagation(); openScheduleFor(); }}
-                className="flex items-center gap-2 text-[13px] font-semibold text-white whitespace-nowrap cursor-pointer outline-none focus:outline-none"
-                style={{
-                  background: RAZZ_GRAD,
-                  padding: "10px 18px",
-                  borderRadius: 10,
-                  border: "none",
-                  boxShadow: "0 4px 14px rgba(166,20,195,0.25)",
-                  transition: "filter 0.15s",
-                }}
-                onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.08)")}
-                onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
-                <CalendarDays className="w-4 h-4" strokeWidth={2.2} />
-                Schedule a call
-              </button>
-            </div>
+          </div>
+
+          {/* Right column — human-contact action cards. Larger hit targets
+              than the old button row, and each card explains what it is. */}
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); openTicket(); }}
+              className="text-left rounded-2xl p-4 flex items-start gap-3 cursor-pointer outline-none focus:outline-none transition-colors"
+              style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.background = c.hoverBg; }}
+              onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.background = c.cardBg; }}>
+              <div className="rounded-lg flex items-center justify-center flex-shrink-0"
+                style={{ width: 40, height: 40, background: RAZZ_SOFT }}>
+                <FileText className="w-[18px] h-[18px]" style={{ color: RAZZ }} strokeWidth={2} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13.5px] font-semibold" style={{ color: c.text }}>Submit a ticket</div>
+                <div className="text-[11.5px] mt-0.5 leading-snug" style={{ color: c.muted }}>Underwriting, billing, or anything else — routed to the right team, reply within one business day.</div>
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={e => { e.stopPropagation(); openScheduleFor(); }}
+              className="text-left rounded-2xl p-4 flex items-start gap-3 cursor-pointer outline-none focus:outline-none transition-[filter]"
+              style={{
+                background: RAZZ_GRAD,
+                border: "none",
+                boxShadow: "0 6px 18px rgba(166,20,195,0.25)",
+              }}
+              onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.06)")}
+              onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
+              <div className="rounded-lg flex items-center justify-center flex-shrink-0"
+                style={{ width: 40, height: 40, background: "rgba(255,255,255,0.18)" }}>
+                <CalendarDays className="w-[18px] h-[18px] text-white" strokeWidth={2} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13.5px] font-semibold text-white">Schedule a call</div>
+                <div className="text-[11.5px] mt-0.5 leading-snug" style={{ color: "rgba(255,255,255,0.85)" }}>Pick a 15-minute slot with our broker success team. Great for anything that needs a live walkthrough.</div>
+              </div>
+            </button>
           </div>
         </div>
 
