@@ -864,8 +864,11 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           </div>
         </div>
 
-        {/* Browse help by topic — now full-width below the hero */}
-        <div className="mb-5">
+        {/* Two-column home — Topics on the left (wider), Your tickets as a
+            compact sidebar card on the right. Stacks on narrow screens. */}
+        <div className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
+
+          {/* Left — Browse help by topic */}
           <div className="rounded-2xl px-6 py-5"
             style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}
             onClick={e => e.stopPropagation()}>
@@ -889,7 +892,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               Pick a topic to see guides, videos, and common questions.
             </p>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {HELP_TOPICS.map(({ title, blurb, Icon }) => (
                 <button
                   key={title}
@@ -912,70 +915,51 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             </div>
           </div>
 
-        </div>
+          {/* Right — Your tickets, compact stack. Full table lives in the
+              detail drawer, so we drop the wide table layout here. */}
+          <div className="rounded-2xl overflow-hidden"
+            style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
+            <div className="px-5 py-4 flex items-center gap-2"
+              style={{ borderBottom: `1px solid ${c.border}` }}>
+              <Inbox className="w-4 h-4" style={{ color: RAZZ }} />
+              <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Your tickets</h2>
+              <span className="ml-auto text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                style={{ background: RAZZ_SOFT, color: RAZZ }}>
+                {MOCK_TICKETS.length}
+              </span>
+            </div>
 
-        {/* Row 2 — Your tickets. Each row expands to show the full thread,
-            who's working on it, and a reply composer. */}
-        <div className="rounded-2xl overflow-hidden"
-          style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
-          <div className="px-6 py-4 flex items-center gap-2"
-            style={{ borderBottom: `1px solid ${c.border}` }}>
-            <Inbox className="w-4 h-4" style={{ color: RAZZ }} />
-            <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Your tickets</h2>
-          </div>
-
-          {/* Column header */}
-          <div className="hidden md:grid gap-4 px-6 py-3 text-[11px] font-bold uppercase whitespace-nowrap"
-            style={{ gridTemplateColumns: "140px 1fr 180px 220px 100px 20px", color: c.muted, letterSpacing: "0.04em", background: c.hoverBg }}>
-            <div>Ticket</div>
-            <div>Subject</div>
-            <div>Assigned to</div>
-            <div>Next step</div>
-            <div>Updated</div>
-            <div></div>
-          </div>
-
-          {MOCK_TICKETS.map(t => (
-              <div key={t.id} style={{ borderTop: `1px solid ${c.border}` }}>
-                <button
-                  onClick={() => setExpandedTicket(t.id)}
-                  className="w-full grid gap-4 px-6 py-3 items-center text-left cursor-pointer transition-colors"
-                  style={{ gridTemplateColumns: "140px 1fr 180px 220px 100px 20px", background: "transparent" }}
-                  onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                  onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                  <div className="text-[12.5px] font-semibold whitespace-nowrap" style={{ color: RAZZ }}>{t.id}</div>
-                  <div className="text-[12.5px] truncate" style={{ color: c.text }}>{t.subject}</div>
+            {MOCK_TICKETS.map(t => (
+              <button
+                key={t.id}
+                onClick={() => setExpandedTicket(t.id)}
+                className="w-full text-left cursor-pointer transition-colors outline-none focus:outline-none"
+                style={{ borderTop: `1px solid ${c.border}`, background: "transparent", padding: "14px 20px" }}
+                onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <span className="text-[11.5px] font-semibold" style={{ color: RAZZ }}>{t.id}</span>
+                  <span className="text-[11px] whitespace-nowrap" style={{ color: c.muted }}>{t.updated}</span>
+                </div>
+                <div className="text-[13px] font-medium mb-2 leading-snug" style={{ color: c.text }}>{t.subject}</div>
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className="rounded-full flex items-center justify-center flex-shrink-0 text-[10px] font-bold"
-                      style={{ width: 26, height: 26, background: RAZZ_SOFT, color: RAZZ }}>
+                    <div className="rounded-full flex items-center justify-center flex-shrink-0 text-[9.5px] font-bold"
+                      style={{ width: 22, height: 22, background: RAZZ_SOFT, color: RAZZ }}>
                       {t.assignee.initials}
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[12px] font-medium truncate" style={{ color: c.text }}>{t.assignee.name}</div>
-                      <div className="text-[10.5px] truncate" style={{ color: c.muted }}>{t.assignee.team}</div>
-                    </div>
+                    <span className="text-[11.5px] truncate" style={{ color: c.muted }}>{t.assignee.name}</span>
                   </div>
-                  <div className="flex items-center min-w-0">
-                    <span
-                      className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-[3px] rounded-md whitespace-nowrap max-w-full"
-                      style={{
-                        fontFamily: FONT,
-                        background: c.subtleBg,
-                        color: c.text,
-                        border: `1px solid ${c.border}`,
-                      }}>
-                      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                        style={{ background: STATUS_COLORS[t.status] }} />
-                      <span className="truncate">{t.nextStep}</span>
-                    </span>
-                  </div>
-                  <div className="text-[12px] whitespace-nowrap" style={{ color: c.muted }}>{t.updated}</div>
-                  <div className="flex items-center justify-end">
-                    <ChevronRight className="w-4 h-4" style={{ color: c.muted }} />
-                  </div>
-                </button>
-              </div>
-          ))}
+                  <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium px-2 py-[3px] rounded-md whitespace-nowrap flex-shrink-0"
+                    style={{ fontFamily: FONT, background: c.subtleBg, color: c.text, border: `1px solid ${c.border}` }}>
+                    <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: STATUS_COLORS[t.status] }} />
+                    {t.status}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+
         </div>
       </div>
 
