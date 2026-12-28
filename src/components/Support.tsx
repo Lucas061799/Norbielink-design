@@ -4,7 +4,7 @@ import { useState } from "react";
 import {
   ChevronDown, ChevronUp, ChevronLeft, ChevronRight,
   Send, FileText, HelpCircle, Paperclip, Mail, Inbox, Search,
-  CalendarDays, PlayCircle, ListChecks,
+  CalendarDays, PlayCircle, ListChecks, BarChart3, Repeat,
   FilePen, ShieldAlert, FileSearch, CreditCard, UserCog, Sparkles,
   Check, X,
 } from "lucide-react";
@@ -204,12 +204,16 @@ const FAQS: { q: string; a: string }[] = [
 
 interface HelpTopic { title: string; blurb: string; Icon: LucideIcon; }
 const HELP_TOPICS: HelpTopic[] = [
-  { title: "Quoting",       blurb: "Start a quote, check appetite, troubleshoot declines.",     Icon: Sparkles     },
-  { title: "Endorsements",  blurb: "Add, remove, or change coverage on an active policy.",      Icon: FilePen      },
-  { title: "Claims",        blurb: "File a new loss or follow one already in motion.",          Icon: ShieldAlert  },
-  { title: "Payments",      blurb: "Invoices, payment methods, and commission statements.",     Icon: CreditCard   },
-  { title: "Loss Runs",     blurb: "Pull a carrier's loss history to support an underwriter.",  Icon: FileSearch   },
-  { title: "Users & Admins",blurb: "Add teammates, change roles, deactivate accounts.",         Icon: UserCog      },
+  { title: "Quoting",             blurb: "Start a quote, check appetite, troubleshoot declines.",     Icon: Sparkles     },
+  { title: "Endorsements",        blurb: "Add, remove, or change coverage on an active policy.",      Icon: FilePen      },
+  { title: "Claims",              blurb: "File a new loss or follow one already in motion.",          Icon: ShieldAlert  },
+  { title: "Payments",            blurb: "Invoices, payment methods, and commission statements.",     Icon: CreditCard   },
+  { title: "Loss Runs",           blurb: "Pull a carrier's loss history to support an underwriter.",  Icon: FileSearch   },
+  { title: "Users & Admins",      blurb: "Add teammates, change roles, deactivate accounts.",         Icon: UserCog      },
+  { title: "Certificates (COIs)", blurb: "Issue, email, and track certificates for a client.",        Icon: FileText     },
+  { title: "Renewals",            blurb: "60-day cycle, renewal pricing, auto-renew behavior.",       Icon: Repeat       },
+  { title: "Appetite & Markets",  blurb: "Which classes we write, carrier fit, and ineligibility.",   Icon: ListChecks   },
+  { title: "Reports & Commissions", blurb: "Pull the reports your accounting team needs.",            Icon: BarChart3    },
 ];
 const TOPIC_PICKER_OPTIONS = ["General question", ...HELP_TOPICS.map(t => t.title)];
 
@@ -225,15 +229,17 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
   "Quoting": {
     guides: [
       { title: "Start a new quote",                            mins: 3 },
-      { title: "Check appetite before you quote",              mins: 2 },
+      { title: "Fill out an ACORD application",                mins: 3 },
       { title: "What to do when a carrier declines",           mins: 4 },
       { title: "Compare quotes side by side",                  mins: 3 },
     ],
     videos: [
       { title: "2-minute quote walkthrough",                   mins: 2 },
-      { title: "Appetite check demo",                          mins: 3 },
+      { title: "Side-by-side quote compare",                   mins: 3 },
     ],
-    faqIndices: [1, 3, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
+    // Generic quote-flow questions; product/class appetite lives under
+    // Appetite & Markets, carrier fit for home-based / cyber under Quoting.
+    faqIndices: [3, 4, 5, 6],
   },
   "Endorsements": {
     guides: [
@@ -261,12 +267,12 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
     guides: [
       { title: "Make a one-time payment",                      mins: 2 },
       { title: "Change the payment method on file",            mins: 2 },
-      { title: "Read your commission statement",               mins: 3 },
+      { title: "Set up premium financing",                     mins: 3 },
     ],
     videos: [
       { title: "Paying an invoice",                            mins: 2 },
     ],
-    faqIndices: [11, 12, 0, 26, 27],
+    faqIndices: [11, 0, 27],
   },
   "Loss Runs": {
     guides: [
@@ -290,6 +296,57 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Team setup walkthrough",                       mins: 4 },
     ],
     faqIndices: [13, 14],
+  },
+  "Certificates (COIs)": {
+    guides: [
+      { title: "Issue a certificate from the policy page",     mins: 2 },
+      { title: "Use the blank ACORD 25 template",              mins: 2 },
+      { title: "Email a COI to a certificate holder",          mins: 2 },
+      { title: "Find a previously issued certificate",         mins: 2 },
+    ],
+    videos: [
+      { title: "Issue your first COI in 90 seconds",           mins: 2 },
+    ],
+    faqIndices: [1],
+  },
+  "Renewals": {
+    guides: [
+      { title: "When renewal notices go out",                  mins: 2 },
+      { title: "Request a renewal price indication",           mins: 3 },
+      { title: "What auto-renews and what doesn't",            mins: 3 },
+      { title: "Handle a renewal with changed exposure",       mins: 3 },
+    ],
+    videos: [
+      { title: "Renewal cycle overview",                       mins: 4 },
+    ],
+    faqIndices: [24],
+  },
+  "Appetite & Markets": {
+    guides: [
+      { title: "Check appetite before you quote",              mins: 2 },
+      { title: "Classes we write on each product",             mins: 4 },
+      { title: "When to use Non-Contractors GL/BOP",           mins: 3 },
+      { title: "Ineligible risks and how to pivot",            mins: 3 },
+    ],
+    videos: [
+      { title: "Appetite check demo",                          mins: 3 },
+      { title: "Product line overview",                        mins: 5 },
+    ],
+    // All class / carrier / product eligibility questions — moved here from
+    // Quoting so Quoting stays about the quote flow itself.
+    faqIndices: [15, 16, 17, 18, 19, 20, 21, 22, 23],
+  },
+  "Reports & Commissions": {
+    guides: [
+      { title: "Run a commission report by period",            mins: 3 },
+      { title: "Read your monthly commission statement",       mins: 3 },
+      { title: "Pull a book-of-business summary",              mins: 4 },
+      { title: "Export reports for accounting",                mins: 2 },
+    ],
+    videos: [
+      { title: "Monthly reporting walkthrough",                mins: 5 },
+    ],
+    faqIndices: [12, 26],
   },
 };
 
