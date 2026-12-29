@@ -457,6 +457,24 @@ const STATUS_COLORS: Record<TicketStatus, string> = {
   "Awaiting reply":  "#A614C3",
 };
 
+/** General FAQs — shown on the Support home page below Quickfind.
+ *  Cross-topic, most-asked questions. Keep short so the accordion
+ *  stays scannable. */
+const GENERAL_FAQS: { q: string; a: string }[] = [
+  { q: "How do I invite a teammate to Norbielink?",
+    a: "Open Agencies → pick your agency → Users tab → Add New User. Fill in name, email, and role (Admin or Non-Admin). The invitation email goes out automatically with a sign-in link." },
+  { q: "Can I bind a quote directly in Norbielink?",
+    a: "Yes — from any indicated quote, click Request to Bind. Norbielink routes the request to the market; you'll see the policy number land under Policies once the carrier finalizes." },
+  { q: "Where can I see carrier commission?",
+    a: "Reports → Commissions shows paid and unpaid commission by period, by carrier, and by writing producer. Export as CSV from the top-right." },
+  { q: "How do I issue a Certificate of Insurance?",
+    a: "From the policy page, click Certificates → New COI. Pick the holder, coverage lines, and additional insured language, then email or download the ACORD 25." },
+  { q: "What happens on renewal?",
+    a: "60 days before the expiration date Norbielink flags the policy under Renewals, pulls the quote back with the carrier, and shows the new premium. You review, then Accept or Re-market." },
+  { q: "How do I reset another user's password?",
+    a: "Admins open Agencies → Users → row's three-dot menu → Reset Password. The user receives a one-time reset link valid for 24 hours." },
+];
+
 export default function Support({ isDark = false, onNavigate }: { isDark?: boolean; onNavigate?: (page: string) => void }) {
   const goToLearningCenter = () => onNavigate?.("Tools & Resources · Learning Center");
   const c = {
@@ -488,6 +506,12 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
 
   // Expanded ticket row (status detail only — no in-app chat)
   const [expandedTicket, setExpandedTicket] = useState<string | null>(null);
+
+  // Your-tickets dropdown anchored off the hero action strip.
+  const [ticketsOpen, setTicketsOpen] = useState(false);
+
+  // General FAQs accordion (home page section below Quickfind).
+  const [generalFaqOpen, setGeneralFaqOpen] = useState<number | null>(0);
 
   // FAQ + help toast — first question expanded by default.
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
@@ -1049,34 +1073,29 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
-        {/* Hero — btis "Built For More" artwork cropped to the clean
-            center-right strip. Lucas said to use the image directly
-            instead of recreating its gradient/grid/plus-mark layers in
-            CSS, so the single background-image covers everything. A
-            very subtle dark scrim sits on top to keep title contrast
-            above WCAG AA. */}
-        <div className="mb-10 rounded-[28px] overflow-hidden relative"
+        {/* Hero — magazine split. Left column has title / subtitle / search
+            on a solid navy field; right column holds the btis artwork
+            framed inside its own rounded tile so it sits as a self-contained
+            decorative panel (no cover-stretching). */}
+        <div className="mb-5 rounded-[28px] overflow-hidden relative"
           onClick={e => e.stopPropagation()}
-          style={{
-            backgroundImage: "url(/btis-hero.webp)",
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            backgroundColor: "#0f1a4a",
-          }}>
-          {/* Subtle dark scrim for text contrast. */}
+          style={{ background: "#0a1038" }}>
+          {/* Very soft base glow on the left so the solid navy isn't dead. */}
           <div aria-hidden className="absolute inset-0 pointer-events-none"
-            style={{ background: "linear-gradient(180deg, rgba(10,15,45,0.25) 0%, rgba(10,15,45,0.15) 60%, rgba(10,15,45,0.3) 100%)" }} />
+            style={{ background: "radial-gradient(60% 80% at 10% 20%, rgba(90,120,220,0.15), transparent 60%)" }} />
 
-          <div className="relative text-center px-6 py-12 sm:py-14 max-w-[680px] mx-auto">
-            <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
-              style={{ color: "#ffffff" }}>
-              Support &amp; Documentation
-            </h1>
-            <p className="text-[13.5px] sm:text-[14px] mt-2 mb-6"
-              style={{ color: "rgba(255,255,255,0.78)" }}>
-              Stuck on something or getting started? Our team is here to help.
-            </p>
-            <div className="relative w-full max-w-[520px] mx-auto" onClick={e => e.stopPropagation()}>
+          <div className="relative flex items-stretch gap-6 px-8 sm:px-10 py-10 sm:py-11">
+            {/* Left: copy + search */}
+            <div className="flex-1 flex flex-col justify-center min-w-0">
+              <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
+                style={{ color: "#ffffff" }}>
+                Support &amp; Documentation
+              </h1>
+              <p className="text-[13.5px] sm:text-[14px] mt-2 mb-5"
+                style={{ color: "rgba(255,255,255,0.72)" }}>
+                Stuck on something or getting started? Our team is here to help.
+              </p>
+              <div className="relative w-full max-w-[460px]" onClick={e => e.stopPropagation()}>
               <Search className="w-[18px] h-[18px] absolute left-5 top-1/2 -translate-y-1/2 z-10 pointer-events-none"
                 style={{ color: "rgba(255,255,255,0.7)" }} strokeWidth={2.2} />
               <input
@@ -1255,10 +1274,10 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               )}
             </div>
 
-            {/* Popular chips — translucent glass on the dark gradient. */}
-            <div className="mt-6 flex items-center justify-center gap-2 flex-wrap">
+            {/* Popular chips — left-aligned under search. */}
+            <div className="mt-5 flex items-center gap-2 flex-wrap">
               <span className="text-[10.5px] font-bold uppercase tracking-wider"
-                style={{ color: "rgba(255,255,255,0.65)" }}>
+                style={{ color: "rgba(255,255,255,0.55)" }}>
                 Popular
               </span>
               {["Issue a COI", "Request loss runs", "Check appetite", "Change payment method"].map(term => (
@@ -1267,25 +1286,50 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   className="text-[11.5px] font-medium px-3 py-1.5 rounded-full cursor-pointer outline-none focus:outline-none transition-colors"
                   style={{
                     fontFamily: FONT,
-                    background: "rgba(255,255,255,0.1)",
-                    backdropFilter: "blur(8px)",
-                    WebkitBackdropFilter: "blur(8px)",
-                    border: "1px solid rgba(255,255,255,0.2)",
+                    background: "rgba(255,255,255,0.08)",
+                    border: "1px solid rgba(255,255,255,0.18)",
                     color: "#ffffff",
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.18)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.1)"; }}>
+                  onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.16)"; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.08)"; }}>
                   {term}
                 </button>
               ))}
             </div>
+            </div>
+
+            {/* Right: framed btis artwork — not stretched, lives in its own
+                rounded tile with its natural aspect preserved. */}
+            <div className="hidden md:block flex-shrink-0 relative"
+              style={{
+                width: 240,
+                borderRadius: 20,
+                overflow: "hidden",
+                border: "1px solid rgba(255,255,255,0.1)",
+                backgroundImage: "url(/btis-hero.webp)",
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+              }}>
+              {/* Mini scrim so the glyphs don't fight any future overlay. */}
+              <div aria-hidden className="absolute inset-0"
+                style={{ background: "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.2) 100%)" }} />
+              {/* "View btis" or similar link bottom-right corner. */}
+              <a href="https://www.btisinc.com" target="_blank" rel="noopener noreferrer"
+                className="absolute bottom-3 right-3 inline-flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1 rounded-full outline-none focus:outline-none transition-colors"
+                style={{ color: "#ffffff", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.22)", backdropFilter: "blur(6px)" }}
+                onMouseEnter={e => (e.currentTarget.style.background = "rgba(0,0,0,0.5)")}
+                onMouseLeave={e => (e.currentTarget.style.background = "rgba(0,0,0,0.3)")}>
+                About btis
+                <ArrowUpRight className="w-3 h-3" strokeWidth={2.4} />
+              </a>
+            </div>
           </div>
         </div>
 
-        {/* Human-contact actions — compact row just under the hero. Lives on
-            the plain page background so Submit / Schedule read as a secondary
-            path, with the gradient hero carrying the primary self-serve focus. */}
-        <div className="mb-8 flex items-center justify-center gap-2 flex-wrap" onClick={e => e.stopPropagation()}>
+        {/* Action strip — Submit ticket + Schedule call + Your tickets
+            popover trigger. Lives right below the hero, left-aligned to
+            match the hero copy. */}
+        <div className="mb-8 flex items-center gap-2 flex-wrap relative" onClick={e => e.stopPropagation()}>
           <span className="text-[12px]" style={{ color: c.muted }}>Need a person?</span>
           <button type="button"
             onClick={e => { e.stopPropagation(); openTicket(); }}
@@ -1305,6 +1349,66 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             <CalendarDays className="w-3.5 h-3.5" strokeWidth={2.2} />
             Schedule a call
           </button>
+
+          {/* Your tickets — popover trigger. Count badge inline. */}
+          <div className="relative ml-auto">
+            <button type="button"
+              onClick={e => { e.stopPropagation(); setTicketsOpen(v => !v); }}
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-colors"
+              style={{ background: c.cardBg, border: `1px solid ${ticketsOpen ? RAZZ : c.border}`, color: ticketsOpen ? RAZZ : c.text, padding: "7px 12px", borderRadius: 999 }}>
+              <Inbox className="w-3.5 h-3.5" strokeWidth={2.2} />
+              Your tickets
+              <span className="text-[10.5px] font-bold px-1.5 py-[1px] rounded-full"
+                style={{ background: RAZZ_SOFT, color: RAZZ }}>{MOCK_TICKETS.length}</span>
+              <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.2}
+                style={{ transform: ticketsOpen ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
+            </button>
+
+            {ticketsOpen && (
+              <>
+                {/* Click-away backdrop. */}
+                <div className="fixed inset-0 z-[55]" onClick={() => setTicketsOpen(false)} />
+                <div className="absolute right-0 z-[60] overflow-hidden"
+                  style={{
+                    top: "calc(100% + 8px)",
+                    width: 360,
+                    background: c.cardBg,
+                    border: `1px solid ${c.border}`,
+                    borderRadius: 16,
+                    boxShadow: isDark ? "0 12px 32px rgba(0,0,0,0.5)" : "0 12px 32px rgba(15,23,42,0.14)",
+                  }}>
+                  <div className="px-4 py-3 flex items-center gap-2"
+                    style={{ borderBottom: `1px solid ${c.border}` }}>
+                    <Inbox className="w-4 h-4" style={{ color: RAZZ }} />
+                    <h3 className="text-[13px] font-semibold" style={{ color: c.text }}>Your tickets</h3>
+                    <span className="ml-auto text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
+                      style={{ background: RAZZ_SOFT, color: RAZZ }}>{MOCK_TICKETS.length}</span>
+                  </div>
+                  <div style={{ maxHeight: 360, overflowY: "auto" }}>
+                    {MOCK_TICKETS.map(t => (
+                      <button key={t.id}
+                        onClick={() => { setTicketsOpen(false); setExpandedTicket(t.id); }}
+                        className="w-full text-left cursor-pointer transition-colors outline-none focus:outline-none"
+                        style={{ borderTop: `1px solid ${c.border}`, background: "transparent", padding: "12px 16px" }}
+                        onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                        onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-[11px] font-semibold" style={{ color: RAZZ }}>{t.id}</span>
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-[2px] rounded-md whitespace-nowrap"
+                            style={{ fontFamily: FONT, background: c.subtleBg, color: c.text, border: `1px solid ${c.border}` }}>
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_COLORS[t.status] }} />
+                            {t.status}
+                          </span>
+                        </div>
+                        <div className="text-[12.5px] font-medium leading-snug" style={{ color: c.text }}>{t.subject}</div>
+                        <div className="text-[10.5px] mt-1" style={{ color: c.muted }}>{t.assignee.name} · {t.updated}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Search-results view — replaces the normal two-column home grid
@@ -1583,50 +1687,43 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           </div>
         </div>
 
-        {/* Your tickets — full-width section below Quickfind. Compact row
-            layout instead of the sidebar stack, since it has the whole row
-            to breathe now. */}
-        <div className="rounded-2xl overflow-hidden"
-          style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
-          <div className="px-5 py-4 flex items-center gap-2"
-            style={{ borderBottom: `1px solid ${c.border}` }}>
-            <Inbox className="w-4 h-4" style={{ color: RAZZ }} />
-            <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Your tickets</h2>
-            <span className="ml-auto text-[11px] font-semibold px-2 py-0.5 rounded-full"
-              style={{ background: RAZZ_SOFT, color: RAZZ }}>
-              {MOCK_TICKETS.length}
-            </span>
+        {/* General FAQs — expandable accordion of the most common questions
+            across the product. Lives below Quickfind so a user who didn't
+            find their topic can skim common answers without picking a
+            section first. Independent of the per-topic FAQ lists. */}
+        <div className="mt-10">
+          <div className="mb-5">
+            <h2 className="text-[22px] font-bold" style={{ color: c.text }}>General FAQs</h2>
+            <p className="text-[13px] mt-1" style={{ color: c.muted }}>Answers to the questions we hear most often. Open a row for the full response.</p>
           </div>
-
-          {MOCK_TICKETS.map(t => (
-            <button
-              key={t.id}
-              onClick={() => setExpandedTicket(t.id)}
-              className="w-full text-left cursor-pointer transition-colors outline-none focus:outline-none"
-              style={{ borderTop: `1px solid ${c.border}`, background: "transparent", padding: "14px 20px" }}
-              onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <span className="text-[11.5px] font-semibold" style={{ color: RAZZ }}>{t.id}</span>
-                <span className="text-[11px] whitespace-nowrap" style={{ color: c.muted }}>{t.updated}</span>
-              </div>
-              <div className="text-[13px] font-medium mb-2 leading-snug" style={{ color: c.text }}>{t.subject}</div>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <div className="rounded-full flex items-center justify-center flex-shrink-0 text-[9.5px] font-bold"
-                    style={{ width: 22, height: 22, background: RAZZ_SOFT, color: RAZZ }}>
-                    {t.assignee.initials}
-                  </div>
-                  <span className="text-[11.5px] truncate" style={{ color: c.muted }}>{t.assignee.name}</span>
+          <div className="rounded-2xl overflow-hidden"
+            style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
+            {GENERAL_FAQS.map((qa, i) => {
+              const open = generalFaqOpen === i;
+              return (
+                <div key={qa.q}
+                  style={{ borderTop: i === 0 ? "none" : `1px solid ${c.border}` }}>
+                  <button type="button"
+                    onClick={() => setGeneralFaqOpen(open ? null : i)}
+                    className="w-full text-left flex items-center gap-3 cursor-pointer outline-none focus:outline-none transition-colors"
+                    style={{ background: "transparent", padding: "16px 20px" }}
+                    onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                    onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[13.5px] font-semibold" style={{ color: c.text }}>{qa.q}</div>
+                    </div>
+                    <ChevronDown className="w-4 h-4 flex-shrink-0" strokeWidth={2.2}
+                      style={{ color: c.muted, transform: open ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
+                  </button>
+                  {open && (
+                    <div className="px-5 pb-5 pt-0" style={{ color: c.muted }}>
+                      <div className="text-[12.5px] leading-relaxed">{qa.a}</div>
+                    </div>
+                  )}
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium px-2 py-[3px] rounded-md whitespace-nowrap flex-shrink-0"
-                  style={{ fontFamily: FONT, background: c.subtleBg, color: c.text, border: `1px solid ${c.border}` }}>
-                  <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: STATUS_COLORS[t.status] }} />
-                  {t.status}
-                </span>
-              </div>
-            </button>
-          ))}
+              );
+            })}
+          </div>
         </div>
         </>
         )}
