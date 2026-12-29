@@ -1139,33 +1139,16 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           onClick={e => e.stopPropagation()}
           style={{ background: "#faf7fe", border: isDark ? "1px solid rgba(255,255,255,0.08)" : "none" }}>
 
-          {/* Aurora layer — overflow-hidden lives ONLY on this inner
-              wrapper so the blobs stay clipped to the rounded corners
-              without truncating the search typeahead that extends past
-              the hero's bottom. */}
+          {/* Aurora layer — a looping webm plays as the hero background,
+              clipped to rounded corners by an overflow-hidden wrapper so
+              the search typeahead (a sibling below) still spills freely. */}
           <div aria-hidden className="absolute inset-0 overflow-hidden pointer-events-none rounded-[28px]">
-            {/* Magenta-pink blob — strong, upper-left corner. */}
-            <div className="absolute rounded-full nl-aurora-a"
-              style={{
-                top: "-15%", left: "-8%", width: "40%", aspectRatio: "1",
-                background: "radial-gradient(circle, rgba(222,70,210,0.85) 0%, rgba(222,70,210,0.4) 35%, rgba(222,70,210,0) 65%)",
-                filter: "blur(30px)",
-              }} />
-            {/* Deep violet accent nested under the magenta — darker core
-                visible through the pink cloud like the reference. */}
-            <div className="absolute rounded-full nl-aurora-c"
-              style={{
-                top: "10%", left: "15%", width: "22%", aspectRatio: "1",
-                background: "radial-gradient(circle, rgba(140,60,210,0.75) 0%, rgba(140,60,210,0) 65%)",
-                filter: "blur(25px)",
-              }} />
-            {/* Periwinkle / cool blue-violet blob — right side, distinct zone. */}
-            <div className="absolute rounded-full nl-aurora-b"
-              style={{
-                top: "15%", right: "-10%", width: "42%", aspectRatio: "1",
-                background: "radial-gradient(circle, rgba(130,145,250,0.75) 0%, rgba(130,145,250,0.35) 35%, rgba(130,145,250,0) 65%)",
-                filter: "blur(30px)",
-              }} />
+            <video
+              src="/norbielink-aurora.webm"
+              autoPlay muted loop playsInline
+              className="absolute inset-0 w-full h-full"
+              style={{ objectFit: "cover" }}
+            />
           </div>
 
           <div className="relative text-center px-6 pt-14 pb-14">
