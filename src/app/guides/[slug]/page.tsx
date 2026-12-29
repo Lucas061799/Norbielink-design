@@ -35,7 +35,8 @@ export default async function GuidePage({ params }: Props) {
       <header className="nl-topbar">
         <div className="nl-topbar-row">
           <Link href="/" className="nl-brand" aria-label="Norbielink">
-            <img src="/norbielink-logo.svg" alt="Norbielink" />
+            {/* Same asset as the dashboard sidenav so the two chromes match. */}
+            <img src="/norbielink-logo.png" alt="Norbielink" />
           </Link>
           <span className="nl-powered">
             <span className="nl-powered-label">Powered by</span>

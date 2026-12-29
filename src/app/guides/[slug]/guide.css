@@ -43,7 +43,9 @@
   display: inline-block;
 }
 .nl-brand img {
-  height: 24px;
+  /* 28 px matches src/components/Sidenav.tsx (h-7) so both chromes
+     render the Norbielink mark at identical visual size. */
+  height: 28px;
   width: auto;
   display: block;
 }
@@ -61,7 +63,9 @@
   font-weight: 500;
 }
 .nl-powered-logo {
-  height: 18px;
+  /* 20 px matches src/components/TopBar.tsx (h-5) so the btis mark
+     renders at the same visual size as the main app's chrome. */
+  height: 20px;
   width: auto;
   display: block;
 }
