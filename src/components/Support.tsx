@@ -22,7 +22,15 @@ const TEAL_SOFT = "rgba(45,212,191,0.14)";
 
 type Department = "Underwriting" | "Billing" | "Claims" | "Policy Services" | "Technical" | "General" | "Other";
 type Priority = "Low" | "Medium" | "High" | "Urgent";
-type TicketStatus = "Resolved" | "In progress" | "Awaiting reply";
+// The lifecycle a ticket moves through, mirrors what Lucas described:
+//   Awaiting assignment → agent gets routed → In review → they engage
+//   → In progress → Resolved (fixed) or Closed (not an issue).
+type TicketStatus =
+  | "Awaiting assignment"
+  | "In review"
+  | "In progress"
+  | "Resolved"
+  | "Closed";
 
 interface Attachment { name: string; size: string; }
 interface Submission {
@@ -57,7 +65,7 @@ const MOCK_TICKETS: Ticket[] = [
     updated: "2h ago",
     updatedDays: 0,
     status: "In progress",
-    nextStep: "Billing team working on it",
+    nextStep: "Billing team actively working on it",
     assignee: { name: "Jamie Doherty", team: "Billing", email: "jamie.d@btis.com", initials: "JD" },
     submission: {
       message: "The renewal premium came in 11% higher than last term — no changes to the risk, no loss activity, no coverage adjustments. Can you walk me through the base rate math so I can take it back to the client?",
@@ -73,8 +81,8 @@ const MOCK_TICKETS: Ticket[] = [
     openedAt: "Opened Dec 5, 2026",
     updated: "Yesterday",
     updatedDays: 1,
-    status: "Awaiting reply",
-    nextStep: "Awaiting your reply",
+    status: "In review",
+    nextStep: "Priya is reviewing the error you reported",
     assignee: { name: "Priya Shah", team: "Policy Services", email: "priya.s@btis.com", initials: "PS" },
     submission: {
       message: "Hitting an error when I click Generate COI on the Acme Logistics policy — says 'Insured contact missing' but the insured contact IS set in the client record. Screenshot attached.",
@@ -91,7 +99,7 @@ const MOCK_TICKETS: Ticket[] = [
     updated: "3d ago",
     updatedDays: 3,
     status: "Resolved",
-    nextStep: "Closed — requoted on alternate program",
+    nextStep: "Requoted on alternate program",
     assignee: { name: "Marcus Lee", team: "Underwriting", email: "marcus.l@btis.com", initials: "ML" },
     submission: {
       message: "Flagged for appetite mismatch but the operations seemed in-scope to me — general contractor in CA, ~$2M revenue, no subcontractor exposure stated. Can you take a second look?",
@@ -108,7 +116,7 @@ const MOCK_TICKETS: Ticket[] = [
     updated: "1w ago",
     updatedDays: 7,
     status: "Resolved",
-    nextStep: "Closed — resolved",
+    nextStep: "MFA reset completed",
     assignee: { name: "Alex Kim", team: "Technical", email: "alex.k@btis.com", initials: "AK" },
     submission: {
       message: "New hire can't log in — MFA device never got the setup prompt. Can you reset the MFA enrollment so they can register a new device? User email is taylor@acmeinsurance.com.",
@@ -122,8 +130,8 @@ const MOCK_TICKETS: Ticket[] = [
     openedAt: "Opened Nov 18, 2026",
     updated: "2w ago",
     updatedDays: 14,
-    status: "Resolved",
-    nextStep: "Closed — answered",
+    status: "Closed",
+    nextStep: "Answered — no change needed",
     assignee: { name: "Priya Shah", team: "Policy Services", email: "priya.s@btis.com", initials: "PS" },
     submission: {
       message: "Question on typical turnaround for a vehicle-add endorsement on a commercial auto policy.",
@@ -467,9 +475,11 @@ const CALL_WEEKS: DaySlots[][] = [
 ];
 
 const STATUS_COLORS: Record<TicketStatus, string> = {
-  "Resolved":        "#10B981",
-  "In progress":     "#F59E0B",
-  "Awaiting reply":  "#A614C3",
+  "Awaiting assignment": "#A614C3",  // razz — fresh, with the user still
+  "In review":           "#4F7EF0",  // blue — an agent is looking
+  "In progress":         "#F59E0B",  // amber — active work
+  "Resolved":            "#10B981",  // green — fixed
+  "Closed":              "#6B7280",  // gray — dismissed / not an issue
 };
 
 
@@ -778,7 +788,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     // Guard: if the topic lookup ever misses, render nothing — the caller
     // can only pick from HELP_TOPICS, so this is defensive only.
     if (!topic || !content) return null;
-    const TopicIcon = topic.Icon;
     // When a market tab is active, swap in that market's guides and FAQs.
     // "All" (null) falls back to the topic's top-level guides + faqIndices.
     const activeMarketObj = activeMarket && content.markets
@@ -810,12 +819,16 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
               Back to Support
             </button>
-            <div className="flex items-start gap-4">
-              <div className="rounded-xl flex items-center justify-center flex-shrink-0"
-                style={{ width: 52, height: 52, background: RAZZ_SOFT }}>
-                <TopicIcon className="nl-static-beam w-6 h-6" strokeWidth={2} />
-              </div>
-              <div className="min-w-0 flex-1">
+            {/* Topic header — the big icon tile was a visual anchor
+                but the stroke-gradient wasn't taking on the Sparkles
+                mark, and a ~AI~ glyph next to 'Appetite & Markets'
+                felt off. Dropped the tile; the title is strong enough
+                on its own and the Quickfind grid still shows an icon
+                per topic. A thin razz accent bar carries the brand. */}
+            <div className="flex items-stretch gap-3">
+              <div className="flex-shrink-0 rounded-full"
+                style={{ width: 4, background: RAZZ }} />
+              <div className="min-w-0 flex-1 py-0.5">
                 <h1 className="text-[22px] font-bold" style={{ color: c.text }}>{topic.title}</h1>
                 <p className="text-[13.5px] mt-1" style={{ color: c.muted }}>{topic.blurb}</p>
               </div>
@@ -1328,32 +1341,32 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                       different colors across the border as the gradient
                       angle changes — reads as a smooth color drift
                       around the perimeter, no spark, no flash. */}
-                  {/* Brand-only palette: razz → magenta → white →
-                      razz. The white stop gives the band a bright
-                      highlight that drifts around the border — reads
-                      as razz-to-white-to-razz rather than Gemini's
-                      blue, which isn't a brand color. */}
+                  {/* Soft Gemini-style: desaturated brand tints with a
+                      white highlight that drifts around the border.
+                      Low saturation + 1 px stroke + opacity 0.55 so
+                      the shimmer is *there* but not shouting. */}
                   <linearGradient id="nl-search-ring-grad" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0"    stopColor="#5C2ED4" />
-                    <stop offset="0.25" stopColor="#A614C3" />
+                    <stop offset="0"    stopColor="#B59BE8" />
+                    <stop offset="0.3"  stopColor="#D4A6DD" />
                     <stop offset="0.5"  stopColor="#FFFFFF" />
-                    <stop offset="0.75" stopColor="#E63EC8" />
-                    <stop offset="1"    stopColor="#5C2ED4" />
+                    <stop offset="0.7"  stopColor="#E9B8DD" />
+                    <stop offset="1"    stopColor="#B59BE8" />
                     <animateTransform
                       attributeName="gradientTransform"
                       type="rotate"
                       from="0 0.5 0.5"
                       to="360 0.5 0.5"
-                      dur="8s"
+                      dur="18s"
                       repeatCount="indefinite"
                     />
                   </linearGradient>
                 </defs>
                 <rect className="nl-search-ring-base"
-                  x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="13" ry="13"
+                  x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="13.5" ry="13.5"
                   fill="none"
                   stroke="url(#nl-search-ring-grad)"
-                  strokeWidth="2.25"
+                  strokeWidth="1"
+                  opacity="0.75"
                 />
               </svg>
 
@@ -2219,16 +2232,25 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 </div>
 
                 {/* Context — one sentence, honest about what happens next */}
+                {/* Context — one sentence per state. Lifecycle:
+                      Awaiting assignment → In review → In progress →
+                      Resolved / Closed. */}
                 <div className="text-[12.5px]" style={{ color: c.text, lineHeight: 1.6 }}>
                   {t.status === "Resolved" ? (
                     <>
-                      Closed <span style={{ color: c.muted }}>{t.updated}</span>. If anything else comes up on this,
+                      Resolved <span style={{ color: c.muted }}>{t.updated}</span>. If anything else comes up on this,
                       submit a new ticket referencing <span style={{ fontWeight: 600 }}>{t.id}</span>.
                     </>
-                  ) : t.status === "Awaiting reply" ? (
-                    `${t.assignee.name.split(" ")[0]} replied by email — check your inbox and reply there to keep the thread going.`
+                  ) : t.status === "Closed" ? (
+                    <>
+                      Closed <span style={{ color: c.muted }}>{t.updated}</span>. No further action needed — reopen with a new ticket referencing <span style={{ fontWeight: 600 }}>{t.id}</span> if the situation changes.
+                    </>
+                  ) : t.status === "Awaiting assignment" ? (
+                    `Queued for the ${t.department} team. We'll route it to an agent and email you as soon as someone picks it up — usually within 1 business day.`
+                  ) : t.status === "In review" ? (
+                    `${t.assignee.name.split(" ")[0]} is reviewing your ticket and will reach out by email with next steps or any clarifying questions.`
                   ) : (
-                    `Our ${t.department} team typically responds within 1–2 business days. ${t.assignee.name.split(" ")[0]} will email you as soon as there's an update.`
+                    `${t.assignee.name.split(" ")[0]} is actively working on this. Watch your inbox — any back-and-forth happens over email and we'll update this thread when it's resolved.`
                   )}
                 </div>
               </div>
