@@ -1980,18 +1980,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                       </button>
                     </div>
                     <div className="flex-1 flex flex-col items-center justify-center text-center px-10 pb-10">
-                      <div className="rounded-2xl flex items-center justify-center mb-4"
-                        style={{ width: 56, height: 56, background: RAZZ_SOFT, color: RAZZ }}>
-                        <Inbox className="w-7 h-7" />
-                      </div>
-                      {/* The left pane already says "You haven't submitted
-                          any ticket", so this side pivots to a question —
-                          turns the empty state into an invitation to act. */}
+                      {/* No duplicate icon here — the left pane already
+                          carries the inbox; this side is just copy + CTAs. */}
                       <div className="text-[18px] font-bold mb-2" style={{ color: c.text }}>
-                        Do you need help?
+                        Can&rsquo;t find what you&rsquo;re looking for?
                       </div>
-                      <div className="text-[13px] mb-6 max-w-[320px]" style={{ color: c.muted, lineHeight: 1.6 }}>
-                        Submit a ticket or schedule a call and our team will take it from there.
+                      <div className="text-[13px] mb-6 max-w-[340px]" style={{ color: c.muted, lineHeight: 1.6 }}>
+                        Submit a ticket or schedule a call — our team will take it from here.
                       </div>
                       <div className="flex items-center gap-2 flex-wrap justify-center">
                         <button type="button"
