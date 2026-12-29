@@ -1087,14 +1087,21 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           when their container has .nl-icon-beam (applied on topic-card hover).
           The SMIL <animate> shifts the gradient range so the razz→magenta
           band flows across the icon's strokes. */}
+      {/* userSpaceOnUse so the gradient maps to the icon viewBox (0..24),
+          not each child's bounding box — otherwise zero-height strokes
+          (horizontal lines, dots) get no paint. Stops cross razz → magenta
+          → razz so the band has real color contrast as it sweeps. SMIL
+          animates x1/x2 in those same user units for the flowing effect. */}
       <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute", overflow: "hidden" }}>
         <defs>
-          <linearGradient id="nl-icon-beam" x1="0%" y1="0%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="#5C2ED4" />
-            <stop offset="50%" stopColor="#E63EC8" />
-            <stop offset="100%" stopColor="#5C2ED4" />
-            <animate attributeName="x1" values="-100%;100%" dur="2.4s" repeatCount="indefinite" />
-            <animate attributeName="x2" values="0%;200%" dur="2.4s" repeatCount="indefinite" />
+          <linearGradient id="nl-icon-beam" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0">
+            <stop offset="0"   stopColor="#5C2ED4" />
+            <stop offset="0.3" stopColor="#A614C3" />
+            <stop offset="0.5" stopColor="#E63EC8" />
+            <stop offset="0.7" stopColor="#A614C3" />
+            <stop offset="1"   stopColor="#5C2ED4" />
+            <animate attributeName="x1" values="-24;24;-24" dur="2.6s" repeatCount="indefinite" />
+            <animate attributeName="x2" values="0;48;0"     dur="2.6s" repeatCount="indefinite" />
           </linearGradient>
         </defs>
       </svg>
@@ -1120,7 +1127,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
         .nl-search-beam {
           position: relative;
           border-radius: 16px;
-          isolation: isolate;
         }
         .nl-search-beam::before {
           content: "";
@@ -1297,7 +1303,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 className="nl-search-beam-input w-full outline-none focus:outline-none font-medium relative z-[1]"
                 style={{
                   fontFamily: FONT,
-                  background: "rgba(255,255,255,0.78)",
+                  background: "rgba(255,255,255,0.5)",
                   backdropFilter: "blur(14px) saturate(140%)",
                   WebkitBackdropFilter: "blur(14px) saturate(140%)",
                   border: "none",
