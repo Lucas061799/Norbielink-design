@@ -1080,12 +1080,12 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               filter: "blur(2px)",
             }} />
 
-          <div className="relative text-center px-6 py-16 sm:py-20 max-w-[720px] mx-auto">
-            <h1 className="text-[36px] sm:text-[44px] font-bold leading-[1.05] tracking-tight"
+          <div className="relative text-center px-6 py-12 sm:py-14 max-w-[680px] mx-auto">
+            <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
               style={{ color: isDark ? "#ffffff" : "#1a0f2e" }}>
               Support &amp; Documentation
             </h1>
-            <p className="text-[15px] sm:text-[16px] mt-4 mb-7"
+            <p className="text-[13.5px] sm:text-[14px] mt-2 mb-6"
               style={{ color: isDark ? "rgba(255,255,255,0.78)" : "rgba(26,15,46,0.72)" }}>
               Stuck on something or getting started? Our team is here to help.
             </p>
