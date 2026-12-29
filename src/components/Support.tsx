@@ -1129,45 +1129,56 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* White comet. 4 stacked tiny dashes travel the perimeter
-           with the same 9s rotation; the keyframes are staggered via
-           negative animation-delay so each layer sits one step behind
-           the previous. Opacity decays from head to tail, so what you
-           see is a bright point of light followed by a fading trail
-           that trails off into transparency. Pauses on focus. */
-        .nl-search-beam { position: relative; }
-        .nl-search-ring-spark {
-          animation: nl-ring-spark 9s linear infinite;
-          stroke-dashoffset: 0;
+        /* CBIC-style orbit beam. Ported from con-gl.vercel.app's
+           .pb-pricing trick: wrapper has 1.5px padding and clips its
+           overflow; a huge square ::before sits centered behind the
+           input with a conic-gradient that's mostly transparent except
+           for a razz→pink slice around 60°–97°. The pseudo rotates
+           continuously, so only that ~37° arc paints the visible ring,
+           and because the pseudo is a square bigger than the parent,
+           the beam naturally reaches the rounded corners. The input
+           itself acts as the ::after — it sits on top with its own
+           white bg, covering everything except the 1.5px gap that
+           shows the orbit. */
+        .nl-search-beam {
+          position: relative;
+          padding: 1.5px;
+          border-radius: 15.5px;
+          overflow: hidden;
+          isolation: isolate;
         }
-        .nl-spark-head {
-          opacity: 1;
-          animation-delay: 0s;
-          filter: drop-shadow(0 0 3px rgba(255,255,255,0.95));
+        .nl-search-beam::before {
+          content: "";
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          aspect-ratio: 1 / 1;
+          width: 190%;
+          translate: -50% -50%;
+          background: conic-gradient(
+            transparent 0deg,
+            transparent 60%,
+            rgb(92, 46, 212) 78%,
+            rgb(232, 121, 249) 90%,
+            transparent 97%
+          );
+          animation: nl-search-orbit 3.2s linear infinite;
+          z-index: 0;
+          pointer-events: none;
         }
-        .nl-spark-t1 {
-          opacity: 0.65;
-          animation-delay: 0.045s;
-          filter: drop-shadow(0 0 2px rgba(255,255,255,0.7));
+        .nl-search-beam > .nl-search-beam-input,
+        .nl-search-beam > svg {
+          position: relative;
+          z-index: 1;
         }
-        .nl-spark-t2 {
-          opacity: 0.35;
-          animation-delay: 0.09s;
-          filter: drop-shadow(0 0 1.5px rgba(255,255,255,0.5));
+        @keyframes nl-search-orbit {
+          to { rotate: 1turn; }
         }
-        .nl-spark-t3 {
-          opacity: 0.15;
-          animation-delay: 0.14s;
-        }
-        @keyframes nl-ring-spark {
-          to { stroke-dashoffset: -100; }
-        }
-        .nl-search-beam:focus-within .nl-search-ring-spark {
+        .nl-search-beam:focus-within::before {
           animation-play-state: paused;
-          opacity: 0;
         }
         @media (prefers-reduced-motion: reduce) {
-          .nl-search-ring-spark { animation: none; opacity: 0; }
+          .nl-search-beam::before { animation: none; }
         }
 
         /* Any icon tagged with .nl-static-beam picks up the static
@@ -1341,80 +1352,16 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 className="nl-search-beam-input w-full outline-none focus:outline-none font-medium relative z-[1]"
                 style={{
                   fontFamily: FONT,
-                  background: "rgba(255,255,255,0.95)",
-                  backdropFilter: "blur(14px) saturate(140%)",
-                  WebkitBackdropFilter: "blur(14px) saturate(140%)",
+                  background: "#ffffff",
                   border: "none",
                   color: "#1F2937",
                   padding: "14px 20px 14px 48px",
                   borderRadius: 14,
                   fontSize: 14,
                   display: "block",
-                  boxShadow: "0 4px 16px rgba(92,46,212,0.08)",
+                  width: "100%",
                 }}
               />
-              {/* Gemini-style gradient stroke with a slow SMIL rotation
-                  on the gradient orientation — color drifts around the
-                  border calmly, no spark, no high-contrast band. SVG
-                  stroke-only so nothing bleeds through the input bg. */}
-              <svg className="nl-search-ring absolute inset-0 w-full h-full pointer-events-none z-[2] overflow-visible"
-                preserveAspectRatio="none" aria-hidden="true">
-                <defs>
-                  {/* Multi-stop razz palette with smooth interpolation
-                      between neighbors (no harsh jumps). The gradient
-                      orientation rotates slowly via SMIL so colors
-                      drift around the border naturally. */}
-                  <linearGradient id="nl-search-ring-grad" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0"    stopColor="#5C2ED4" />
-                    <stop offset="0.25" stopColor="#8530CF" />
-                    <stop offset="0.5"  stopColor="#C44BC0" />
-                    <stop offset="0.75" stopColor="#8530CF" />
-                    <stop offset="1"    stopColor="#5C2ED4" />
-                    <animateTransform
-                      attributeName="gradientTransform"
-                      type="rotate"
-                      from="0 0.5 0.5"
-                      to="360 0.5 0.5"
-                      dur="16s"
-                      repeatCount="indefinite"
-                    />
-                  </linearGradient>
-                </defs>
-                <rect
-                  x="0.75" y="0.75" width="calc(100% - 1.5px)" height="calc(100% - 1.5px)" rx="13.25" ry="13.25"
-                  fill="none"
-                  stroke="url(#nl-search-ring-grad)"
-                  strokeWidth="1.5"
-                  opacity="0.8"
-                />
-                {/* White comet: 4 stacked rects, each a tiny dash
-                    traveling the same path with the SAME animation
-                    duration, but staggered via stroke-dashoffset
-                    initial values so one "head" is followed by three
-                    fainter "tail" segments at progressively lower
-                    opacity. Together they read as a point of light
-                    trailing off into nothing. */}
-                <rect className="nl-search-ring-spark nl-spark-head"
-                  x="0.75" y="0.75" width="calc(100% - 1.5px)" height="calc(100% - 1.5px)" rx="13.25" ry="13.25"
-                  fill="none" stroke="#ffffff" strokeWidth="1.75" strokeLinecap="round"
-                  pathLength="100" strokeDasharray="1.5 98.5"
-                />
-                <rect className="nl-search-ring-spark nl-spark-t1"
-                  x="0.75" y="0.75" width="calc(100% - 1.5px)" height="calc(100% - 1.5px)" rx="13.25" ry="13.25"
-                  fill="none" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"
-                  pathLength="100" strokeDasharray="1.2 98.8"
-                />
-                <rect className="nl-search-ring-spark nl-spark-t2"
-                  x="0.75" y="0.75" width="calc(100% - 1.5px)" height="calc(100% - 1.5px)" rx="13.25" ry="13.25"
-                  fill="none" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"
-                  pathLength="100" strokeDasharray="1 99"
-                />
-                <rect className="nl-search-ring-spark nl-spark-t3"
-                  x="0.75" y="0.75" width="calc(100% - 1.5px)" height="calc(100% - 1.5px)" rx="13.25" ry="13.25"
-                  fill="none" stroke="#ffffff" strokeWidth="1.25" strokeLinecap="round"
-                  pathLength="100" strokeDasharray="0.8 99.2"
-                />
-              </svg>
 
               {/* Typeahead panel — topics first, then FAQs, then guides. Empty
                   state falls back to all six topics so the user still has a
