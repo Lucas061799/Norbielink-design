@@ -819,19 +819,12 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
               Back to Support
             </button>
-            {/* Topic header — the big icon tile was a visual anchor
-                but the stroke-gradient wasn't taking on the Sparkles
-                mark, and a ~AI~ glyph next to 'Appetite & Markets'
-                felt off. Dropped the tile; the title is strong enough
-                on its own and the Quickfind grid still shows an icon
-                per topic. A thin razz accent bar carries the brand. */}
-            <div className="flex items-stretch gap-3">
-              <div className="flex-shrink-0 rounded-full"
-                style={{ width: 4, background: RAZZ }} />
-              <div className="min-w-0 flex-1 py-0.5">
-                <h1 className="text-[22px] font-bold" style={{ color: c.text }}>{topic.title}</h1>
-                <p className="text-[13.5px] mt-1" style={{ color: c.muted }}>{topic.blurb}</p>
-              </div>
+            {/* Topic header — title + blurb only. Tried an icon tile,
+                tried a razz accent bar; both felt like decoration.
+                Typography carries it. */}
+            <div>
+              <h1 className="text-[22px] font-bold" style={{ color: c.text }}>{topic.title}</h1>
+              <p className="text-[13.5px] mt-1" style={{ color: c.muted }}>{topic.blurb}</p>
             </div>
 
             {/* In-topic search — same pill style as the home hero search.
@@ -1341,32 +1334,33 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                       different colors across the border as the gradient
                       angle changes — reads as a smooth color drift
                       around the perimeter, no spark, no flash. */}
-                  {/* Soft Gemini-style: desaturated brand tints with a
-                      white highlight that drifts around the border.
-                      Low saturation + 1 px stroke + opacity 0.55 so
-                      the shimmer is *there* but not shouting. */}
+                  {/* Gemini-style middle ground: brand colors clearly
+                      visible but not neon. Razz anchors; the white
+                      stop is the drifting highlight. 1.75 px stroke
+                      + opacity 0.85 + 14 s rotation lands in the
+                      "noticeable but calm" band. */}
                   <linearGradient id="nl-search-ring-grad" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0"    stopColor="#B59BE8" />
-                    <stop offset="0.3"  stopColor="#D4A6DD" />
-                    <stop offset="0.5"  stopColor="#FFFFFF" />
-                    <stop offset="0.7"  stopColor="#E9B8DD" />
-                    <stop offset="1"    stopColor="#B59BE8" />
+                    <stop offset="0"    stopColor="#7B3DD9" />
+                    <stop offset="0.3"  stopColor="#C44BC0" />
+                    <stop offset="0.5"  stopColor="#F5E8FF" />
+                    <stop offset="0.7"  stopColor="#C44BC0" />
+                    <stop offset="1"    stopColor="#7B3DD9" />
                     <animateTransform
                       attributeName="gradientTransform"
                       type="rotate"
                       from="0 0.5 0.5"
                       to="360 0.5 0.5"
-                      dur="18s"
+                      dur="14s"
                       repeatCount="indefinite"
                     />
                   </linearGradient>
                 </defs>
                 <rect className="nl-search-ring-base"
-                  x="0.5" y="0.5" width="calc(100% - 1px)" height="calc(100% - 1px)" rx="13.5" ry="13.5"
+                  x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="13" ry="13"
                   fill="none"
                   stroke="url(#nl-search-ring-grad)"
-                  strokeWidth="1"
-                  opacity="0.75"
+                  strokeWidth="1.75"
+                  opacity="0.85"
                 />
               </svg>
 
