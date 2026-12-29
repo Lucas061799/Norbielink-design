@@ -1323,8 +1323,10 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 </span>
               </div>
               <button type="button" onClick={clearSearch}
-                className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none inline-flex items-center gap-1"
-                style={{ color: c.muted, background: "transparent", border: "none" }}>
+                className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none inline-flex items-center gap-1 transition-colors"
+                style={{ color: c.text, background: "transparent", border: `1px solid ${c.border}`, padding: "6px 12px", borderRadius: 999 }}
+                onMouseEnter={e => { e.currentTarget.style.background = c.hoverBg; e.currentTarget.style.borderColor = isDark ? "rgba(255,255,255,0.22)" : "#D1D5DB"; }}
+                onMouseLeave={e => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.borderColor = c.border; }}>
                 <X className="w-3.5 h-3.5" strokeWidth={2.2} />
                 Clear
               </button>
