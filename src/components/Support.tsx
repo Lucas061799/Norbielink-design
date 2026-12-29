@@ -1083,6 +1083,77 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
 
   return (
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
+      {/* Hidden SVG gradient that lucide icons pick up via `stroke: url(#...)`
+          when their container has .nl-icon-beam (applied on topic-card hover).
+          The SMIL <animate> shifts the gradient range so the razz→magenta
+          band flows across the icon's strokes. */}
+      <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute", overflow: "hidden" }}>
+        <defs>
+          <linearGradient id="nl-icon-beam" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#5C2ED4" />
+            <stop offset="50%" stopColor="#E63EC8" />
+            <stop offset="100%" stopColor="#5C2ED4" />
+            <animate attributeName="x1" values="-100%;100%" dur="2.4s" repeatCount="indefinite" />
+            <animate attributeName="x2" values="0%;200%" dur="2.4s" repeatCount="indefinite" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <style jsx global>{`
+        /* Flowing-beam border around the hero search input. Pauses on focus
+           so the UI calms down the moment you start typing. */
+        .nl-search-beam {
+          position: relative;
+          border-radius: 16px;
+          padding: 2px;
+          overflow: hidden;
+          isolation: isolate;
+          box-shadow: 0 2px 10px rgba(92, 46, 212, 0.15);
+        }
+        .nl-search-beam::before {
+          content: "";
+          position: absolute;
+          inset: -75%;
+          z-index: 0;
+          background: conic-gradient(
+            from 0deg,
+            #5C2ED4, #A614C3, #E63EC8, #FF7A45,
+            #E63EC8, #A614C3, #5C2ED4
+          );
+          animation: nl-beam-rotate 4s linear infinite;
+          pointer-events: none;
+        }
+        .nl-search-beam:focus-within::before {
+          animation-play-state: paused;
+          background: linear-gradient(135deg, #5C2ED4, #A614C3);
+          inset: 0;
+        }
+        .nl-search-beam > svg,
+        .nl-search-beam > .nl-search-beam-input {
+          position: relative;
+          z-index: 1;
+        }
+        @keyframes nl-beam-rotate {
+          to { transform: rotate(360deg); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .nl-search-beam::before { animation: none; }
+        }
+
+        /* Topic-tile hover: flip the lucide icon's stroke to the animated
+           razz gradient. The gradient itself lives in the hidden <svg> above;
+           stops are animated by SMIL, so there's nothing to re-trigger here —
+           CSS just flips which paint the stroke uses. */
+        .nl-topic-card:hover .nl-topic-icon svg,
+        .nl-topic-card:hover .nl-topic-icon svg * {
+          stroke: url(#nl-icon-beam);
+        }
+        .nl-topic-card:active .nl-topic-icon svg,
+        .nl-topic-card:active .nl-topic-icon svg * {
+          stroke: currentColor;
+        }
+      `}</style>
+
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
         {/* Hero + action strip, one shared aurora background.
@@ -1119,7 +1190,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 border: "1px solid rgba(255,255,255,0.65)",
                 color: "#1F2937",
                 padding: "7px 14px",
-                borderRadius: 999,
+                borderRadius: 12,
                 boxShadow: "0 1px 2px rgba(15,23,42,0.06)",
               }}
               onMouseEnter={e => {
@@ -1138,7 +1209,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             <button type="button"
               onClick={e => { e.stopPropagation(); openScheduleFor(); }}
               className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white cursor-pointer outline-none focus:outline-none transition-[filter]"
-              style={{ background: RAZZ_GRAD, border: "none", padding: "7px 14px", borderRadius: 999, boxShadow: "0 3px 10px rgba(166,20,195,0.22)" }}
+              style={{ background: RAZZ_GRAD, border: "none", padding: "7px 14px", borderRadius: 12, boxShadow: "0 3px 10px rgba(166,20,195,0.22)" }}
               onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.06)")}
               onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
               <CalendarDays className="w-3.5 h-3.5" strokeWidth={2.2} />
@@ -1159,7 +1230,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   border: "1px solid rgba(255,255,255,0.65)",
                   color: "#1F2937",
                   padding: "7px 12px",
-                  borderRadius: 999,
+                  borderRadius: 12,
                   boxShadow: "0 1px 2px rgba(15,23,42,0.06)",
                 }}
                 onMouseEnter={e => {
@@ -1191,7 +1262,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             style={{ color: "#4B5563" }}>
             Stuck on something or getting started? Our team is here to help.
           </p>
-          <div className="relative w-full max-w-[520px] mx-auto" onClick={e => e.stopPropagation()}>
+          <div className="nl-search-beam relative w-full max-w-[520px] mx-auto" onClick={e => e.stopPropagation()}>
               <Search className="w-[18px] h-[18px] absolute left-5 top-1/2 -translate-y-1/2 z-10 pointer-events-none"
                 style={{ color: "#6B7280" }} strokeWidth={2.2} />
               <input
@@ -1201,18 +1272,18 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 onChange={e => setSearchQuery(e.target.value)}
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
-                className="w-full outline-none focus:outline-none font-medium"
+                className="nl-search-beam-input w-full outline-none focus:outline-none font-medium relative z-[1]"
                 style={{
                   fontFamily: FONT,
-                  background: "rgba(255,255,255,0.65)",
+                  background: "rgba(255,255,255,0.78)",
                   backdropFilter: "blur(14px) saturate(140%)",
                   WebkitBackdropFilter: "blur(14px) saturate(140%)",
-                  border: "1px solid rgba(255,255,255,0.7)",
+                  border: "none",
                   color: "#1F2937",
                   padding: "14px 20px 14px 48px",
-                  borderRadius: 999,
+                  borderRadius: 14,
                   fontSize: 14,
-                  boxShadow: "0 1px 3px rgba(15,23,42,0.06)",
+                  display: "block",
                 }}
               />
 
@@ -1598,7 +1669,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 key={title}
                 type="button"
                 onClick={() => openTopic(title)}
-                className="text-center rounded-2xl p-5 flex flex-col items-center gap-2.5 cursor-pointer transition-all outline-none focus:outline-none"
+                className="nl-topic-card text-center rounded-2xl p-5 flex flex-col items-center gap-2.5 cursor-pointer transition-all outline-none focus:outline-none"
                 style={{
                   background: c.cardBg,
                   border: `1px solid ${c.border}`,
@@ -1636,7 +1707,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   }
                   e.currentTarget.style.transform = "translateY(0)";
                 }}>
-                <div className="rounded-lg flex items-center justify-center"
+                <div className="nl-topic-icon rounded-lg flex items-center justify-center"
                   style={{
                     width: 40,
                     height: 40,
