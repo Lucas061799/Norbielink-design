@@ -507,8 +507,9 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   // Expanded ticket row (status detail only — no in-app chat)
   const [expandedTicket, setExpandedTicket] = useState<string | null>(null);
 
-  // Your-tickets dropdown anchored off the hero action strip.
+  // Your-tickets two-pane modal (list on the left, detail on the right).
   const [ticketsOpen, setTicketsOpen] = useState(false);
+  const [ticketsSelectedId, setTicketsSelectedId] = useState<string | null>(null);
 
   // General FAQs accordion (home page section below Quickfind).
   const [generalFaqOpen, setGeneralFaqOpen] = useState<number | null>(0);
@@ -1073,40 +1074,21 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
-        {/* Hero — btis artwork used directly as the hero's background at
-            its natural proportions. A left-to-right dark scrim masks the
-            "Built For More" copy baked into the left side of the image so
-            only its gradient + grid texture reads through under our own
-            title and search. */}
-        <div className="mb-5 rounded-[28px] overflow-hidden relative"
-          onClick={e => e.stopPropagation()}
-          style={{
-            backgroundImage: "url(/btis-hero.webp)",
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-            backgroundColor: "#0a1038",
-          }}>
-          {/* Strong left-side scrim, fades into transparent on the right so
-              the artwork keeps breathing where there is no text. */}
-          <div aria-hidden className="absolute inset-0 pointer-events-none"
-            style={{
-              background: "linear-gradient(90deg, rgba(10,16,56,0.92) 0%, rgba(10,16,56,0.8) 30%, rgba(10,16,56,0.5) 55%, rgba(10,16,56,0.15) 80%, transparent 100%)",
-            }} />
-
-          <div className="relative flex items-stretch px-8 sm:px-10 py-10 sm:py-11">
-            {/* Left: copy + search sits on the dark scrim area. */}
-            <div className="flex-1 flex flex-col justify-center min-w-0 max-w-[560px]">
-              <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
-                style={{ color: "#ffffff" }}>
-                Support &amp; Documentation
-              </h1>
-              <p className="text-[13.5px] sm:text-[14px] mt-2 mb-5"
-                style={{ color: "rgba(255,255,255,0.72)" }}>
-                Stuck on something or getting started? Our team is here to help.
-              </p>
-              <div className="relative w-full max-w-[460px]" onClick={e => e.stopPropagation()}>
+        {/* Hero — clean centered single column. No background image; just
+            title, subtitle, search, and Popular chips stacked on the page
+            background. Everything middle-aligned. */}
+        <div className="mb-6 text-center px-6 pt-4 pb-6" onClick={e => e.stopPropagation()}>
+          <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
+            style={{ color: c.text }}>
+            Support &amp; Documentation
+          </h1>
+          <p className="text-[13.5px] sm:text-[14px] mt-2 mb-5"
+            style={{ color: c.muted }}>
+            Stuck on something or getting started? Our team is here to help.
+          </p>
+          <div className="relative w-full max-w-[520px] mx-auto" onClick={e => e.stopPropagation()}>
               <Search className="w-[18px] h-[18px] absolute left-5 top-1/2 -translate-y-1/2 z-10 pointer-events-none"
-                style={{ color: "rgba(255,255,255,0.7)" }} strokeWidth={2.2} />
+                style={{ color: c.muted }} strokeWidth={2.2} />
               <input
                 type="search"
                 placeholder="Search"
@@ -1117,15 +1099,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 className="w-full outline-none focus:outline-none font-medium"
                 style={{
                   fontFamily: FONT,
-                  background: "rgba(255,255,255,0.12)",
-                  backdropFilter: "blur(12px)",
-                  WebkitBackdropFilter: "blur(12px)",
-                  border: "1px solid rgba(255,255,255,0.22)",
-                  color: "#ffffff",
+                  background: c.cardBg,
+                  border: `1px solid ${c.border}`,
+                  color: c.text,
                   padding: "14px 20px 14px 48px",
                   borderRadius: 999,
                   fontSize: 14,
-                  boxShadow: "0 8px 24px rgba(0,0,0,0.25)",
+                  boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.05)",
                 }}
               />
 
@@ -1283,10 +1263,10 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               )}
             </div>
 
-            {/* Popular chips — left-aligned under search. */}
-            <div className="mt-5 flex items-center gap-2 flex-wrap">
+            {/* Popular chips — centered under search. */}
+            <div className="mt-5 flex items-center justify-center gap-2 flex-wrap">
               <span className="text-[10.5px] font-bold uppercase tracking-wider"
-                style={{ color: "rgba(255,255,255,0.55)" }}>
+                style={{ color: c.muted }}>
                 Popular
               </span>
               {["Issue a COI", "Request loss runs", "Check appetite", "Change payment method"].map(term => (
@@ -1295,19 +1275,16 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   className="text-[11.5px] font-medium px-3 py-1.5 rounded-full cursor-pointer outline-none focus:outline-none transition-colors"
                   style={{
                     fontFamily: FONT,
-                    background: "rgba(255,255,255,0.08)",
-                    border: "1px solid rgba(255,255,255,0.18)",
-                    color: "#ffffff",
+                    background: c.cardBg,
+                    border: `1px solid ${c.border}`,
+                    color: c.text,
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.16)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.08)"; }}>
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
                   {term}
                 </button>
               ))}
             </div>
-            </div>
-
-          </div>
         </div>
 
         {/* Action strip — Submit ticket + Schedule call + Your tickets
@@ -1334,64 +1311,25 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             Schedule a call
           </button>
 
-          {/* Your tickets — popover trigger. Count badge inline. */}
-          <div className="relative ml-auto">
+          {/* Your tickets — opens a two-pane modal (list on the left,
+              selected ticket's detail on the right). Default selection
+              is the first ticket so the right pane is never empty. */}
+          <div className="ml-auto">
             <button type="button"
-              onClick={e => { e.stopPropagation(); setTicketsOpen(v => !v); }}
+              onClick={e => {
+                e.stopPropagation();
+                setTicketsSelectedId(MOCK_TICKETS[0]?.id ?? null);
+                setTicketsOpen(true);
+              }}
               className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-colors"
-              style={{ background: c.cardBg, border: `1px solid ${ticketsOpen ? RAZZ : c.border}`, color: ticketsOpen ? RAZZ : c.text, padding: "7px 12px", borderRadius: 999 }}>
+              style={{ background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "7px 12px", borderRadius: 999 }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
+              onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
               <Inbox className="w-3.5 h-3.5" strokeWidth={2.2} />
               Your tickets
               <span className="text-[10.5px] font-bold px-1.5 py-[1px] rounded-full"
                 style={{ background: RAZZ_SOFT, color: RAZZ }}>{MOCK_TICKETS.length}</span>
-              <ChevronDown className="w-3.5 h-3.5" strokeWidth={2.2}
-                style={{ transform: ticketsOpen ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
             </button>
-
-            {ticketsOpen && (
-              <>
-                {/* Click-away backdrop. */}
-                <div className="fixed inset-0 z-[55]" onClick={() => setTicketsOpen(false)} />
-                <div className="absolute right-0 z-[60] overflow-hidden"
-                  style={{
-                    top: "calc(100% + 8px)",
-                    width: 360,
-                    background: c.cardBg,
-                    border: `1px solid ${c.border}`,
-                    borderRadius: 16,
-                    boxShadow: isDark ? "0 12px 32px rgba(0,0,0,0.5)" : "0 12px 32px rgba(15,23,42,0.14)",
-                  }}>
-                  <div className="px-4 py-3 flex items-center gap-2"
-                    style={{ borderBottom: `1px solid ${c.border}` }}>
-                    <Inbox className="w-4 h-4" style={{ color: RAZZ }} />
-                    <h3 className="text-[13px] font-semibold" style={{ color: c.text }}>Your tickets</h3>
-                    <span className="ml-auto text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
-                      style={{ background: RAZZ_SOFT, color: RAZZ }}>{MOCK_TICKETS.length}</span>
-                  </div>
-                  <div style={{ maxHeight: 360, overflowY: "auto" }}>
-                    {MOCK_TICKETS.map(t => (
-                      <button key={t.id}
-                        onClick={() => { setTicketsOpen(false); setExpandedTicket(t.id); }}
-                        className="w-full text-left cursor-pointer transition-colors outline-none focus:outline-none"
-                        style={{ borderTop: `1px solid ${c.border}`, background: "transparent", padding: "12px 16px" }}
-                        onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                        onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="text-[11px] font-semibold" style={{ color: RAZZ }}>{t.id}</span>
-                          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-[2px] rounded-md whitespace-nowrap"
-                            style={{ fontFamily: FONT, background: c.subtleBg, color: c.text, border: `1px solid ${c.border}` }}>
-                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_COLORS[t.status] }} />
-                            {t.status}
-                          </span>
-                        </div>
-                        <div className="text-[12.5px] font-medium leading-snug" style={{ color: c.text }}>{t.subject}</div>
-                        <div className="text-[10.5px] mt-1" style={{ color: c.muted }}>{t.assignee.name} · {t.updated}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
           </div>
         </div>
 
@@ -1712,6 +1650,166 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
         </>
         )}
       </div>
+
+      {/* Your-tickets modal — two-pane. Left: ticket list. Right: selected
+          ticket's detail. Default-selects the first ticket on open so the
+          right pane is never empty. */}
+      {ticketsOpen && (() => {
+        const selected = MOCK_TICKETS.find(t => t.id === ticketsSelectedId) ?? MOCK_TICKETS[0];
+        return (
+          <div className="fixed inset-0 z-[70] flex items-center justify-center p-6"
+            onClick={() => setTicketsOpen(false)}>
+            <div className="absolute inset-0" style={{ background: "rgba(10,12,28,0.4)", backdropFilter: "blur(2px)" }} />
+            <div className="relative flex overflow-hidden"
+              style={{
+                width: "min(960px, 100%)",
+                height: "min(600px, 100%)",
+                background: c.cardBg,
+                border: `1px solid ${c.border}`,
+                borderRadius: 20,
+                boxShadow: "0 24px 60px rgba(10,12,28,0.28)",
+              }}
+              onClick={e => e.stopPropagation()}>
+
+              {/* Left pane — ticket list */}
+              <div className="flex flex-col flex-shrink-0"
+                style={{ width: 300, borderRight: `1px solid ${c.border}`, background: c.hoverBg }}>
+                <div className="px-5 py-4 flex items-center gap-2 flex-shrink-0"
+                  style={{ borderBottom: `1px solid ${c.border}` }}>
+                  <Inbox className="w-4 h-4" style={{ color: RAZZ }} />
+                  <h3 className="text-[14px] font-semibold" style={{ color: c.text }}>Your tickets</h3>
+                  <span className="ml-auto text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
+                    style={{ background: RAZZ_SOFT, color: RAZZ }}>{MOCK_TICKETS.length}</span>
+                </div>
+                <div className="flex-1 overflow-y-auto">
+                  {MOCK_TICKETS.map(t => {
+                    const active = selected?.id === t.id;
+                    return (
+                      <button key={t.id}
+                        onClick={() => setTicketsSelectedId(t.id)}
+                        className="w-full text-left cursor-pointer transition-colors outline-none focus:outline-none"
+                        style={{
+                          borderTop: `1px solid ${c.border}`,
+                          background: active ? c.cardBg : "transparent",
+                          borderLeft: `3px solid ${active ? RAZZ : "transparent"}`,
+                          padding: "12px 16px",
+                        }}
+                        onMouseEnter={e => { if (!active) e.currentTarget.style.background = isDark ? "rgba(255,255,255,0.03)" : "#F3F4F6"; }}
+                        onMouseLeave={e => { if (!active) e.currentTarget.style.background = "transparent"; }}>
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-[11px] font-semibold" style={{ color: RAZZ }}>{t.id}</span>
+                          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-[2px] rounded-md whitespace-nowrap"
+                            style={{ fontFamily: FONT, background: c.subtleBg, color: c.text, border: `1px solid ${c.border}` }}>
+                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_COLORS[t.status] }} />
+                            {t.status}
+                          </span>
+                        </div>
+                        <div className="text-[12.5px] font-medium leading-snug" style={{ color: c.text }}>{t.subject}</div>
+                        <div className="text-[10.5px] mt-1" style={{ color: c.muted }}>{t.assignee.name} · {t.updated}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Right pane — selected ticket detail */}
+              <div className="flex-1 flex flex-col min-w-0">
+                <div className="px-6 pt-5 pb-4 flex items-start justify-between gap-3 flex-shrink-0"
+                  style={{ borderBottom: `1px solid ${c.border}` }}>
+                  <div className="min-w-0">
+                    <div className="text-[11.5px] font-semibold mb-1" style={{ color: RAZZ }}>{selected?.id}</div>
+                    <h3 className="text-[15px] font-semibold leading-tight" style={{ color: c.text }}>{selected?.subject}</h3>
+                    <div className="text-[11.5px] mt-1.5" style={{ color: c.muted }}>
+                      {selected?.openedAt} · {selected?.department}
+                    </div>
+                  </div>
+                  <button type="button" onClick={() => setTicketsOpen(false)} aria-label="Close"
+                    className="p-1 rounded-md cursor-pointer outline-none focus:outline-none flex-shrink-0"
+                    style={{ background: "transparent", border: "none", color: c.muted }}>
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="px-6 py-5 flex-1 overflow-y-auto">
+                  {selected && (
+                    <>
+                      <div className="mb-4">
+                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-md"
+                          style={{ background: c.subtleBg, color: c.text, border: `1px solid ${c.border}` }}>
+                          <span className="w-1.5 h-1.5 rounded-full"
+                            style={{ background: STATUS_COLORS[selected.status] }} />
+                          {selected.nextStep}
+                        </span>
+                      </div>
+
+                      <div className="rounded-lg p-3 mb-4 flex items-center gap-3"
+                        style={{ background: c.subtleBg, border: `1px solid ${c.border}` }}>
+                        <div className="rounded-full flex items-center justify-center flex-shrink-0 text-[12px] font-bold"
+                          style={{ width: 36, height: 36, background: RAZZ_SOFT, color: RAZZ }}>
+                          {selected.assignee.initials}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[13px] font-semibold" style={{ color: c.text }}>{selected.assignee.name}</div>
+                          <div className="text-[11.5px]" style={{ color: c.muted }}>
+                            {selected.assignee.team} ·{" "}
+                            <a href={`mailto:${selected.assignee.email}`} className="font-medium" style={{ color: RAZZ }}>
+                              {selected.assignee.email}
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mb-4">
+                        <div className="text-[10.5px] font-semibold uppercase mb-2" style={{ color: c.muted, letterSpacing: "0.04em" }}>What you submitted</div>
+                        <div className="rounded-lg p-3" style={{ background: c.subtleBg, border: `1px solid ${c.border}` }}>
+                          {(selected.submission.policyNum || selected.submission.clientName) && (
+                            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 mb-3">
+                              {selected.submission.policyNum && (
+                                <div>
+                                  <div className="text-[10px] font-semibold uppercase mb-0.5" style={{ color: c.muted, letterSpacing: "0.04em" }}>Policy / Quote #</div>
+                                  <div className="text-[12px]" style={{ color: c.text }}>{selected.submission.policyNum}</div>
+                                </div>
+                              )}
+                              {selected.submission.clientName && (
+                                <div>
+                                  <div className="text-[10px] font-semibold uppercase mb-0.5" style={{ color: c.muted, letterSpacing: "0.04em" }}>Client</div>
+                                  <div className="text-[12px]" style={{ color: c.text }}>{selected.submission.clientName}</div>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          <div>
+                            <div className="text-[10px] font-semibold uppercase mb-1" style={{ color: c.muted, letterSpacing: "0.04em" }}>Message</div>
+                            <div className="text-[12.5px]" style={{ color: c.text, lineHeight: 1.6 }}>{selected.submission.message}</div>
+                          </div>
+                          {selected.submission.attachments.length > 0 && (
+                            <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${c.border}` }}>
+                              <div className="text-[10px] font-semibold uppercase mb-2" style={{ color: c.muted, letterSpacing: "0.04em" }}>Attached</div>
+                              <div className="flex flex-wrap gap-2">
+                                {selected.submission.attachments.map((att, i) => (
+                                  <a key={i} href="#" onClick={e => e.preventDefault()}
+                                    className="inline-flex items-center gap-2 text-[11.5px] rounded-md px-2.5 py-1.5 cursor-pointer transition-colors"
+                                    style={{ color: c.text, background: c.cardBg, border: `1px solid ${c.border}`, textDecoration: "none" }}
+                                    onMouseEnter={e => (e.currentTarget.style.borderColor = RAZZ)}
+                                    onMouseLeave={e => (e.currentTarget.style.borderColor = c.border)}>
+                                    <Paperclip className="w-3 h-3" style={{ color: RAZZ }} />
+                                    <span className="font-medium">{att.name}</span>
+                                    <span style={{ color: c.muted }}>· {att.size}</span>
+                                  </a>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Ticket detail drawer — slides in from the right, shows the full
           submission + assignee + next step. Click backdrop or × to close. */}
