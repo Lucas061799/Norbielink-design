@@ -1328,18 +1328,23 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                       different colors across the border as the gradient
                       angle changes — reads as a smooth color drift
                       around the perimeter, no spark, no flash. */}
+                  {/* Brand-only palette: razz → magenta → white →
+                      razz. The white stop gives the band a bright
+                      highlight that drifts around the border — reads
+                      as razz-to-white-to-razz rather than Gemini's
+                      blue, which isn't a brand color. */}
                   <linearGradient id="nl-search-ring-grad" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0"    stopColor="#4F7EF0" />
+                    <stop offset="0"    stopColor="#5C2ED4" />
                     <stop offset="0.25" stopColor="#A614C3" />
-                    <stop offset="0.5"  stopColor="#E63EC8" />
-                    <stop offset="0.75" stopColor="#5C2ED4" />
-                    <stop offset="1"    stopColor="#4F7EF0" />
+                    <stop offset="0.5"  stopColor="#FFFFFF" />
+                    <stop offset="0.75" stopColor="#E63EC8" />
+                    <stop offset="1"    stopColor="#5C2ED4" />
                     <animateTransform
                       attributeName="gradientTransform"
                       type="rotate"
                       from="0 0.5 0.5"
                       to="360 0.5 0.5"
-                      dur="10s"
+                      dur="8s"
                       repeatCount="indefinite"
                     />
                   </linearGradient>
@@ -1348,7 +1353,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="13" ry="13"
                   fill="none"
                   stroke="url(#nl-search-ring-grad)"
-                  strokeWidth="1.5"
+                  strokeWidth="2.25"
                 />
               </svg>
 
