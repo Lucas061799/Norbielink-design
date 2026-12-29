@@ -1062,10 +1062,18 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           <span className="text-[12px]" style={{ color: c.muted }}>Need a person?</span>
           <button type="button"
             onClick={e => { e.stopPropagation(); openTicket(); }}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-colors"
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-[box-shadow,border-color,color]"
             style={{ background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "7px 14px", borderRadius: 999 }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
+            onMouseEnter={e => {
+              e.currentTarget.style.borderColor = RAZZ;
+              e.currentTarget.style.color = RAZZ;
+              if (isDark) e.currentTarget.style.boxShadow = "0 0 18px rgba(166,20,195,0.35)";
+            }}
+            onMouseLeave={e => {
+              e.currentTarget.style.borderColor = c.border;
+              e.currentTarget.style.color = c.text;
+              e.currentTarget.style.boxShadow = "none";
+            }}>
             <FileText className="w-3.5 h-3.5" strokeWidth={2.2} />
             Submit a ticket
           </button>
@@ -1089,10 +1097,18 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 setTicketsSelectedId(MOCK_TICKETS[0]?.id ?? null);
                 setTicketsOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-colors"
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-[box-shadow,border-color,color]"
               style={{ background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "7px 12px", borderRadius: 999 }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
+              onMouseEnter={e => {
+                e.currentTarget.style.borderColor = RAZZ;
+                e.currentTarget.style.color = RAZZ;
+                if (isDark) e.currentTarget.style.boxShadow = "0 0 18px rgba(166,20,195,0.35)";
+              }}
+              onMouseLeave={e => {
+                e.currentTarget.style.borderColor = c.border;
+                e.currentTarget.style.color = c.text;
+                e.currentTarget.style.boxShadow = "none";
+              }}>
               <Inbox className="w-3.5 h-3.5" strokeWidth={2.2} />
               Your tickets
               <span className="text-[10.5px] font-bold px-1.5 py-[1px] rounded-full"
@@ -1107,7 +1123,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             + search stays on top of the blobs. */}
         <div className="mb-10 rounded-[28px] overflow-hidden relative"
           onClick={e => e.stopPropagation()}
-          style={{ background: "#faf7fe" }}>
+          style={{ background: "#faf7fe", border: isDark ? "1px solid rgba(255,255,255,0.08)" : "none" }}>
 
           {/* Magenta-pink blob — strong, upper-left corner. */}
           <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-a"
@@ -1133,17 +1149,19 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             }} />
 
           <div className="relative text-center px-6 pt-14 pb-14">
+          {/* Hero bg is a light aurora in both themes, so force dark text
+              so the title/subtitle/search don't disappear in dark mode. */}
           <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
-            style={{ color: c.text }}>
+            style={{ color: "#1F2937" }}>
             Support &amp; Documentation
           </h1>
           <p className="text-[13.5px] sm:text-[14px] mt-2 mb-5"
-            style={{ color: c.muted }}>
+            style={{ color: "#4B5563" }}>
             Stuck on something or getting started? Our team is here to help.
           </p>
           <div className="relative w-full max-w-[520px] mx-auto" onClick={e => e.stopPropagation()}>
               <Search className="w-[18px] h-[18px] absolute left-5 top-1/2 -translate-y-1/2 z-10 pointer-events-none"
-                style={{ color: c.muted }} strokeWidth={2.2} />
+                style={{ color: "#6B7280" }} strokeWidth={2.2} />
               <input
                 type="search"
                 placeholder="Search"
@@ -1154,13 +1172,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 className="w-full outline-none focus:outline-none font-medium"
                 style={{
                   fontFamily: FONT,
-                  background: c.cardBg,
-                  border: `1px solid ${c.border}`,
-                  color: c.text,
+                  background: "#ffffff",
+                  border: "1px solid #E5E7EB",
+                  color: "#1F2937",
                   padding: "14px 20px 14px 48px",
                   borderRadius: 999,
                   fontSize: 14,
-                  boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.05)",
+                  boxShadow: "0 1px 3px rgba(15,23,42,0.05)",
                 }}
               />
 
@@ -1592,15 +1610,33 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   boxShadow: isDark ? "none" : "0 1px 2px rgba(15,23,42,0.03)",
                 }}
                 onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = RAZZ;
-                  e.currentTarget.style.boxShadow = isDark
-                    ? "0 4px 12px rgba(166,20,195,0.2)"
-                    : "0 6px 20px rgba(166,20,195,0.14)";
+                  if (isDark) {
+                    // Glowing razz-gradient border: paint the card bg on
+                    // the padding box and the gradient on the border box
+                    // via two layered backgrounds. Outer ring + glow via
+                    // box-shadow.
+                    e.currentTarget.style.border = "1.5px solid transparent";
+                    e.currentTarget.style.backgroundImage = `linear-gradient(${c.cardBg}, ${c.cardBg}), linear-gradient(135deg, #5C2ED4 0%, #A614C3 100%)`;
+                    e.currentTarget.style.backgroundOrigin = "border-box";
+                    e.currentTarget.style.backgroundClip = "padding-box, border-box";
+                    e.currentTarget.style.boxShadow = "0 0 0 1px rgba(166,20,195,0.3), 0 0 28px rgba(166,20,195,0.35)";
+                  } else {
+                    e.currentTarget.style.borderColor = RAZZ;
+                    e.currentTarget.style.boxShadow = "0 6px 20px rgba(166,20,195,0.14)";
+                  }
                   e.currentTarget.style.transform = "translateY(-1px)";
                 }}
                 onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = c.border;
-                  e.currentTarget.style.boxShadow = isDark ? "none" : "0 1px 2px rgba(15,23,42,0.03)";
+                  if (isDark) {
+                    e.currentTarget.style.border = `1px solid ${c.border}`;
+                    e.currentTarget.style.backgroundImage = "none";
+                    e.currentTarget.style.backgroundClip = "border-box";
+                    e.currentTarget.style.backgroundColor = c.cardBg;
+                    e.currentTarget.style.boxShadow = "none";
+                  } else {
+                    e.currentTarget.style.borderColor = c.border;
+                    e.currentTarget.style.boxShadow = "0 1px 2px rgba(15,23,42,0.03)";
+                  }
                   e.currentTarget.style.transform = "translateY(0)";
                 }}>
                 <div className="rounded-lg flex items-center justify-center"
