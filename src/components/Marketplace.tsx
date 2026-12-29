@@ -370,8 +370,28 @@ export default function Marketplace({ isDark = false, teamSetupBannerVisible = f
                     {cat.label}
                   </span>
                   {cat.label === "Contractor General Liability" && (
-                    <span className="text-[11px] font-bold text-center leading-tight px-1" style={{ color: isDark ? "#C7CBE0" : "#4B5563" }}>
-                      Occurrence & <span style={{ whiteSpace: "nowrap" }}>Claims-Made</span>
+                    // Two-column form variants on the Contractor GL tile — the
+                    // CG 00 01 / CG 00 02 codes are the ISO form numbers brokers
+                    // recognize, so leading with them (muted) and anchoring the
+                    // label below (bold) is how the tile is scanned.
+                    <span className="flex items-stretch justify-center gap-2 px-1 pt-0.5">
+                      <span className="flex flex-col items-center">
+                        <span className="text-[9.5px] font-semibold tracking-wide" style={{ color: isDark ? "#9CA3AF" : "#9CA3AF" }}>
+                          CG 00 01
+                        </span>
+                        <span className="text-[11px] font-bold leading-tight" style={{ color: isDark ? "#E5E7EB" : "#1F2937" }}>
+                          Occurrence
+                        </span>
+                      </span>
+                      <span aria-hidden className="self-stretch w-px" style={{ background: isDark ? "#3F4256" : "#D1D5DB" }} />
+                      <span className="flex flex-col items-center">
+                        <span className="text-[9.5px] font-semibold tracking-wide" style={{ color: isDark ? "#9CA3AF" : "#9CA3AF" }}>
+                          CG 00 02
+                        </span>
+                        <span className="text-[11px] font-bold leading-tight" style={{ color: isDark ? "#E5E7EB" : "#1F2937" }}>
+                          Claims-Made
+                        </span>
+                      </span>
                     </span>
                   )}
                 </button>
