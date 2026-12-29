@@ -503,6 +503,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   };
   const closeTopic = () => setActiveTopic(null);
 
+  // Topic Center — full-page directory of every topic. Opened from the
+  // "View more" button on the Support home; separate from the Learning
+  // Center (articles) so the "more topics" affordance stays in Support.
+  const [topicCenterOpen, setTopicCenterOpen] = useState(false);
+  const openTopicCenter = () => setTopicCenterOpen(true);
+  const closeTopicCenter = () => setTopicCenterOpen(false);
+
   // Hero search box — powers the typeahead panel under the input.
   // No home FAQ list anymore; results now drill into topic pages.
   const [searchQuery, setSearchQuery] = useState("");
@@ -612,6 +619,108 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   if (prevTopicRef.current !== activeTopic) {
     prevTopicRef.current = activeTopic;
     if (activeMarket !== null) setActiveMarket(null);
+  }
+
+  // Topic Center — a richer directory than the home grid. Lists every topic
+  // with its guide / video / FAQ / market counts and a single-click entry.
+  // Rendered when the user clicks "View more" on the Support home.
+  if (topicCenterOpen && !activeTopic) {
+    return (
+      <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }}>
+        <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
+
+          <div className="mb-6">
+            <button
+              type="button"
+              onClick={closeTopicCenter}
+              className="flex items-center gap-1.5 text-[12.5px] font-semibold mb-5 cursor-pointer outline-none focus:outline-none"
+              style={{ color: c.muted, background: "transparent", border: "none", padding: 0 }}>
+              <ChevronLeft className="w-4 h-4" strokeWidth={2.2} />
+              Back to Support
+            </button>
+            <div className="flex items-start gap-4">
+              <div className="rounded-xl flex items-center justify-center flex-shrink-0"
+                style={{ width: 52, height: 52, background: RAZZ_SOFT }}>
+                <HelpCircle className="w-6 h-6" style={{ color: RAZZ }} strokeWidth={2} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h1 className="text-[22px] font-bold" style={{ color: c.text }}>Topic Center</h1>
+                <p className="text-[13.5px] mt-1" style={{ color: c.muted }}>
+                  Every help topic with its guides, videos, and common questions in one place.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {HELP_TOPICS.map(({ title, blurb, Icon }) => {
+              const tc = TOPIC_CONTENT[title];
+              const guideCount = tc?.guides.length ?? 0;
+              const videoCount = tc?.videos.length ?? 0;
+              const faqCount = tc?.faqIndices.length ?? 0;
+              const markets = tc?.markets ?? [];
+              return (
+                <button
+                  key={title}
+                  type="button"
+                  onClick={() => { closeTopicCenter(); openTopic(title); }}
+                  className="text-left rounded-2xl p-5 flex flex-col gap-3 cursor-pointer transition-colors outline-none focus:outline-none"
+                  style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; }}>
+                  <div className="flex items-start gap-3">
+                    <div className="rounded-lg flex items-center justify-center flex-shrink-0"
+                      style={{ width: 40, height: 40, background: RAZZ_SOFT }}>
+                      <Icon className="w-5 h-5" style={{ color: RAZZ }} strokeWidth={2} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[14.5px] font-semibold leading-tight" style={{ color: c.text }}>{title}</div>
+                      <div className="text-[12px] mt-1 leading-snug" style={{ color: c.muted }}>{blurb}</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3 flex-wrap text-[11.5px]" style={{ color: c.muted }}>
+                    <span className="inline-flex items-center gap-1">
+                      <FileText className="w-3.5 h-3.5" strokeWidth={2} />
+                      <span style={{ color: c.text, fontWeight: 600 }}>{guideCount}</span> guide{guideCount === 1 ? "" : "s"}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <PlayCircle className="w-3.5 h-3.5" strokeWidth={2} />
+                      <span style={{ color: c.text, fontWeight: 600 }}>{videoCount}</span> video{videoCount === 1 ? "" : "s"}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <HelpCircle className="w-3.5 h-3.5" strokeWidth={2} />
+                      <span style={{ color: c.text, fontWeight: 600 }}>{faqCount}</span> question{faqCount === 1 ? "" : "s"}
+                    </span>
+                  </div>
+
+                  {markets.length > 0 && (
+                    <div className="flex items-center gap-1.5 flex-wrap pt-2" style={{ borderTop: `1px solid ${c.border}` }}>
+                      <span className="text-[10.5px] font-bold uppercase tracking-wider mr-1" style={{ color: c.muted }}>
+                        Markets
+                      </span>
+                      {markets.map(m => (
+                        <span key={m.title} className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                          style={{ background: c.subtleBg, color: c.text, border: `1px solid ${c.border}` }}>
+                          {m.title}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-end mt-auto pt-1">
+                    <span className="text-[12px] font-semibold inline-flex items-center gap-1" style={{ color: RAZZ }}>
+                      Open topic
+                      <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.2} />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
   }
 
   // Topic drill-down page — scoped guides, videos, FAQs for the selected topic.
@@ -1356,7 +1465,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 {helpToast && (
                   <span className="text-[12px] font-medium" style={{ color: RAZZ }}>{helpToast}</span>
                 )}
-                <button type="button" onClick={goToLearningCenter}
+                <button type="button" onClick={openTopicCenter}
                   className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none whitespace-nowrap"
                   style={{ color: RAZZ, background: "transparent", border: "none" }}>
                   View more →
