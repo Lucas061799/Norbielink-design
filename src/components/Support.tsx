@@ -1472,7 +1472,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   Questions · {allFaqMatches.length}
                 </div>
                 <div className="flex flex-col gap-2">
-                  {pagedFaqs.map(({ faq, idx }) => {
+                  {allFaqMatches.map(({ faq, idx }) => {
                     const expanded = resultsFaqExpanded === idx;
                     const owner = faqToTopic[idx];
                     return (
@@ -1510,58 +1510,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   })}
                 </div>
 
-                {/* Pagination — matches the Quotes / Policies list footer:
-                    "1 – N of M" on the left, range chip + Previous / Next
-                    on the right, in the same type scale and radii. */}
-                {faqPageCount > 1 && (() => {
-                  const first = clampedPage * RESULTS_PER_PAGE + 1;
-                  const last = Math.min((clampedPage + 1) * RESULTS_PER_PAGE, allFaqMatches.length);
-                  const isFirst = clampedPage === 0;
-                  const isLast = clampedPage === faqPageCount - 1;
-                  return (
-                    <div className="flex items-center justify-between gap-3 mt-4 pt-3 flex-wrap"
-                      style={{ borderTop: `1px solid ${isDark ? c.border : "#F3F4F6"}` }}>
-                      <span className="text-[11.5px]" style={{ fontFamily: FONT, color: c.muted }}>
-                        {first} – {last} of {allFaqMatches.length} question{allFaqMatches.length === 1 ? "" : "s"}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1.5 pl-2.5 pr-2 py-1.5 rounded-lg text-[11.5px] font-medium"
-                          style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.text }}>
-                          {first} – {last}
-                          <ChevronDown className="w-3 h-3" style={{ opacity: 0.6 }} />
-                        </div>
-                        <button type="button"
-                          disabled={isFirst}
-                          onClick={() => setSearchPage(p => Math.max(0, p - 1))}
-                          className="text-[11.5px] font-medium px-3 py-1.5 rounded-lg transition-colors"
-                          style={{
-                            fontFamily: FONT,
-                            border: `1px solid ${c.border}`,
-                            color: c.text,
-                            background: c.cardBg,
-                            opacity: isFirst ? 0.5 : 1,
-                            cursor: isFirst ? "not-allowed" : "pointer",
-                          }}>
-                          Previous
-                        </button>
-                        <button type="button"
-                          disabled={isLast}
-                          onClick={() => setSearchPage(p => Math.min(faqPageCount - 1, p + 1))}
-                          className="text-[11.5px] font-medium px-3 py-1.5 rounded-lg transition-colors"
-                          style={{
-                            fontFamily: FONT,
-                            border: `1px solid ${c.border}`,
-                            color: c.text,
-                            background: c.cardBg,
-                            opacity: isLast ? 0.5 : 1,
-                            cursor: isLast ? "not-allowed" : "pointer",
-                          }}>
-                          Next
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
             )}
           </div>
