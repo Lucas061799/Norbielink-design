@@ -809,7 +809,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             <div className="flex items-start gap-4">
               <div className="rounded-xl flex items-center justify-center flex-shrink-0"
                 style={{ width: 52, height: 52, background: RAZZ_SOFT }}>
-                <TopicIcon className="w-6 h-6" style={{ color: RAZZ }} strokeWidth={2} />
+                <TopicIcon className="nl-static-beam w-6 h-6" strokeWidth={2} />
               </div>
               <div className="min-w-0 flex-1">
                 <h1 className="text-[22px] font-bold" style={{ color: c.text }}>{topic.title}</h1>
@@ -918,7 +918,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
                 <div className="px-5 py-4 flex items-center gap-2"
                   style={{ borderBottom: `1px solid ${c.border}` }}>
-                  <FileText className="w-4 h-4" style={{ color: RAZZ }} strokeWidth={2.2} />
+                  <FileText className="nl-static-beam w-4 h-4" strokeWidth={2.2} />
                   <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>User guides</h2>
                 </div>
                 <div>
@@ -954,7 +954,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
                   <div className="px-5 py-4 flex items-center gap-2"
                     style={{ borderBottom: `1px solid ${c.border}` }}>
-                    <PlayCircle className="w-4 h-4" style={{ color: RAZZ }} strokeWidth={2.2} />
+                    <PlayCircle className="nl-static-beam w-4 h-4" strokeWidth={2.2} />
                     <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Videos</h2>
                   </div>
                   <div className="p-4 grid gap-3 sm:grid-cols-2">
@@ -1006,7 +1006,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
                 <div className="px-5 py-4 flex items-center gap-2"
                   style={{ borderBottom: `1px solid ${c.border}` }}>
-                  <HelpCircle className="w-4 h-4" style={{ color: RAZZ }} strokeWidth={2.2} />
+                  <HelpCircle className="nl-static-beam w-4 h-4" strokeWidth={2.2} />
                   <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Common questions</h2>
                 </div>
                 {topicFaqs.length === 0 ? (
@@ -1082,7 +1082,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   }
 
   return (
-    <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
+    <div className={`flex flex-col flex-1 min-h-0 ${isDark ? "nl-dark" : "nl-light"}`} style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       {/* Hidden SVG gradient that lucide icons pick up via `stroke: url(#...)`
           when their container has .nl-icon-beam (applied on topic-card hover).
           The SMIL <animate> shifts the gradient range so the razz→magenta
@@ -1131,36 +1131,59 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           to { --nl-beam-angle: 360deg; }
         }
 
-        /* Flowing-beam ring around the hero search input. Pure CSS: the
-           wrapper carries the conic as its background and uses 2px
-           padding so the input, which has its own bg, covers the center
-           and leaves exactly 2px of the gradient visible as the ring.
-           The angle animates via @property so the conic sweeps. */
+        /* Flowing beam ONLY on the outer stroke of the hero search.
+           ::before paints a rotating conic across the whole box, then
+           two masks XOR'd leave just a 2 px razz→magenta band at the
+           edge — the input body stays its own glass. Same radius on
+           wrapper + input so the ring hugs the input corners cleanly
+           (no white halo). @property angle lets the conic rotate in
+           place without transforming the pseudo element. */
         .nl-search-beam {
           position: relative;
           border-radius: 16px;
+        }
+        .nl-search-beam > .nl-search-beam-input {
+          border-radius: 16px;
+          width: 100%;
+          display: block;
+        }
+        .nl-search-beam::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          border-radius: inherit;
           padding: 2px;
           background: conic-gradient(
             from var(--nl-beam-angle),
             #5C2ED4, #A614C3, #E63EC8, #FF7A45,
             #E63EC8, #A614C3, #5C2ED4
           );
+          -webkit-mask:
+            linear-gradient(#000 0 0) content-box,
+            linear-gradient(#000 0 0);
+          mask:
+            linear-gradient(#000 0 0) content-box,
+            linear-gradient(#000 0 0);
+          -webkit-mask-composite: xor;
+          mask-composite: exclude;
           animation: nl-beam-spin 4s linear infinite;
+          pointer-events: none;
+          z-index: 2;
         }
-        .nl-search-beam > .nl-search-beam-input {
-          border-radius: 14px;
-          width: 100%;
-          display: block;
-        }
-        .nl-search-beam:focus-within {
+        .nl-search-beam:focus-within::before {
           animation-play-state: paused;
           background: linear-gradient(135deg, #5C2ED4, #A614C3);
         }
         @media (prefers-reduced-motion: reduce) {
-          .nl-search-beam {
-            animation: none;
-            background: linear-gradient(135deg, #5C2ED4, #A614C3);
-          }
+          .nl-search-beam::before { animation: none; }
+        }
+
+        /* Any icon tagged with .nl-static-beam picks up the static
+           razz→magenta gradient stroke — used on the topic page's
+           header icon and section headers so they match the home grid. */
+        .nl-static-beam,
+        .nl-static-beam * {
+          stroke: url(#nl-icon-beam-static);
         }
 
         /* Topic-tile icons: default is the static razz→magenta band so
@@ -1188,6 +1211,20 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           .nl-topic-card:hover .nl-topic-icon svg * {
             stroke: url(#nl-icon-beam-static);
           }
+        }
+
+        /* Dark-mode boost. The razz→magenta band gets lost against
+           the near-black topic cards; a slight brightness bump plus a
+           soft white halo lifts the strokes so the gradient still
+           reads as razz but with enough luminance to pop. Applies to
+           both the static and hover-flow variants, and to the page's
+           other gradient-stroke icons (section headers, topic header). */
+        .nl-dark .nl-topic-icon svg,
+        .nl-dark .nl-static-beam {
+          filter: brightness(1.35) drop-shadow(0 0 2px rgba(255, 255, 255, 0.35));
+        }
+        .nl-dark .nl-topic-card:hover .nl-topic-icon svg {
+          filter: brightness(1.45) drop-shadow(0 0 5px rgba(255, 255, 255, 0.45));
         }
       `}</style>
 
