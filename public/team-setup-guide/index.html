@@ -85,13 +85,13 @@
       font-size: 12px; color: var(--muted);
     }
 
-    /* ── Layout */
+    /* ── Layout — sidebar flush to the viewport's left edge; main gets the
+        rest of the width with its own internal max-width so the paragraphs
+        don't run too long. */
     .layout {
       display: grid;
-      grid-template-columns: 220px 1fr;
+      grid-template-columns: 240px 1fr;
       gap: 0;
-      max-width: 1120px;
-      margin: 0 auto;
     }
 
     /* ── Sidebar nav */
