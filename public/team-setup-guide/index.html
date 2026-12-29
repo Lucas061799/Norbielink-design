@@ -403,7 +403,7 @@
         <a href="#before-you-start" class="active">Before you start</a>
         <a href="#quick-start">Quick start</a>
         <a href="#add-members">Add team members</a>
-        <a href="#roles">Admin vs Producer</a>
+        <a href="#roles">Admin vs Non-Admin</a>
         <a href="#bulk-upload">Bulk upload</a>
         <a href="#transfer">Transfer books</a>
         <a href="#remove">Remove or deactivate</a>
@@ -432,7 +432,7 @@
       </ul>
       <div class="tip">
         <span class="label">Tip</span>
-        <span class="body">Only Admins and the Principal can add, edit, or remove users. Producers can view the team but can&rsquo;t change it.</span>
+        <span class="body">Only users with the <strong>Admin</strong> role (and the Principal) can add, edit, or remove users. Everyone else can view the team but can&rsquo;t change it.</span>
       </div>
 
       <!-- ── Quick start -->
@@ -472,21 +472,21 @@
       </div>
 
       <!-- ── Roles -->
-      <h2 id="roles">Admin vs Producer</h2>
-      <p>Pick the role that matches what they&rsquo;ll actually do. You can change it later from their row.</p>
+      <h2 id="roles">Admin vs Non-Admin</h2>
+      <p>Everyone on the agency is a producer; <strong>Admin</strong> is a second hat you can give a producer on top of that. The table below is about who has the Admin hat, not about a job title &mdash; a Producer who also holds Admin sees the Admin column.</p>
       <table>
         <thead>
           <tr>
             <th>Capability</th>
             <th class="col-center">Admin</th>
-            <th class="col-center">Producer</th>
+            <th class="col-center">Non-Admin</th>
           </tr>
         </thead>
         <tbody>
           <tr><td>Quote, bind, endorse</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="yes" aria-label="Yes"></span></td></tr>
           <tr><td>View the full agency book</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="partial">Own book only</span></td></tr>
           <tr><td>Add, edit, remove users</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="no" aria-label="No"></span></td></tr>
-          <tr><td>View statements &amp; commissions</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="partial">Own only</span></td></tr>
+          <tr><td>View statements &amp; commissions</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="no" aria-label="No"></span></td></tr>
           <tr><td>Change agency settings</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="no" aria-label="No"></span></td></tr>
         </tbody>
       </table>
@@ -564,7 +564,7 @@
       </details>
       <details class="faq">
         <summary>Who sees commission statements?</summary>
-        <div class="ans">Admins see the whole agency&rsquo;s. Producers see their own only. The Principal sees everything.</div>
+        <div class="ans">Only users with the <strong>Admin</strong> role (and the Principal, who is always an Admin) can view commission statements. A producer who isn&rsquo;t an admin won&rsquo;t see the statements screen at all &mdash; give them the Admin role on their row if they need access.</div>
       </details>
       <details class="faq">
         <summary>How do I reset someone&rsquo;s MFA?</summary>
