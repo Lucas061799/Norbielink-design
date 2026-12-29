@@ -44,17 +44,31 @@
       display: flex; align-items: center; gap: 12px;
       padding: 12px 24px;
     }
-    .home-btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      color: var(--text); text-decoration: none;
-      font-size: 13px; font-weight: 600;
-      padding: 6px 10px; border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      transition: border-color .15s;
+    .brand {
+      display: inline-flex; align-items: center;
+      text-decoration: none;
+      padding: 2px 4px;
+      border-radius: 6px;
+      transition: opacity .15s;
     }
-    .home-btn:hover { border-color: var(--razz); text-decoration: none; }
-    .home-btn svg { width: 14px; height: 14px; }
+    .brand:hover { opacity: 0.8; text-decoration: none; }
+    .brand img { height: 22px; width: auto; display: block; }
+    .divider-v {
+      width: 1px; height: 20px;
+      background: var(--border);
+      display: inline-block;
+      margin: 0 2px;
+    }
+    .powered {
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .powered-lbl {
+      font-size: 10px; font-weight: 500;
+      letter-spacing: 0.12em;
+      color: #9CA3AF;
+      text-transform: uppercase;
+    }
+    .powered-logo { height: 20px; width: auto; display: block; }
     .crumb {
       font-size: 14px; font-weight: 600; color: var(--text);
       display: flex; align-items: center; gap: 8px;
@@ -271,9 +285,8 @@
 <body>
 
   <header class="topbar">
-    <a class="home-btn" href="/" title="Back to Norbielink">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-      Home
+    <a class="brand" href="/" title="Back to Norbielink">
+      <img src="/norbielink-logo.svg" alt="Norbielink" />
     </a>
     <div class="crumb">
       Team Setup Guide
@@ -289,6 +302,11 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
         Print / Save PDF
       </button>
+      <span class="divider-v" aria-hidden="true"></span>
+      <div class="powered">
+        <span class="powered-lbl">POWERED BY</span>
+        <img src="/btis-logo.png" alt="btis" class="powered-logo" />
+      </div>
     </div>
   </header>
 
