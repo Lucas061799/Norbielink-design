@@ -1192,21 +1192,34 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             title + search sit below. Gemini-style radial wash: razz
             denser at the center, fading to the pale aurora at the
             edges. The aurora video stays on top for subtle motion. */}
-        <div className="mb-10 rounded-[28px] relative"
+        <div className="mb-10 rounded-[28px] relative overflow-hidden"
           onClick={e => e.stopPropagation()}
           style={{
-            background:
-              "radial-gradient(ellipse 65% 70% at 50% 55%, " +
-              "rgba(166,20,195,0.28) 0%, " +
-              "rgba(166,20,195,0.14) 30%, " +
-              "rgba(92,46,212,0.06) 55%, " +
-              "#faf7fe 85%)",
+            // Base pale wash — picked up at the edges of the radial.
+            background: "#faf7fe",
             border: "none",
           }}>
 
-          {/* Aurora layer — looping webm, clipped to rounded corners so
-              it doesn't swallow the search typeahead below. */}
-          <div aria-hidden className="absolute inset-0 overflow-hidden pointer-events-none rounded-[28px]">
+          {/* Gemini-style radial razz wash: dense at center (behind the
+              hero title + search), fading to the pale base at the edges.
+              Painted as its own layer so the aurora-video texture can
+              sit on top at low opacity without re-covering it. */}
+          <div aria-hidden className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                "radial-gradient(ellipse 60% 75% at 50% 50%, " +
+                "rgba(166,20,195,0.45) 0%, " +
+                "rgba(166,20,195,0.25) 25%, " +
+                "rgba(92,46,212,0.12) 50%, " +
+                "rgba(166,20,195,0.04) 75%, " +
+                "rgba(166,20,195,0) 100%)",
+            }}
+          />
+
+          {/* Aurora video — kept only as faint motion texture over the
+              radial wash, so the razz center stays dominant. */}
+          <div aria-hidden className="absolute inset-0 overflow-hidden pointer-events-none"
+            style={{ opacity: 0.35, mixBlendMode: "soft-light" }}>
             <video
               src="/norbielink-aurora.webm"
               autoPlay muted loop playsInline
@@ -1316,7 +1329,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   background: "rgba(255,255,255,0.95)",
                   backdropFilter: "blur(14px) saturate(140%)",
                   WebkitBackdropFilter: "blur(14px) saturate(140%)",
-                  border: "1px solid rgba(255,255,255,0.9)",
+                  border: "none",
                   color: "#1F2937",
                   padding: "14px 20px 14px 48px",
                   borderRadius: 14,
@@ -1325,6 +1338,37 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   boxShadow: "0 4px 16px rgba(92,46,212,0.08)",
                 }}
               />
+              {/* Gemini-style gradient stroke with a slow SMIL rotation
+                  on the gradient orientation — color drifts around the
+                  border calmly, no spark, no high-contrast band. SVG
+                  stroke-only so nothing bleeds through the input bg. */}
+              <svg className="nl-search-ring absolute inset-0 w-full h-full pointer-events-none z-[2] overflow-visible"
+                preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="nl-search-ring-grad" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0"    stopColor="#5C2ED4" />
+                    <stop offset="0.3"  stopColor="#A614C3" />
+                    <stop offset="0.5"  stopColor="#E63EC8" />
+                    <stop offset="0.7"  stopColor="#A614C3" />
+                    <stop offset="1"    stopColor="#5C2ED4" />
+                    <animateTransform
+                      attributeName="gradientTransform"
+                      type="rotate"
+                      from="0 0.5 0.5"
+                      to="360 0.5 0.5"
+                      dur="12s"
+                      repeatCount="indefinite"
+                    />
+                  </linearGradient>
+                </defs>
+                <rect
+                  x="0.75" y="0.75" width="calc(100% - 1.5px)" height="calc(100% - 1.5px)" rx="13.25" ry="13.25"
+                  fill="none"
+                  stroke="url(#nl-search-ring-grad)"
+                  strokeWidth="1.5"
+                  opacity="0.8"
+                />
+              </svg>
 
               {/* Typeahead panel — topics first, then FAQs, then guides. Empty
                   state falls back to all six topics so the user still has a
@@ -1480,17 +1524,10 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               )}
             </div>
 
-            {/* Popular chips — centered under search. Light styling in both
-                themes because they sit on the light aurora hero. */}
+            {/* Popular chips — centered under search. The hero wash is
+                enough signal that this is the help surface, so the chips
+                stand on their own without a prefix label. */}
             <div className="mt-5 flex items-center justify-center gap-2 flex-wrap">
-              {/* Softer, friendlier framing than 'POPULAR' — reads as a
-                  cue that the chips reflect what other agents actually ask,
-                  not a canned category list. Mixed-case + italic to feel
-                  conversational against the aurora. */}
-              <span className="text-[12px] font-medium italic mr-1"
-                style={{ color: "rgba(31,41,55,0.72)" }}>
-                People are searching for
-              </span>
               {["Issue a COI", "Request loss runs", "Check appetite", "Change payment method"].map(term => (
                 <button key={term} type="button"
                   onClick={() => { setSearchQuery(term); setSearchFocused(false); setSearchPage(0); }}
