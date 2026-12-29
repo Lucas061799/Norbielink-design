@@ -1136,7 +1136,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
            "light point" glow. Pauses on focus so typing feels still. */
         .nl-search-beam { position: relative; }
         .nl-search-ring-spark {
-          animation: nl-ring-spark 4s linear infinite;
+          animation: nl-ring-spark 9s linear infinite;
           filter: drop-shadow(0 0 3px rgba(255,255,255,0.9));
         }
         @keyframes nl-ring-spark {
@@ -1374,7 +1374,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   strokeWidth="1.75"
                   strokeLinecap="round"
                   pathLength="100"
-                  strokeDasharray="6 94"
+                  strokeDasharray="2.5 97.5"
                 />
               </svg>
 
