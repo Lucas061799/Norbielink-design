@@ -620,10 +620,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   // Market sub-tab state for topics that define `markets` (Appetite & Markets).
   // null = "All", otherwise the market title. Resets whenever the topic changes.
   const [activeMarket, setActiveMarket] = useState<string | null>(null);
+  // In-topic search — filters guides, videos, and FAQs on the drill-down page.
+  const [topicSearch, setTopicSearch] = useState("");
   const prevTopicRef = useRef<string | null>(activeTopic);
   if (prevTopicRef.current !== activeTopic) {
     prevTopicRef.current = activeTopic;
     if (activeMarket !== null) setActiveMarket(null);
+    if (topicSearch !== "") setTopicSearch("");
   }
 
   // Topic Center — a richer directory than the home grid. Lists every topic
@@ -744,7 +747,16 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       : undefined;
     const effectiveGuides = activeMarketObj?.guides ?? content.guides;
     const effectiveFaqIndices = activeMarketObj?.faqIndices ?? content.faqIndices;
-    const topicFaqs = effectiveFaqIndices.map(idx => ({ faq: FAQS[idx], idx })).filter(x => x.faq);
+    const allTopicFaqs = effectiveFaqIndices.map(idx => ({ faq: FAQS[idx], idx })).filter(x => x.faq);
+    // In-topic search — case-insensitive substring across guide titles,
+    // video titles, and FAQ q/a. Empty query = show everything.
+    const topicQ = topicSearch.trim().toLowerCase();
+    const filteredGuides = topicQ ? effectiveGuides.filter(g => g.title.toLowerCase().includes(topicQ)) : effectiveGuides;
+    const filteredVideos = topicQ ? content.videos.filter(v => v.title.toLowerCase().includes(topicQ)) : content.videos;
+    const topicFaqs = topicQ
+      ? allTopicFaqs.filter(({ faq }) => faq.q.toLowerCase().includes(topicQ) || faq.a.toLowerCase().includes(topicQ))
+      : allTopicFaqs;
+    const hasAnyTopicMatch = filteredGuides.length > 0 || filteredVideos.length > 0 || topicFaqs.length > 0;
     return (
       <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }}>
         <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
@@ -769,7 +781,63 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 <p className="text-[13.5px] mt-1" style={{ color: c.muted }}>{topic.blurb}</p>
               </div>
             </div>
+
+            {/* In-topic search — same pill style as the home hero search.
+                Filters guides + videos + FAQs in real time; cleared on
+                topic change so each drill-down opens fresh. */}
+            <div className="relative w-full mt-5">
+              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 z-10 pointer-events-none" style={{ color: c.text }} strokeWidth={2.2} />
+              <input
+                type="search"
+                placeholder={`Search within ${topic.title.toLowerCase()}...`}
+                value={topicSearch}
+                onChange={e => setTopicSearch(e.target.value)}
+                className="w-full outline-none focus:outline-none font-medium"
+                style={{
+                  fontFamily: FONT,
+                  background: c.cardBg,
+                  border: `1px solid ${c.border}`,
+                  color: c.text,
+                  padding: "12px 16px 12px 44px",
+                  borderRadius: 999,
+                  fontSize: 13.5,
+                  boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)",
+                }}
+              />
+            </div>
           </div>
+
+          {/* Global empty state — only when a query is active and nothing
+              across guides, videos, or FAQs matched. Offers a ticket as the
+              fallback so the user always has a path forward. */}
+          {topicQ && !hasAnyTopicMatch && (
+            <div className="rounded-2xl px-6 py-10 text-center mb-5"
+              style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
+              <div className="rounded-full inline-flex items-center justify-center mb-3"
+                style={{ width: 44, height: 44, background: RAZZ_SOFT }}>
+                <Search className="w-5 h-5" style={{ color: RAZZ }} strokeWidth={2.2} />
+              </div>
+              <div className="text-[14.5px] font-semibold mb-1" style={{ color: c.text }}>
+                No results in {topic.title} for &ldquo;{topicSearch}&rdquo;
+              </div>
+              <div className="text-[12.5px] mb-4" style={{ color: c.muted }}>
+                Try a shorter query, clear the search to see everything in this topic,
+                or submit a ticket and the team will answer directly.
+              </div>
+              <div className="flex items-center justify-center gap-2 flex-wrap">
+                <button type="button" onClick={() => setTopicSearch("")}
+                  className="text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none"
+                  style={{ background: "transparent", color: c.text, padding: "8px 14px", borderRadius: 8, border: `1px solid ${c.border}` }}>
+                  Clear search
+                </button>
+                <button type="button" onClick={() => { closeTopic(); openTicket(); }}
+                  className="text-[12.5px] font-semibold text-white cursor-pointer outline-none focus:outline-none"
+                  style={{ background: RAZZ_GRAD, padding: "8px 14px", borderRadius: 8, border: "none" }}>
+                  Submit a ticket
+                </button>
+              </div>
+            </div>
+          )}
 
           {/* Market sub-tabs — only shown on topics that define `markets`
               (currently Appetite & Markets). Clicking filters guides + FAQs
@@ -801,7 +869,10 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           )}
 
           {/* Two-column layout: guides + videos on left, FAQs on right.
-              Mirrors the Admin › Users detail page the user referenced. */}
+              Mirrors the Admin › Users detail page the user referenced.
+              Hidden when the in-topic search returns zero matches — the
+              empty-state banner above stands in. */}
+          {(!topicQ || hasAnyTopicMatch) && (
           <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
 
             {/* Left column — User guides + Videos */}
@@ -816,7 +887,12 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>User guides</h2>
                 </div>
                 <div>
-                  {effectiveGuides.map((g, i) => {
+                  {filteredGuides.length === 0 && (
+                    <div className="px-5 py-5 text-[12.5px]" style={{ color: c.muted }}>
+                      No guides match &ldquo;{topicSearch}&rdquo;.
+                    </div>
+                  )}
+                  {filteredGuides.map((g, i) => {
                     const open = topicGuideExpanded === g.title;
                     return (
                       <div key={g.title} style={{ borderTop: i === 0 ? "none" : `1px solid ${c.border}` }}>
@@ -856,7 +932,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               </div>
 
               {/* Videos */}
-              {content.videos.length > 0 && (
+              {filteredVideos.length > 0 && (
                 <div className="rounded-2xl overflow-hidden"
                   style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
                   <div className="px-5 py-4 flex items-center gap-2"
@@ -865,7 +941,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                     <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Videos</h2>
                   </div>
                   <div className="p-4 grid gap-3 sm:grid-cols-2">
-                    {content.videos.map(v => {
+                    {filteredVideos.map(v => {
                       const playing = topicVideoPlaying === v.title;
                       return (
                         <button
@@ -918,7 +994,9 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 </div>
                 {topicFaqs.length === 0 ? (
                   <div className="px-5 py-6 text-[12.5px]" style={{ color: c.muted }}>
-                    No FAQ on this yet. If you have a question, submit a ticket and we&rsquo;ll add the answer here.
+                    {topicQ
+                      ? `No questions match "${topicSearch}". Try a shorter query, or submit a ticket.`
+                      : "No FAQ on this yet. If you have a question, submit a ticket and we'll add the answer here."}
                   </div>
                 ) : (
                   <div>
@@ -980,6 +1058,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               </div>
             </div>
           </div>
+          )}
         </div>
       </div>
     );
