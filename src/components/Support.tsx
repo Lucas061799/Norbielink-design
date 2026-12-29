@@ -1174,7 +1174,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                                 <HelpCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: c.muted }} strokeWidth={2} />
                                 <div className="min-w-0 flex-1 text-left">
                                   <div className="text-[13px] font-medium" style={{ color: c.text }}>{faq.q}</div>
-                                  {owner && <div className="text-[11px] mt-0.5" style={{ color: RAZZ }}>{owner}</div>}
+                                  {owner && <div className="text-[11px] font-semibold mt-0.5" style={{ color: RAZZ }}>{owner}</div>}
                                 </div>
                               </button>
                             );
@@ -1449,19 +1449,19 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                           onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
                           <div className="min-w-0 flex-1">
                             <div className="text-[13px] font-medium" style={{ color: c.text }}>{faq.q}</div>
-                            {owner && <div className="text-[11px] mt-0.5" style={{ color: RAZZ }}>{owner}</div>}
+                            {owner && <div className="text-[11px] font-semibold mt-0.5" style={{ color: RAZZ }}>{owner}</div>}
                           </div>
                           {expanded
                             ? <ChevronUp className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />
                             : <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />}
                         </button>
                         {expanded && (
-                          <div className="px-3 pb-3 text-[13px]" style={{ color: c.text, lineHeight: 1.65 }}>
+                          <div className="px-3 pb-3 text-[13px]" style={{ color: c.text, lineHeight: 1.5 }}>
                             {faq.a}
                             {owner && (
                               <button type="button"
                                 onClick={() => { clearSearch(); openSearchResult(owner, { faqIdx: idx }); }}
-                                className="mt-2 text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer outline-none focus:outline-none"
+                                className="mt-3 text-[12px] font-semibold flex items-center gap-1 cursor-pointer outline-none focus:outline-none"
                                 style={{ color: RAZZ, background: "transparent", border: "none", padding: 0 }}>
                                 Open in {owner} <ChevronRight className="w-3.5 h-3.5" strokeWidth={2.2} />
                               </button>
