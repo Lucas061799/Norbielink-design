@@ -1200,18 +1200,17 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             border: "none",
           }}>
 
-          {/* Gemini-style radial razz wash: dense at center (behind the
-              hero title + search), fading to the pale base at the edges.
-              Painted as its own layer so the aurora-video texture can
-              sit on top at low opacity without re-covering it. */}
+          {/* Soft Gemini-style razz wash. Low max opacity + wider
+              ellipse + many close stops so the falloff feels like
+              atmospheric gradient rather than a spotlight. */}
           <div aria-hidden className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                "radial-gradient(ellipse 60% 75% at 50% 50%, " +
-                "rgba(166,20,195,0.45) 0%, " +
-                "rgba(166,20,195,0.25) 25%, " +
-                "rgba(92,46,212,0.12) 50%, " +
-                "rgba(166,20,195,0.04) 75%, " +
+                "radial-gradient(ellipse 110% 130% at 50% 50%, " +
+                "rgba(166,20,195,0.18) 0%, " +
+                "rgba(166,20,195,0.13) 20%, " +
+                "rgba(166,20,195,0.08) 40%, " +
+                "rgba(92,46,212,0.04) 65%, " +
                 "rgba(166,20,195,0) 100%)",
             }}
           />
