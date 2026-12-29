@@ -507,6 +507,10 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   const [ticketsSearch, setTicketsSearch] = useState("");
   // null = all time; otherwise a days threshold (7 / 30 / 90) for the time filter.
   const [ticketsRange, setTicketsRange] = useState<number | null>(null);
+  // Demo-only preview toggle for the empty-tickets state. In production the
+  // empty state would just live on MOCK_TICKETS.length === 0; this toggle
+  // lets Lucas see the design here without touching the mock data.
+  const [ticketsPreviewEmpty, setTicketsPreviewEmpty] = useState(false);
 
   // FAQ + help toast — first question expanded by default.
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
@@ -1089,7 +1093,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             aurora surface is pale in both modes. */}
         <div className="mb-10 rounded-[28px] relative"
           onClick={e => e.stopPropagation()}
-          style={{ background: "#faf7fe", border: isDark ? "1px solid rgba(255,255,255,0.08)" : "none" }}>
+          style={{ background: "#faf7fe", border: "none" }}>
 
           {/* Aurora layer — looping webm, clipped to rounded corners so
               it doesn't swallow the search typeahead below. */}
@@ -1102,20 +1106,31 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             />
           </div>
 
-          {/* Action strip */}
+          {/* Action strip — glass pills (iOS-style) over the aurora. */}
           <div className="relative px-6 pt-5 pb-3 flex items-center gap-2 flex-wrap"
             onClick={e => e.stopPropagation()}>
             <button type="button"
               onClick={e => { e.stopPropagation(); openTicket(); }}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-[box-shadow,border-color,color]"
-              style={{ background: "#ffffff", border: "1px solid #E5E7EB", color: "#1F2937", padding: "7px 14px", borderRadius: 999 }}
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-[box-shadow,border-color,color,background]"
+              style={{
+                background: "rgba(255,255,255,0.55)",
+                backdropFilter: "blur(14px) saturate(140%)",
+                WebkitBackdropFilter: "blur(14px) saturate(140%)",
+                border: "1px solid rgba(255,255,255,0.65)",
+                color: "#1F2937",
+                padding: "7px 14px",
+                borderRadius: 999,
+                boxShadow: "0 1px 2px rgba(15,23,42,0.06)",
+              }}
               onMouseEnter={e => {
                 e.currentTarget.style.borderColor = RAZZ;
                 e.currentTarget.style.color = RAZZ;
+                e.currentTarget.style.background = "rgba(255,255,255,0.75)";
               }}
               onMouseLeave={e => {
-                e.currentTarget.style.borderColor = "#E5E7EB";
+                e.currentTarget.style.borderColor = "rgba(255,255,255,0.65)";
                 e.currentTarget.style.color = "#1F2937";
+                e.currentTarget.style.background = "rgba(255,255,255,0.55)";
               }}>
               <FileText className="w-3.5 h-3.5" strokeWidth={2.2} />
               Submit a ticket
@@ -1136,15 +1151,26 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   setTicketsSelectedId(MOCK_TICKETS[0]?.id ?? null);
                   setTicketsOpen(true);
                 }}
-                className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-[box-shadow,border-color,color]"
-                style={{ background: "#ffffff", border: "1px solid #E5E7EB", color: "#1F2937", padding: "7px 12px", borderRadius: 999 }}
+                className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-[box-shadow,border-color,color,background]"
+                style={{
+                  background: "rgba(255,255,255,0.55)",
+                  backdropFilter: "blur(14px) saturate(140%)",
+                  WebkitBackdropFilter: "blur(14px) saturate(140%)",
+                  border: "1px solid rgba(255,255,255,0.65)",
+                  color: "#1F2937",
+                  padding: "7px 12px",
+                  borderRadius: 999,
+                  boxShadow: "0 1px 2px rgba(15,23,42,0.06)",
+                }}
                 onMouseEnter={e => {
                   e.currentTarget.style.borderColor = RAZZ;
                   e.currentTarget.style.color = RAZZ;
+                  e.currentTarget.style.background = "rgba(255,255,255,0.75)";
                 }}
                 onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = "#E5E7EB";
+                  e.currentTarget.style.borderColor = "rgba(255,255,255,0.65)";
                   e.currentTarget.style.color = "#1F2937";
+                  e.currentTarget.style.background = "rgba(255,255,255,0.55)";
                 }}>
                 <Inbox className="w-3.5 h-3.5" strokeWidth={2.2} />
                 Your tickets
@@ -1178,13 +1204,15 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 className="w-full outline-none focus:outline-none font-medium"
                 style={{
                   fontFamily: FONT,
-                  background: "#ffffff",
-                  border: "1px solid #E5E7EB",
+                  background: "rgba(255,255,255,0.65)",
+                  backdropFilter: "blur(14px) saturate(140%)",
+                  WebkitBackdropFilter: "blur(14px) saturate(140%)",
+                  border: "1px solid rgba(255,255,255,0.7)",
                   color: "#1F2937",
                   padding: "14px 20px 14px 48px",
                   borderRadius: 999,
                   fontSize: 14,
-                  boxShadow: "0 1px 3px rgba(15,23,42,0.05)",
+                  boxShadow: "0 1px 3px rgba(15,23,42,0.06)",
                 }}
               />
 
@@ -1352,15 +1380,25 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               {["Issue a COI", "Request loss runs", "Check appetite", "Change payment method"].map(term => (
                 <button key={term} type="button"
                   onClick={() => { setSearchQuery(term); setSearchFocused(false); setSearchPage(0); }}
-                  className="text-[11.5px] font-medium px-3 py-1.5 rounded-full cursor-pointer outline-none focus:outline-none transition-colors"
+                  className="text-[11.5px] font-medium px-3 py-1.5 rounded-full cursor-pointer outline-none focus:outline-none transition-[background,border-color,color]"
                   style={{
                     fontFamily: FONT,
-                    background: "#ffffff",
-                    border: "1px solid #E5E7EB",
+                    background: "rgba(255,255,255,0.55)",
+                    backdropFilter: "blur(14px) saturate(140%)",
+                    WebkitBackdropFilter: "blur(14px) saturate(140%)",
+                    border: "1px solid rgba(255,255,255,0.65)",
                     color: "#1F2937",
                   }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = "#E5E7EB"; e.currentTarget.style.color = "#1F2937"; }}>
+                  onMouseEnter={e => {
+                    e.currentTarget.style.borderColor = RAZZ;
+                    e.currentTarget.style.color = RAZZ;
+                    e.currentTarget.style.background = "rgba(255,255,255,0.75)";
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.borderColor = "rgba(255,255,255,0.65)";
+                    e.currentTarget.style.color = "#1F2937";
+                    e.currentTarget.style.background = "rgba(255,255,255,0.55)";
+                  }}>
                   {term}
                 </button>
               ))}
@@ -1654,6 +1692,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           { label: "30d",  days: 30 },
           { label: "90d",  days: 90 },
         ];
+        const isTicketsEmpty = ticketsPreviewEmpty || MOCK_TICKETS.length === 0;
         return (
           <div className="fixed inset-0 z-[70] flex items-center justify-center p-6"
             onClick={() => setTicketsOpen(false)}>
@@ -1677,8 +1716,35 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 <div className="px-5 pt-4 pb-3 flex items-center gap-2 flex-shrink-0">
                   <Inbox className="w-4 h-4" style={{ color: accent }} />
                   <h3 className="text-[14px] font-semibold" style={{ color: c.text }}>Your tickets</h3>
+                  {/* Demo-only toggle so you can preview the empty state in
+                      this design mock without blanking MOCK_TICKETS. */}
+                  <button type="button"
+                    onClick={() => setTicketsPreviewEmpty(v => !v)}
+                    className="ml-auto text-[9.5px] font-medium uppercase tracking-wider cursor-pointer outline-none focus:outline-none"
+                    style={{ color: c.muted, background: "transparent", border: "none", padding: 0, letterSpacing: "0.08em" }}
+                    title="Toggle empty-state preview">
+                    {isTicketsEmpty ? "demo · empty" : "demo · full"}
+                  </button>
                 </div>
 
+                {isTicketsEmpty ? (
+                  // Empty state — no search, no range chips, no list. Just a
+                  // soft message so the panel doesn't look broken.
+                  <div className="flex-1 flex flex-col items-center justify-center text-center px-6"
+                    style={{ borderTop: `1px solid ${c.border}` }}>
+                    <div className="rounded-full flex items-center justify-center mb-3"
+                      style={{ width: 44, height: 44, background: accentSoft, color: accent }}>
+                      <Inbox className="w-5 h-5" />
+                    </div>
+                    <div className="text-[13px] font-semibold mb-1" style={{ color: c.text }}>
+                      You haven&rsquo;t submitted any ticket
+                    </div>
+                    <div className="text-[11.5px]" style={{ color: c.muted, lineHeight: 1.5 }}>
+                      New tickets you send will show up here.
+                    </div>
+                  </div>
+                ) : (
+                <>
                 {/* Search + time range filter — so this stays usable once the
                     agent has more than a handful of tickets. */}
                 <div className="px-4 pb-3 flex flex-col gap-2 flex-shrink-0"
@@ -1751,10 +1817,56 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                     );
                   })}
                 </div>
+                </>
+                )}
               </div>
 
-              {/* Right pane — selected ticket detail */}
+              {/* Right pane — empty-state CTA or selected ticket detail. */}
               <div className="flex-1 flex flex-col min-w-0">
+                {isTicketsEmpty ? (
+                  <>
+                    <div className="px-6 pt-5 pb-4 flex items-start justify-end flex-shrink-0">
+                      <button type="button" onClick={() => setTicketsOpen(false)} aria-label="Close"
+                        className="p-1 rounded-md cursor-pointer outline-none focus:outline-none flex-shrink-0"
+                        style={{ background: "transparent", border: "none", color: c.muted }}>
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="flex-1 flex flex-col items-center justify-center text-center px-10 pb-10">
+                      <div className="rounded-2xl flex items-center justify-center mb-4"
+                        style={{ width: 56, height: 56, background: RAZZ_SOFT, color: RAZZ }}>
+                        <Inbox className="w-7 h-7" />
+                      </div>
+                      <div className="text-[18px] font-bold mb-2" style={{ color: c.text }}>
+                        Nothing here yet
+                      </div>
+                      <div className="text-[13px] mb-6 max-w-[320px]" style={{ color: c.muted, lineHeight: 1.6 }}>
+                        When you submit a ticket, it&rsquo;ll show up on the left. Need help now?
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap justify-center">
+                        <button type="button"
+                          onClick={() => { setTicketsOpen(false); openTicket(); }}
+                          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-white cursor-pointer outline-none focus:outline-none transition-[filter]"
+                          style={{ background: RAZZ_GRAD, border: "none", padding: "9px 18px", borderRadius: 999, boxShadow: "0 3px 10px rgba(166,20,195,0.25)" }}
+                          onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.06)")}
+                          onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
+                          <FileText className="w-3.5 h-3.5" strokeWidth={2.2} />
+                          Submit a ticket
+                        </button>
+                        <button type="button"
+                          onClick={() => { setTicketsOpen(false); openScheduleFor(); }}
+                          className="inline-flex items-center gap-1.5 text-[13px] font-semibold cursor-pointer outline-none focus:outline-none transition-colors"
+                          style={{ background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "9px 18px", borderRadius: 999 }}
+                          onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
+                          onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
+                          <CalendarDays className="w-3.5 h-3.5" strokeWidth={2.2} />
+                          Schedule a call
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                <>
                 <div className="px-6 pt-5 pb-4 flex items-start justify-between gap-3 flex-shrink-0"
                   style={{ borderBottom: `1px solid ${c.border}` }}>
                   <div className="min-w-0">
@@ -1851,6 +1963,8 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                     </>
                   )}
                 </div>
+                </>
+                )}
               </div>
             </div>
           </div>
