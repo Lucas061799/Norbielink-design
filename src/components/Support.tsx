@@ -1129,10 +1129,26 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* Hero search sits inside the hero's own radial razz wash, so
-           no extra halo or stroke is needed here — the pocket of
-           brand color around the input is painted by the parent. */
+        /* Hero search: the gradient border is a static SVG stroke; on
+           top of it a 6%-wide white dash travels around the perimeter
+           via animated stroke-dashoffset (pathLength normalized to 100
+           so the numbers are %). Soft white drop-shadow gives it the
+           "light point" glow. Pauses on focus so typing feels still. */
         .nl-search-beam { position: relative; }
+        .nl-search-ring-spark {
+          animation: nl-ring-spark 4s linear infinite;
+          filter: drop-shadow(0 0 3px rgba(255,255,255,0.9));
+        }
+        @keyframes nl-ring-spark {
+          to { stroke-dashoffset: -100; }
+        }
+        .nl-search-beam:focus-within .nl-search-ring-spark {
+          animation-play-state: paused;
+          opacity: 0;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .nl-search-ring-spark { animation: none; opacity: 0; }
+        }
 
         /* Any icon tagged with .nl-static-beam picks up the static
            razz→magenta gradient stroke — used on the topic page's
@@ -1346,6 +1362,19 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   stroke="url(#nl-search-ring-grad)"
                   strokeWidth="1.5"
                   opacity="0.8"
+                />
+                {/* White spark — a short dash with a soft glow that
+                    travels around the perimeter on top of the gradient
+                    border. pathLength=100 keeps the dash math as
+                    percentages regardless of actual input width. */}
+                <rect className="nl-search-ring-spark"
+                  x="0.75" y="0.75" width="calc(100% - 1.5px)" height="calc(100% - 1.5px)" rx="13.25" ry="13.25"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  pathLength="100"
+                  strokeDasharray="6 94"
                 />
               </svg>
 
