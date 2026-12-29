@@ -1074,10 +1074,57 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
-        {/* Hero — clean centered single column. No background image; just
-            title, subtitle, search, and Popular chips stacked on the page
-            background. Everything middle-aligned. */}
-        <div className="mb-6 text-center px-6 pt-4 pb-6" onClick={e => e.stopPropagation()}>
+        {/* Action strip — Submit ticket + Schedule call on the left,
+            Your tickets on the far right. Sits above the hero so
+            ticket-status / human-contact actions are the first thing
+            visible on the page. */}
+        <div className="mb-6 flex items-center gap-2 flex-wrap relative" onClick={e => e.stopPropagation()}>
+          <span className="text-[12px]" style={{ color: c.muted }}>Need a person?</span>
+          <button type="button"
+            onClick={e => { e.stopPropagation(); openTicket(); }}
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-colors"
+            style={{ background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "7px 14px", borderRadius: 999 }}
+            onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
+            onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
+            <FileText className="w-3.5 h-3.5" strokeWidth={2.2} />
+            Submit a ticket
+          </button>
+          <button type="button"
+            onClick={e => { e.stopPropagation(); openScheduleFor(); }}
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white cursor-pointer outline-none focus:outline-none transition-[filter]"
+            style={{ background: RAZZ_GRAD, border: "none", padding: "7px 14px", borderRadius: 999, boxShadow: "0 3px 10px rgba(166,20,195,0.22)" }}
+            onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.06)")}
+            onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
+            <CalendarDays className="w-3.5 h-3.5" strokeWidth={2.2} />
+            Schedule a call
+          </button>
+
+          {/* Your tickets — opens a two-pane modal (list on the left,
+              selected ticket's detail on the right). Default selection
+              is the first ticket so the right pane is never empty. */}
+          <div className="ml-auto">
+            <button type="button"
+              onClick={e => {
+                e.stopPropagation();
+                setTicketsSelectedId(MOCK_TICKETS[0]?.id ?? null);
+                setTicketsOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-colors"
+              style={{ background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "7px 12px", borderRadius: 999 }}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
+              onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
+              <Inbox className="w-3.5 h-3.5" strokeWidth={2.2} />
+              Your tickets
+              <span className="text-[10.5px] font-bold px-1.5 py-[1px] rounded-full"
+                style={{ background: RAZZ_SOFT, color: RAZZ }}>{MOCK_TICKETS.length}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Hero — clean centered single column. Sits below the action strip
+            now, so the title acts as the page heading for the content
+            below rather than a preface. */}
+        <div className="mb-10 text-center px-6 pt-2 pb-2" onClick={e => e.stopPropagation()}>
           <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
             style={{ color: c.text }}>
             Support &amp; Documentation
@@ -1287,51 +1334,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             </div>
         </div>
 
-        {/* Action strip — Submit ticket + Schedule call + Your tickets
-            popover trigger. Lives right below the hero, left-aligned to
-            match the hero copy. */}
-        <div className="mb-8 flex items-center gap-2 flex-wrap relative" onClick={e => e.stopPropagation()}>
-          <span className="text-[12px]" style={{ color: c.muted }}>Need a person?</span>
-          <button type="button"
-            onClick={e => { e.stopPropagation(); openTicket(); }}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-colors"
-            style={{ background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "7px 14px", borderRadius: 999 }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
-            onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
-            <FileText className="w-3.5 h-3.5" strokeWidth={2.2} />
-            Submit a ticket
-          </button>
-          <button type="button"
-            onClick={e => { e.stopPropagation(); openScheduleFor(); }}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white cursor-pointer outline-none focus:outline-none transition-[filter]"
-            style={{ background: RAZZ_GRAD, border: "none", padding: "7px 14px", borderRadius: 999, boxShadow: "0 3px 10px rgba(166,20,195,0.22)" }}
-            onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.06)")}
-            onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
-            <CalendarDays className="w-3.5 h-3.5" strokeWidth={2.2} />
-            Schedule a call
-          </button>
-
-          {/* Your tickets — opens a two-pane modal (list on the left,
-              selected ticket's detail on the right). Default selection
-              is the first ticket so the right pane is never empty. */}
-          <div className="ml-auto">
-            <button type="button"
-              onClick={e => {
-                e.stopPropagation();
-                setTicketsSelectedId(MOCK_TICKETS[0]?.id ?? null);
-                setTicketsOpen(true);
-              }}
-              className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-colors"
-              style={{ background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "7px 12px", borderRadius: 999 }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
-              <Inbox className="w-3.5 h-3.5" strokeWidth={2.2} />
-              Your tickets
-              <span className="text-[10.5px] font-bold px-1.5 py-[1px] rounded-full"
-                style={{ background: RAZZ_SOFT, color: RAZZ }}>{MOCK_TICKETS.length}</span>
-            </button>
-          </div>
-        </div>
 
         {/* Search-results view — replaces the normal two-column home grid
             while there's a query. Clearing the search returns to the home. */}
