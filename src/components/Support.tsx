@@ -1049,29 +1049,38 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
-        {/* Hero — soft razz-aurora gradient panel inspired by the Untitled UI
-            Support & Documentation treatment Lucas shared: large centered
-            title, warm subtitle, glass-morphic search sitting on the gradient.
-            Everything else (Popular chips, Submit / Schedule, topic grid)
-            lives in the plain-background area below so the eye lands on the
-            search input first. */}
-        <div className="mb-8 rounded-[28px] overflow-hidden relative"
+        {/* Hero — multi-blob aurora. Instead of a flat linear gradient we
+            layer several large soft-edged radial blobs (pink, lavender, blue-
+            purple, mauve) over a near-white base, like the Untitled UI
+            Support page's watercolor wash. The blobs are offset and sized so
+            no hard color stripe shows through. */}
+        <div className="mb-10 rounded-[28px] overflow-hidden relative"
           onClick={e => e.stopPropagation()}
           style={{
             background: isDark
-              ? "linear-gradient(135deg, #1a0f2e 0%, #2d1a4a 45%, #3a1f52 100%)"
-              : "linear-gradient(135deg, #f0e0fa 0%, #d9b9ee 45%, #b78fde 100%)",
+              ? "#0f0a1c"
+              : "#fafafb",
           }}>
-          {/* Aurora radial overlays — two offset highlights give the hero a
-              subtle shimmer without needing a background image. */}
           <div aria-hidden className="absolute inset-0 pointer-events-none"
             style={{
               background: isDark
-                ? "radial-gradient(1200px 400px at 85% -10%, rgba(166,20,195,0.35), transparent 60%), radial-gradient(900px 350px at 10% 110%, rgba(92,46,212,0.3), transparent 55%)"
-                : "radial-gradient(1200px 400px at 85% -10%, rgba(255,255,255,0.5), transparent 60%), radial-gradient(900px 350px at 10% 110%, rgba(166,20,195,0.18), transparent 55%)",
+                ? [
+                    "radial-gradient(60% 55% at 20% 20%, rgba(166,20,195,0.35), transparent 70%)",
+                    "radial-gradient(55% 60% at 85% 25%, rgba(92,46,212,0.35), transparent 70%)",
+                    "radial-gradient(70% 70% at 60% 110%, rgba(193,63,214,0.28), transparent 70%)",
+                    "radial-gradient(50% 50% at 10% 90%, rgba(72,34,140,0.3), transparent 70%)",
+                  ].join(", ")
+                : [
+                    "radial-gradient(55% 55% at 18% 22%, rgba(236,200,250,0.9), transparent 70%)",
+                    "radial-gradient(50% 55% at 82% 18%, rgba(205,180,235,0.85), transparent 70%)",
+                    "radial-gradient(60% 60% at 60% 110%, rgba(230,210,245,0.85), transparent 70%)",
+                    "radial-gradient(45% 55% at 8% 85%, rgba(220,195,240,0.75), transparent 70%)",
+                    "radial-gradient(40% 40% at 95% 75%, rgba(248,230,255,0.8), transparent 70%)",
+                  ].join(", "),
+              filter: "blur(2px)",
             }} />
 
-          <div className="relative text-center px-6 py-14 sm:py-16 max-w-[720px] mx-auto">
+          <div className="relative text-center px-6 py-16 sm:py-20 max-w-[720px] mx-auto">
             <h1 className="text-[36px] sm:text-[44px] font-bold leading-[1.05] tracking-tight"
               style={{ color: isDark ? "#ffffff" : "#1a0f2e" }}>
               Support &amp; Documentation
@@ -1530,114 +1539,111 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           </div>
         )}
 
-        {/* Two-column home — Topics on the left (wider), Your tickets as a
-            compact sidebar card on the right. Stacks on narrow screens.
-            Hidden while a search is active — replaced by the results view. */}
+        {/* Quickfind answers — full-width 4-col grid of icon tiles, like the
+            Untitled UI reference. No wrapping card, just a page section with
+            the heading above and tiles beneath. */}
         {!inSearchMode && (
-        <div className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
-
-          {/* Quickfind answers — Untitled-UI-style centered tile grid instead
-              of the old framed card with left-aligned rows. Each tile stands
-              on its own with a centered icon, title, and one-line blurb.
-              Section header sits above the grid, not inside a wrapping card,
-              so the grid feels like a page section not a widget. */}
-          <div onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-5 gap-3">
+        <>
+        <div className="mb-10" onClick={e => e.stopPropagation()}>
+          <div className="flex items-end justify-between mb-5 gap-3">
+            <div>
               <h2 className="text-[22px] font-bold" style={{ color: c.text }}>Quickfind answers</h2>
-              <div className="flex items-center gap-3">
-                {helpToast && (
-                  <span className="text-[12px] font-medium" style={{ color: RAZZ }}>{helpToast}</span>
-                )}
-                {HELP_TOPICS.length > HOME_TOPIC_LIMIT && (
-                  <button type="button" onClick={openTopicCenter}
-                    className="text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none whitespace-nowrap"
-                    style={{ color: RAZZ, background: "transparent", border: "none" }}>
-                    View more &rarr;
-                  </button>
-                )}
-              </div>
+              <p className="text-[13px] mt-1" style={{ color: c.muted }}>Pick a topic to see guides, videos, and common questions.</p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {HELP_TOPICS.slice(0, HOME_TOPIC_LIMIT).map(({ title, blurb, Icon }) => (
-                <button
-                  key={title}
-                  type="button"
-                  onClick={() => openTopic(title)}
-                  className="text-center rounded-2xl p-5 flex flex-col items-center gap-2.5 cursor-pointer transition-all outline-none focus:outline-none"
-                  style={{
-                    background: c.cardBg,
-                    border: `1px solid ${c.border}`,
-                    boxShadow: isDark ? "none" : "0 1px 2px rgba(15,23,42,0.03)",
-                  }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.borderColor = RAZZ;
-                    e.currentTarget.style.boxShadow = isDark
-                      ? "0 4px 12px rgba(166,20,195,0.2)"
-                      : "0 6px 20px rgba(166,20,195,0.14)";
-                    e.currentTarget.style.transform = "translateY(-1px)";
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.borderColor = c.border;
-                    e.currentTarget.style.boxShadow = isDark ? "none" : "0 1px 2px rgba(15,23,42,0.03)";
-                    e.currentTarget.style.transform = "translateY(0)";
-                  }}>
-                  <div className="rounded-xl flex items-center justify-center"
-                    style={{ width: 44, height: 44, background: RAZZ_SOFT, border: `1px solid ${isDark ? "rgba(166,20,195,0.25)" : "rgba(166,20,195,0.15)"}` }}>
-                    <Icon className="w-[20px] h-[20px]" style={{ color: RAZZ }} strokeWidth={2} />
-                  </div>
-                  <div className="text-[13.5px] font-semibold" style={{ color: c.text }}>{title}</div>
-                  <div className="text-[11.5px] leading-snug" style={{ color: c.muted }}>{blurb}</div>
+            <div className="flex items-center gap-3">
+              {helpToast && (
+                <span className="text-[12px] font-medium" style={{ color: RAZZ }}>{helpToast}</span>
+              )}
+              {HELP_TOPICS.length > HOME_TOPIC_LIMIT && (
+                <button type="button" onClick={openTopicCenter}
+                  className="text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none whitespace-nowrap"
+                  style={{ color: RAZZ, background: "transparent", border: "none" }}>
+                  View more &rarr;
                 </button>
-              ))}
+              )}
             </div>
           </div>
-
-          {/* Right — Your tickets, compact stack. Full table lives in the
-              detail drawer, so we drop the wide table layout here. */}
-          <div className="rounded-2xl overflow-hidden"
-            style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
-            <div className="px-5 py-4 flex items-center gap-2"
-              style={{ borderBottom: `1px solid ${c.border}` }}>
-              <Inbox className="w-4 h-4" style={{ color: RAZZ }} />
-              <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Your tickets</h2>
-              <span className="ml-auto text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                style={{ background: RAZZ_SOFT, color: RAZZ }}>
-                {MOCK_TICKETS.length}
-              </span>
-            </div>
-
-            {MOCK_TICKETS.map(t => (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+            {HELP_TOPICS.slice(0, HOME_TOPIC_LIMIT).map(({ title, blurb, Icon }) => (
               <button
-                key={t.id}
-                onClick={() => setExpandedTicket(t.id)}
-                className="w-full text-left cursor-pointer transition-colors outline-none focus:outline-none"
-                style={{ borderTop: `1px solid ${c.border}`, background: "transparent", padding: "14px 20px" }}
-                onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className="text-[11.5px] font-semibold" style={{ color: RAZZ }}>{t.id}</span>
-                  <span className="text-[11px] whitespace-nowrap" style={{ color: c.muted }}>{t.updated}</span>
+                key={title}
+                type="button"
+                onClick={() => openTopic(title)}
+                className="text-center rounded-2xl p-5 flex flex-col items-center gap-2.5 cursor-pointer transition-all outline-none focus:outline-none"
+                style={{
+                  background: c.cardBg,
+                  border: `1px solid ${c.border}`,
+                  boxShadow: isDark ? "none" : "0 1px 2px rgba(15,23,42,0.03)",
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.borderColor = RAZZ;
+                  e.currentTarget.style.boxShadow = isDark
+                    ? "0 4px 12px rgba(166,20,195,0.2)"
+                    : "0 6px 20px rgba(166,20,195,0.14)";
+                  e.currentTarget.style.transform = "translateY(-1px)";
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.borderColor = c.border;
+                  e.currentTarget.style.boxShadow = isDark ? "none" : "0 1px 2px rgba(15,23,42,0.03)";
+                  e.currentTarget.style.transform = "translateY(0)";
+                }}>
+                <div className="rounded-xl flex items-center justify-center"
+                  style={{ width: 44, height: 44, background: RAZZ_SOFT, border: `1px solid ${isDark ? "rgba(166,20,195,0.25)" : "rgba(166,20,195,0.15)"}` }}>
+                  <Icon className="w-[20px] h-[20px]" style={{ color: RAZZ }} strokeWidth={2} />
                 </div>
-                <div className="text-[13px] font-medium mb-2 leading-snug" style={{ color: c.text }}>{t.subject}</div>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="rounded-full flex items-center justify-center flex-shrink-0 text-[9.5px] font-bold"
-                      style={{ width: 22, height: 22, background: RAZZ_SOFT, color: RAZZ }}>
-                      {t.assignee.initials}
-                    </div>
-                    <span className="text-[11.5px] truncate" style={{ color: c.muted }}>{t.assignee.name}</span>
-                  </div>
-                  <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium px-2 py-[3px] rounded-md whitespace-nowrap flex-shrink-0"
-                    style={{ fontFamily: FONT, background: c.subtleBg, color: c.text, border: `1px solid ${c.border}` }}>
-                    <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: STATUS_COLORS[t.status] }} />
-                    {t.status}
-                  </span>
-                </div>
+                <div className="text-[13.5px] font-semibold" style={{ color: c.text }}>{title}</div>
+                <div className="text-[11.5px] leading-snug" style={{ color: c.muted }}>{blurb}</div>
               </button>
             ))}
           </div>
-
         </div>
+
+        {/* Your tickets — full-width section below Quickfind. Compact row
+            layout instead of the sidebar stack, since it has the whole row
+            to breathe now. */}
+        <div className="rounded-2xl overflow-hidden"
+          style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
+          <div className="px-5 py-4 flex items-center gap-2"
+            style={{ borderBottom: `1px solid ${c.border}` }}>
+            <Inbox className="w-4 h-4" style={{ color: RAZZ }} />
+            <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>Your tickets</h2>
+            <span className="ml-auto text-[11px] font-semibold px-2 py-0.5 rounded-full"
+              style={{ background: RAZZ_SOFT, color: RAZZ }}>
+              {MOCK_TICKETS.length}
+            </span>
+          </div>
+
+          {MOCK_TICKETS.map(t => (
+            <button
+              key={t.id}
+              onClick={() => setExpandedTicket(t.id)}
+              className="w-full text-left cursor-pointer transition-colors outline-none focus:outline-none"
+              style={{ borderTop: `1px solid ${c.border}`, background: "transparent", padding: "14px 20px" }}
+              onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+              onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <span className="text-[11.5px] font-semibold" style={{ color: RAZZ }}>{t.id}</span>
+                <span className="text-[11px] whitespace-nowrap" style={{ color: c.muted }}>{t.updated}</span>
+              </div>
+              <div className="text-[13px] font-medium mb-2 leading-snug" style={{ color: c.text }}>{t.subject}</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="rounded-full flex items-center justify-center flex-shrink-0 text-[9.5px] font-bold"
+                    style={{ width: 22, height: 22, background: RAZZ_SOFT, color: RAZZ }}>
+                    {t.assignee.initials}
+                  </div>
+                  <span className="text-[11.5px] truncate" style={{ color: c.muted }}>{t.assignee.name}</span>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium px-2 py-[3px] rounded-md whitespace-nowrap flex-shrink-0"
+                  style={{ fontFamily: FONT, background: c.subtleBg, color: c.text, border: `1px solid ${c.border}` }}>
+                  <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: STATUS_COLORS[t.status] }} />
+                  {t.status}
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+        </>
         )}
       </div>
 
