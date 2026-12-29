@@ -1129,39 +1129,10 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* Hero search: Gemini-style radial halo behind the input.
-           Two stacked radial washes:
-             • halo — big soft razz bloom that extends ~80 px past
-               the bar on every side, fading to transparent at the
-               edge. This is the "colored pocket" the bar sits in.
-             • halo-inner — tighter, slightly brighter wash hugging
-               the bar for a denser center.
-           Rendered BEHIND the input (z-index 0 vs the input's z[1]).
-           No stroke, no animation — just a gentle warm wash. */
-        .nl-search-beam { position: relative; isolation: isolate; }
-        .nl-search-halo {
-          inset: -70px;
-          background: radial-gradient(
-            ellipse at center,
-            rgba(166, 20, 195, 0.28) 0%,
-            rgba(166, 20, 195, 0.14) 30%,
-            rgba(92, 46, 212, 0.06) 55%,
-            rgba(166, 20, 195, 0) 75%
-          );
-          filter: blur(8px);
-          z-index: 0;
-        }
-        .nl-search-halo-inner {
-          inset: -18px;
-          background: radial-gradient(
-            ellipse at center,
-            rgba(230, 62, 200, 0.22) 0%,
-            rgba(166, 20, 195, 0.08) 50%,
-            rgba(166, 20, 195, 0) 80%
-          );
-          filter: blur(4px);
-          z-index: 0;
-        }
+        /* Hero search sits inside the hero's own radial razz wash, so
+           no extra halo or stroke is needed here — the pocket of
+           brand color around the input is painted by the parent. */
+        .nl-search-beam { position: relative; }
 
         /* Any icon tagged with .nl-static-beam picks up the static
            razz→magenta gradient stroke — used on the topic page's
@@ -1218,12 +1189,20 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
         {/* Hero + action strip, one shared aurora background.
             Action strip sits at the top of the aurora panel (Submit /
             Schedule on the left, Your tickets on the right); the hero
-            title + search sit below. Button colors on the strip are
-            forced to the light-mode palette in both themes because the
-            aurora surface is pale in both modes. */}
+            title + search sit below. Gemini-style radial wash: razz
+            denser at the center, fading to the pale aurora at the
+            edges. The aurora video stays on top for subtle motion. */}
         <div className="mb-10 rounded-[28px] relative"
           onClick={e => e.stopPropagation()}
-          style={{ background: "#faf7fe", border: "none" }}>
+          style={{
+            background:
+              "radial-gradient(ellipse 65% 70% at 50% 55%, " +
+              "rgba(166,20,195,0.28) 0%, " +
+              "rgba(166,20,195,0.14) 30%, " +
+              "rgba(92,46,212,0.06) 55%, " +
+              "#faf7fe 85%)",
+            border: "none",
+          }}>
 
           {/* Aurora layer — looping webm, clipped to rounded corners so
               it doesn't swallow the search typeahead below. */}
@@ -1334,7 +1313,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 className="nl-search-beam-input w-full outline-none focus:outline-none font-medium relative z-[1]"
                 style={{
                   fontFamily: FONT,
-                  background: "rgba(255,255,255,0.92)",
+                  background: "rgba(255,255,255,0.95)",
                   backdropFilter: "blur(14px) saturate(140%)",
                   WebkitBackdropFilter: "blur(14px) saturate(140%)",
                   border: "1px solid rgba(255,255,255,0.9)",
@@ -1343,16 +1322,9 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   borderRadius: 14,
                   fontSize: 14,
                   display: "block",
-                  boxShadow: "0 2px 12px rgba(31,41,55,0.06)",
+                  boxShadow: "0 4px 16px rgba(92,46,212,0.08)",
                 }}
               />
-              {/* Gemini-style halo instead of a stroke: a soft razz
-                  wash sits BEHIND the input, denser where the bar is
-                  and fading to transparent at the edges. No border
-                  animation to draw the eye — the bar just lives in a
-                  warm brand pocket. */}
-              <div aria-hidden="true" className="nl-search-halo pointer-events-none absolute" />
-              <div aria-hidden="true" className="nl-search-halo-inner pointer-events-none absolute" />
 
               {/* Typeahead panel — topics first, then FAQs, then guides. Empty
                   state falls back to all six topics so the user still has a
