@@ -43,19 +43,27 @@
   display: inline-block;
 }
 .nl-brand img {
-  height: 14px;
+  height: 24px;
   width: auto;
   display: block;
 }
 .nl-powered {
   margin-left: auto;
-  font-size: 11px;
-  color: var(--muted);
-  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
-.nl-powered strong {
-  color: var(--text);
-  font-weight: 700;
+.nl-powered-label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.nl-powered-logo {
+  height: 18px;
+  width: auto;
+  display: block;
 }
 .nl-crumb {
   display: flex;

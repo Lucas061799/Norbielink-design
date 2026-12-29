@@ -1432,7 +1432,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                         onClick={() => { clearSearch(); openTopic(t.title); }}
                         className="text-left rounded-xl p-4 flex items-start gap-3 cursor-pointer transition-colors outline-none focus:outline-none"
                         style={{ background: c.cardBg, border: `1px solid ${c.border}` }}
-                        onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.background = c.hoverBg; }}
+                        onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; if (isDark) e.currentTarget.style.background = c.hoverBg; }}
                         onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.background = c.cardBg; }}>
                         <div className="rounded-lg flex items-center justify-center flex-shrink-0"
                           style={{ width: 36, height: 36, background: RAZZ_SOFT }}>

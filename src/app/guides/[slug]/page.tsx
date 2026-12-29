@@ -38,7 +38,8 @@ export default async function GuidePage({ params }: Props) {
             <img src="/norbielink-logo.svg" alt="Norbielink" />
           </Link>
           <span className="nl-powered">
-            Powered by <strong>btis</strong>
+            <span className="nl-powered-label">Powered by</span>
+            <img src="/btis-logo.png" alt="btis" className="nl-powered-logo" />
           </span>
         </div>
         <div className="nl-topbar-row nl-topbar-crumb">
