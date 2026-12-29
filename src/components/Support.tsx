@@ -818,11 +818,11 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 <Search className="w-5 h-5" style={{ color: RAZZ }} strokeWidth={2.2} />
               </div>
               <div className="text-[14.5px] font-semibold mb-1" style={{ color: c.text }}>
-                No results in {topic.title} for &ldquo;{topicSearch}&rdquo;
+                Sorry &mdash; we couldn&rsquo;t find anything in {topic.title} for &ldquo;{topicSearch}&rdquo;
               </div>
               <div className="text-[12.5px] mb-4" style={{ color: c.muted }}>
-                Try a shorter query, clear the search to see everything in this topic,
-                or submit a ticket and the team will answer directly.
+                Try a different word, clear the search to see everything in this topic,
+                or send us a ticket and the team will take it from there.
               </div>
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 <button type="button" onClick={() => setTopicSearch("")}
@@ -889,7 +889,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 <div>
                   {filteredGuides.length === 0 && (
                     <div className="px-5 py-5 text-[12.5px]" style={{ color: c.muted }}>
-                      No guides match &ldquo;{topicSearch}&rdquo;.
+                      Sorry &mdash; no guides came up for &ldquo;{topicSearch}&rdquo;. Try a different word, or clear the search to see all of them.
                     </div>
                   )}
                   {filteredGuides.map((g, i) => {
@@ -995,8 +995,8 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 {topicFaqs.length === 0 ? (
                   <div className="px-5 py-6 text-[12.5px]" style={{ color: c.muted }}>
                     {topicQ
-                      ? `No questions match "${topicSearch}". Try a shorter query, or submit a ticket.`
-                      : "No FAQ on this yet. If you have a question, submit a ticket and we'll add the answer here."}
+                      ? `Sorry — nothing in Common questions matches "${topicSearch}". Try a different word, or send us a ticket and we'll answer directly.`
+                      : "We don't have FAQ on this yet. If something's on your mind, send us a ticket and we'll add the answer here."}
                   </div>
                 ) : (
                   <div>
