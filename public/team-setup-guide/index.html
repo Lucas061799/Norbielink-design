@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Team Setup Guide — Norbielink</title>
+  <link rel="icon" href="/norbielink-logo.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+  <style>
+    :root {
+      --font: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --text: #1F2937;
+      --muted: #6B7280;
+      --border: #E5E7EB;
+      --soft-border: #F3F4F6;
+      --bg: #FFFFFF;
+      --subtle: #F9FAFB;
+      --razz: #A614C3;
+      --razz-soft: rgba(166, 20, 195, 0.10);
+      --razz-tint: rgba(166, 20, 195, 0.06);
+      --violet: #5C2ED4;
+      --grad: linear-gradient(90deg, #5C2ED4 0%, #A614C3 65%);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      font-family: var(--font);
+      color: var(--text);
+      background: var(--bg);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--razz); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Top header */
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 24px;
+    }
+    .home-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--text); text-decoration: none;
+      font-size: 13px; font-weight: 600;
+      padding: 6px 10px; border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      transition: border-color .15s;
+    }
+    .home-btn:hover { border-color: var(--razz); text-decoration: none; }
+    .home-btn svg { width: 14px; height: 14px; }
+    .crumb {
+      font-size: 14px; font-weight: 600; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+      min-width: 0; flex: 1;
+    }
+    .crumb .dot { color: var(--muted); font-weight: 500; }
+    .topbar .actions { display: flex; align-items: center; gap: 8px; }
+    .top-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 600;
+      padding: 7px 12px; border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg); color: var(--text);
+      cursor: pointer; transition: border-color .15s, background .15s;
+    }
+    .top-btn:hover { border-color: var(--razz); }
+    .top-btn.primary {
+      background: var(--grad); color: #fff; border: none;
+      box-shadow: 0 1px 2px rgba(92,46,212,0.25);
+    }
+    .top-btn.primary:hover { filter: brightness(1.06); }
+    .top-btn svg { width: 14px; height: 14px; }
+
+    /* ── Hint strip */
+    .hint {
+      padding: 10px 24px; background: var(--subtle);
+      border-bottom: 1px solid var(--soft-border);
+      font-size: 12px; color: var(--muted);
+    }
+
+    /* ── Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 240px 1fr;
+      gap: 0;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* ── Sidebar nav */
+    aside {
+      position: sticky; top: 97px;
+      align-self: start;
+      height: calc(100vh - 97px);
+      padding: 28px 16px;
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+    }
+    aside .title {
+      font-size: 15px; font-weight: 700; color: var(--text);
+      padding: 0 12px; margin-bottom: 14px;
+    }
+    aside nav { display: flex; flex-direction: column; gap: 2px; }
+    aside nav a {
+      display: block;
+      font-size: 13px; font-weight: 500;
+      padding: 9px 12px;
+      border-radius: 8px;
+      color: var(--text);
+      transition: background .15s, color .15s;
+    }
+    aside nav a:hover { background: var(--razz-tint); text-decoration: none; }
+    aside nav a.active {
+      background: var(--razz); color: #fff; font-weight: 600;
+    }
+    aside nav a.active:hover { background: var(--razz); }
+
+    /* ── Main content */
+    main {
+      padding: 36px 56px 96px;
+      min-width: 0;
+    }
+    .meta {
+      font-size: 12.5px; color: var(--muted); margin-bottom: 28px;
+    }
+    h1 {
+      font-size: 32px; font-weight: 800; line-height: 1.15;
+      margin: 0 0 8px; color: var(--text);
+    }
+    h2 {
+      font-size: 24px; font-weight: 700; line-height: 1.2;
+      margin: 48px 0 16px; color: var(--text);
+      scroll-margin-top: 110px;
+    }
+    h3 {
+      font-size: 16px; font-weight: 700;
+      margin: 28px 0 10px; color: var(--text);
+    }
+    p { margin: 0 0 14px; color: var(--text); }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; }
+    li { margin: 6px 0; color: var(--text); }
+    li strong { color: var(--text); font-weight: 700; }
+    strong { color: var(--text); font-weight: 700; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px; background: var(--subtle);
+      padding: 2px 6px; border-radius: 4px; color: var(--text);
+    }
+    hr {
+      border: none; border-top: 1px solid var(--soft-border);
+      margin: 36px 0;
+    }
+    .divider { border-top: 1px solid var(--soft-border); margin: 32px 0 24px; }
+
+    /* ── Tip callout — razz tint instead of emerald */
+    .tip {
+      display: flex; gap: 12px;
+      padding: 14px 16px;
+      background: var(--razz-tint);
+      border: 1px solid var(--razz-soft);
+      border-radius: 10px;
+      margin: 20px 0;
+    }
+    .tip .label {
+      color: var(--razz); font-weight: 700;
+      font-size: 13px; flex-shrink: 0;
+    }
+    .tip .body { font-size: 13.5px; color: var(--text); line-height: 1.55; }
+
+    /* ── Step list */
+    .steps {
+      list-style: none; counter-reset: step;
+      padding: 0; margin: 20px 0;
+    }
+    .steps > li {
+      counter-increment: step;
+      padding: 14px 16px 14px 56px;
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: var(--bg);
+    }
+    .steps > li::before {
+      content: counter(step);
+      position: absolute;
+      top: 14px; left: 16px;
+      width: 26px; height: 26px;
+      border-radius: 999px;
+      background: var(--razz); color: #fff;
+      font-size: 12.5px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .steps .step-title {
+      font-weight: 700; font-size: 14px; color: var(--text);
+      display: block; margin-bottom: 4px;
+    }
+    .steps .step-body {
+      font-size: 13px; color: var(--muted); line-height: 1.55;
+    }
+
+    /* ── FAQ */
+    details.faq {
+      border-top: 1px solid var(--soft-border);
+      padding: 14px 0;
+    }
+    details.faq:last-of-type { border-bottom: 1px solid var(--soft-border); }
+    details.faq summary {
+      cursor: pointer; list-style: none;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 14px; font-weight: 600; color: var(--text);
+    }
+    details.faq summary::-webkit-details-marker { display: none; }
+    details.faq summary::after {
+      content: "+"; color: var(--muted); font-size: 18px; font-weight: 400;
+      transition: transform .15s;
+    }
+    details.faq[open] summary::after { content: "−"; }
+    details.faq .ans {
+      margin-top: 10px; font-size: 13.5px; color: var(--text); line-height: 1.6;
+    }
+
+    /* ── Get-help panel at end */
+    .help-panel {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+      margin: 24px 0;
+    }
+    .help-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      background: var(--bg);
+      transition: border-color .15s;
+    }
+    .help-card:hover { border-color: var(--razz); }
+    .help-card .lbl {
+      font-size: 11px; font-weight: 700; color: var(--razz);
+      text-transform: uppercase; letter-spacing: .06em;
+      margin-bottom: 6px;
+    }
+    .help-card .ttl { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .help-card .sub { font-size: 12.5px; color: var(--muted); }
+
+    /* ── Mobile */
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 20px; }
+      main { padding: 28px 20px 60px; }
+      .help-panel { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="home-btn" href="/" title="Back to Norbielink">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </a>
+    <div class="crumb">
+      Team Setup Guide
+      <span class="dot">·</span>
+      <span style="color: var(--muted); font-weight: 500;">Norbielink Admin</span>
+    </div>
+    <div class="actions">
+      <button class="top-btn" onclick="copyLink()" id="copyBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span id="copyLbl">Copy link</span>
+      </button>
+      <button class="top-btn primary" onclick="window.print()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+        Print / Save PDF
+      </button>
+    </div>
+  </header>
+
+  <div class="hint">For producers and agency admins · Updated December 2026</div>
+
+  <div class="layout">
+
+    <aside>
+      <div class="title">Team Setup</div>
+      <nav id="toc">
+        <a href="#before-you-start" class="active">Before you start</a>
+        <a href="#quick-start">Quick start</a>
+        <a href="#add-members">Add team members</a>
+        <a href="#roles">Admin vs Producer</a>
+        <a href="#bulk-upload">Bulk upload</a>
+        <a href="#transfer">Transfer books</a>
+        <a href="#remove">Remove or deactivate</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#faq">FAQ</a>
+        <a href="#get-help">Get help</a>
+      </nav>
+    </aside>
+
+    <main>
+      <div class="meta">Version 1.0 · Updated December 18, 2026</div>
+      <h1>Team Setup Guide</h1>
+      <p style="font-size:15px; color: var(--muted); margin-top:8px;">
+        Everything you need to invite users, assign roles, and keep your agency team up to date in Norbielink.
+      </p>
+
+      <div class="divider"></div>
+
+      <!-- ── Before you start -->
+      <h2 id="before-you-start">Before you start</h2>
+      <p>You&rsquo;ll need:</p>
+      <ul>
+        <li>A <strong>Principal</strong> or <strong>Admin</strong> account on your agency</li>
+        <li>The email addresses of everyone you want to invite</li>
+        <li>For bulk upload: a CSV with <code>first_name</code>, <code>last_name</code>, <code>email</code>, <code>role</code> columns</li>
+      </ul>
+      <div class="tip">
+        <span class="label">Tip</span>
+        <span class="body">Only Admins and the Principal can add, edit, or remove users. Producers can view the team but can&rsquo;t change it.</span>
+      </div>
+
+      <!-- ── Quick start -->
+      <h2 id="quick-start">Quick start</h2>
+      <p>Invite your first teammate in under a minute.</p>
+      <ol class="steps">
+        <li>
+          <span class="step-title">Open your agency</span>
+          <span class="step-body">In the sidebar, go to <strong>Admin</strong> → pick your agency from the list.</span>
+        </li>
+        <li>
+          <span class="step-title">Switch to the Users tab</span>
+          <span class="step-body">You&rsquo;ll see your current team, filters, and the <strong>Add New User</strong> button.</span>
+        </li>
+        <li>
+          <span class="step-title">Add a user</span>
+          <span class="step-body">Click <strong>+ Add New User</strong>, fill in name, email, and role, then <strong>Save</strong>.</span>
+        </li>
+        <li>
+          <span class="step-title">They get an invite email</span>
+          <span class="step-body">The invite link expires in 72 hours. If it lapses, open their row and click <strong>Resend invite</strong>.</span>
+        </li>
+      </ol>
+
+      <!-- ── Add members -->
+      <h2 id="add-members">Add team members</h2>
+      <p>Each invite needs a unique email address. One email, one Norbielink account — even if the person works at two agencies, they re-use the same login.</p>
+      <h3>What the invite email contains</h3>
+      <ul>
+        <li>A link to set their password</li>
+        <li>Their assigned role and the agency name</li>
+        <li>A short walkthrough of the next login steps</li>
+      </ul>
+      <div class="tip">
+        <span class="label">Heads-up</span>
+        <span class="body">If the teammate already has a Norbielink account at another agency, they&rsquo;ll join yours as an additional affiliation — they won&rsquo;t need to create a new password.</span>
+      </div>
+
+      <!-- ── Roles -->
+      <h2 id="roles">Admin vs Producer</h2>
+      <p>Pick the role that matches what they&rsquo;ll actually do. You can change it later from their row.</p>
+      <table style="width:100%; border-collapse: collapse; font-size: 13px; margin: 16px 0;">
+        <thead>
+          <tr>
+            <th style="text-align:left; padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight:700;">Capability</th>
+            <th style="text-align:center; padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight:700;">Admin</th>
+            <th style="text-align:center; padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight:700;">Producer</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:9px 12px; border-bottom:1px solid var(--soft-border);">Quote, bind, endorse</td><td style="text-align:center;">✓</td><td style="text-align:center;">✓</td></tr>
+          <tr><td style="padding:9px 12px; border-bottom:1px solid var(--soft-border);">View the full agency book</td><td style="text-align:center;">✓</td><td style="text-align:center;">Own book only</td></tr>
+          <tr><td style="padding:9px 12px; border-bottom:1px solid var(--soft-border);">Add, edit, remove users</td><td style="text-align:center;">✓</td><td style="text-align:center;">—</td></tr>
+          <tr><td style="padding:9px 12px; border-bottom:1px solid var(--soft-border);">View statements &amp; commissions</td><td style="text-align:center;">✓</td><td style="text-align:center;">Own only</td></tr>
+          <tr><td style="padding:9px 12px;">Change agency settings</td><td style="text-align:center;">✓</td><td style="text-align:center;">—</td></tr>
+        </tbody>
+      </table>
+      <div class="tip">
+        <span class="label">Tip</span>
+        <span class="body">There&rsquo;s exactly one <strong>Principal</strong> per agency (the ownership contact). The Principal is always an Admin and can&rsquo;t be downgraded.</span>
+      </div>
+
+      <!-- ── Bulk upload -->
+      <h2 id="bulk-upload">Bulk upload</h2>
+      <p>For 5+ users at once, upload a CSV.</p>
+      <ol class="steps">
+        <li>
+          <span class="step-title">Download the template</span>
+          <span class="step-body">On the Users tab, click <strong>Import Users</strong> → <strong>Download template</strong>.</span>
+        </li>
+        <li>
+          <span class="step-title">Fill it in</span>
+          <span class="step-body">One row per teammate. Role values: <code>admin</code> or <code>producer</code> (lowercase).</span>
+        </li>
+        <li>
+          <span class="step-title">Upload and review</span>
+          <span class="step-body">We&rsquo;ll preview the parsed rows with any warnings (duplicates, missing fields, invalid emails) so you can fix before anyone gets an invite.</span>
+        </li>
+        <li>
+          <span class="step-title">Send invites</span>
+          <span class="step-body">Confirm the list and we&rsquo;ll fan out invite emails in the background.</span>
+        </li>
+      </ol>
+
+      <!-- ── Transfer books -->
+      <h2 id="transfer">Transfer books</h2>
+      <p>When a teammate leaves, their book of business needs an owner before they&rsquo;re deactivated.</p>
+      <ol>
+        <li>Open the departing user&rsquo;s row</li>
+        <li>Click <strong>Transfer book</strong></li>
+        <li>Pick a successor producer — or split across several</li>
+        <li>Review the policy list we&rsquo;ll reassign and confirm</li>
+      </ol>
+      <p>Commissions on already-bound policies follow the transfer. Pending quotes move with the book too.</p>
+
+      <!-- ── Remove -->
+      <h2 id="remove">Remove or deactivate</h2>
+      <h3>Deactivate (keep historical records)</h3>
+      <p>Hides the user from active views but keeps their past activity, quotes, and policies linked. Recommended for departures.</p>
+      <h3>Remove (hard delete)</h3>
+      <p>Only available if the user has no bound policies or active quotes. Use for invites you sent in error.</p>
+
+      <!-- ── Troubleshooting -->
+      <h2 id="troubleshooting">Troubleshooting</h2>
+      <h3>They didn&rsquo;t get the invite email</h3>
+      <ul>
+        <li>Ask them to check Spam / Junk and search for <code>no-reply@norbielink.com</code></li>
+        <li>Allow-list that address in their email server if invites keep landing in Junk</li>
+        <li>From their row, click <strong>Resend invite</strong></li>
+      </ul>
+      <h3>&ldquo;Email already in use&rdquo; error</h3>
+      <p>They already have a Norbielink account. Click <strong>Add to agency</strong> instead of creating a new account.</p>
+      <h3>Role change didn&rsquo;t take effect</h3>
+      <p>They need to sign out and back in once. New permissions take effect on their next login.</p>
+
+      <!-- ── FAQ -->
+      <h2 id="faq">FAQ</h2>
+      <details class="faq">
+        <summary>How many Admins can my agency have?</summary>
+        <div class="ans">As many as you need. Many agencies have 2&ndash;3 (owner, office manager, bookkeeper). There&rsquo;s still only one Principal.</div>
+      </details>
+      <details class="faq">
+        <summary>Can one person be at multiple agencies?</summary>
+        <div class="ans">Yes. They sign in once and switch agencies from the top-right menu. Each agency sets their role independently.</div>
+      </details>
+      <details class="faq">
+        <summary>Does removing a user cancel their policies?</summary>
+        <div class="ans">No. Policies stay active on the agency. Transfer the book first so a producer still owns the renewal.</div>
+      </details>
+      <details class="faq">
+        <summary>Who sees commission statements?</summary>
+        <div class="ans">Admins see the whole agency&rsquo;s. Producers see their own only. The Principal sees everything.</div>
+      </details>
+      <details class="faq">
+        <summary>How do I reset someone&rsquo;s MFA?</summary>
+        <div class="ans">Open their row → <strong>Security</strong> → <strong>Reset MFA</strong>. They&rsquo;ll re-enroll on next login.</div>
+      </details>
+
+      <!-- ── Get help -->
+      <h2 id="get-help">Get help</h2>
+      <p>If you&rsquo;re still stuck after trying the steps above, we&rsquo;re here.</p>
+      <div class="help-panel">
+        <a class="help-card" href="/">
+          <div class="lbl">Submit a ticket</div>
+          <div class="ttl">Reply within 1 business day</div>
+          <div class="sub">Underwriting, billing, or anything else — routed to the right team.</div>
+        </a>
+        <a class="help-card" href="/">
+          <div class="lbl">Schedule a call</div>
+          <div class="ttl">15 min with broker success</div>
+          <div class="sub">Live walkthrough for anything you&rsquo;d rather talk through.</div>
+        </a>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Table of contents: highlight the section currently in view.
+    const links = Array.from(document.querySelectorAll('#toc a'));
+    const map = new Map(links.map(a => [a.getAttribute('href').slice(1), a]));
+    const setActive = id => {
+      links.forEach(a => a.classList.remove('active'));
+      const a = map.get(id);
+      if (a) a.classList.add('active');
+    };
+    const io = new IntersectionObserver(entries => {
+      // Pick the topmost section that is currently intersecting.
+      const visible = entries.filter(e => e.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible.length) setActive(visible[0].target.id);
+    }, { rootMargin: '-100px 0px -60% 0px', threshold: 0 });
+    document.querySelectorAll('main h2[id]').forEach(h => io.observe(h));
+
+    // Smooth scroll + reflect active state on click.
+    links.forEach(a => a.addEventListener('click', e => {
+      const id = a.getAttribute('href').slice(1);
+      const el = document.getElementById(id);
+      if (!el) return;
+      e.preventDefault();
+      history.replaceState(null, '', '#' + id);
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setActive(id);
+    }));
+
+    // Copy-link button.
+    function copyLink() {
+      navigator.clipboard.writeText(window.location.href).then(() => {
+        const lbl = document.getElementById('copyLbl');
+        const prev = lbl.textContent;
+        lbl.textContent = 'Copied';
+        setTimeout(() => { lbl.textContent = prev; }, 1400);
+      });
+    }
+    window.copyLink = copyLink;
+  </script>
+
+</body>
+</html>

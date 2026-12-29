@@ -8183,8 +8183,12 @@ function AgencyDetailView({ agency, isDark, onBack, c, btnGrad, stars, onToggleS
                         <div className="grid grid-cols-3 gap-2">
                           {[
                             { label: "Schedule a call", Icon: CalendarDays, toast: { title: "Schedule a call", description: "Opens a calendar to book time with the support team." } },
-                            { label: "Watch the video", Icon: PlayCircle, href: "/team-setup-walkthrough/index.html?video=1", toast: { title: "Watch the video", description: "Opens the 2-minute team setup walkthrough." } },
-                            { label: "View guide", Icon: ListChecks, href: "/team-setup-walkthrough/index.html", toast: { title: "View guide", description: "Opens the written guide with screenshots." } },
+                            // Video opens the interactive walkthrough that
+                            // used to sit behind "View guide". Guide now
+                            // opens the dedicated, doc-style team-setup
+                            // guide page (TOC sidebar + step-by-step).
+                            { label: "Watch the video", Icon: PlayCircle, href: "/team-setup-walkthrough/index.html", toast: { title: "Watch the video", description: "Opens the team setup walkthrough." } },
+                            { label: "View guide", Icon: ListChecks, href: "/team-setup-guide/index.html", toast: { title: "View guide", description: "Opens the step-by-step team setup guide." } },
                           ].map(({ label, Icon, href, toast }) => (
                             <button key={label} type="button" onClick={() => { if (href) window.open(href, "_blank", "noopener,noreferrer"); else showToast(toast); }}
                               className="flex flex-col items-center justify-center gap-1.5 rounded-lg px-2 py-2.5 text-center cursor-pointer transition-colors"
