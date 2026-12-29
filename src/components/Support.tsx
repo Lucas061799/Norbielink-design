@@ -1642,7 +1642,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                     e.currentTarget.style.backgroundImage = "linear-gradient(to top, rgba(166,20,195,0.08) 0%, rgba(166,20,195,0.01) 100%), linear-gradient(to top, #A614C3 0%, #5C2ED4 100%)";
                     e.currentTarget.style.backgroundOrigin = "border-box";
                     e.currentTarget.style.backgroundClip = "padding-box, border-box";
-                    e.currentTarget.style.boxShadow = "0 0 0 1px rgba(166,20,195,0.25), 0 0 20px rgba(166,20,195,0.18)";
+                    e.currentTarget.style.boxShadow = "0 0 0 1px rgba(166,20,195,0.4), 0 0 34px rgba(166,20,195,0.45)";
                   } else {
                     e.currentTarget.style.borderColor = RAZZ;
                     e.currentTarget.style.boxShadow = "0 6px 20px rgba(166,20,195,0.14)";
