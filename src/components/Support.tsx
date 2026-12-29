@@ -1049,40 +1049,23 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
-        {/* Hero — btis "Built For More" treatment: teal fades into deep navy
-            left-to-right, warm sunset glow in the bottom-left corner, faint
-            technical grid overlay and tiny plus markers scattered across.
-            Reads as a premium branded surface, not a soft lilac card. All
-            foreground elements (title, subtitle, search, chips) go light
-            since the background is dark in both modes. */}
+        {/* Hero — btis "Built For More" artwork cropped to the clean
+            center-right strip. Lucas said to use the image directly
+            instead of recreating its gradient/grid/plus-mark layers in
+            CSS, so the single background-image covers everything. A
+            very subtle dark scrim sits on top to keep title contrast
+            above WCAG AA. */}
         <div className="mb-10 rounded-[28px] overflow-hidden relative"
           onClick={e => e.stopPropagation()}
           style={{
-            background: "linear-gradient(90deg, #1a8a9b 0%, #1a5a9b 35%, #1a2b6e 70%, #0f1a4a 100%)",
+            backgroundImage: "url(/btis-hero.webp)",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundColor: "#0f1a4a",
           }}>
-          {/* Warm sunset glow — sits on top of the base gradient at bottom-
-              left, blends to transparent. */}
+          {/* Subtle dark scrim for text contrast. */}
           <div aria-hidden className="absolute inset-0 pointer-events-none"
-            style={{
-              background: [
-                "radial-gradient(40% 70% at 0% 110%, rgba(255,140,100,0.45), transparent 60%)",
-                "radial-gradient(35% 60% at 10% 95%, rgba(255,180,80,0.3), transparent 55%)",
-                "radial-gradient(45% 55% at 30% 100%, rgba(255,90,140,0.22), transparent 60%)",
-              ].join(", "),
-            }} />
-          {/* Grid overlay — thin white lines on a 40px grid, very low alpha
-              so it reads as a subtle technical texture. */}
-          <div aria-hidden className="absolute inset-0 pointer-events-none"
-            style={{
-              backgroundImage: "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
-              backgroundSize: "40px 40px",
-            }} />
-          {/* Plus markers — SVG tile pattern dropped at low opacity. */}
-          <div aria-hidden className="absolute inset-0 pointer-events-none"
-            style={{
-              backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='none' stroke='rgba(255,255,255,0.18)' stroke-width='1' stroke-linecap='round'><path d='M20 18v6M17 21h6'/><path d='M100 60v6M97 63h6'/><path d='M60 100v6M57 103h6'/></g></svg>\")",
-              backgroundSize: "120px 120px",
-            }} />
+            style={{ background: "linear-gradient(180deg, rgba(10,15,45,0.25) 0%, rgba(10,15,45,0.15) 60%, rgba(10,15,45,0.3) 100%)" }} />
 
           <div className="relative text-center px-6 py-12 sm:py-14 max-w-[680px] mx-auto">
             <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
