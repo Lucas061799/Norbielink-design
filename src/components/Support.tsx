@@ -1129,15 +1129,35 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* Hero search: the gradient border is a static SVG stroke; on
-           top of it a 6%-wide white dash travels around the perimeter
-           via animated stroke-dashoffset (pathLength normalized to 100
-           so the numbers are %). Soft white drop-shadow gives it the
-           "light point" glow. Pauses on focus so typing feels still. */
+        /* White comet. 4 stacked tiny dashes travel the perimeter
+           with the same 9s rotation; the keyframes are staggered via
+           negative animation-delay so each layer sits one step behind
+           the previous. Opacity decays from head to tail, so what you
+           see is a bright point of light followed by a fading trail
+           that trails off into transparency. Pauses on focus. */
         .nl-search-beam { position: relative; }
         .nl-search-ring-spark {
           animation: nl-ring-spark 9s linear infinite;
-          filter: drop-shadow(0 0 3px rgba(255,255,255,0.9));
+          stroke-dashoffset: 0;
+        }
+        .nl-spark-head {
+          opacity: 1;
+          animation-delay: 0s;
+          filter: drop-shadow(0 0 3px rgba(255,255,255,0.95));
+        }
+        .nl-spark-t1 {
+          opacity: 0.65;
+          animation-delay: 0.045s;
+          filter: drop-shadow(0 0 2px rgba(255,255,255,0.7));
+        }
+        .nl-spark-t2 {
+          opacity: 0.35;
+          animation-delay: 0.09s;
+          filter: drop-shadow(0 0 1.5px rgba(255,255,255,0.5));
+        }
+        .nl-spark-t3 {
+          opacity: 0.15;
+          animation-delay: 0.14s;
         }
         @keyframes nl-ring-spark {
           to { stroke-dashoffset: -100; }
@@ -1367,18 +1387,32 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   strokeWidth="1.5"
                   opacity="0.8"
                 />
-                {/* White spark — a short dash with a soft glow that
-                    travels around the perimeter on top of the gradient
-                    border. pathLength=100 keeps the dash math as
-                    percentages regardless of actual input width. */}
-                <rect className="nl-search-ring-spark"
+                {/* White comet: 4 stacked rects, each a tiny dash
+                    traveling the same path with the SAME animation
+                    duration, but staggered via stroke-dashoffset
+                    initial values so one "head" is followed by three
+                    fainter "tail" segments at progressively lower
+                    opacity. Together they read as a point of light
+                    trailing off into nothing. */}
+                <rect className="nl-search-ring-spark nl-spark-head"
                   x="0.75" y="0.75" width="calc(100% - 1.5px)" height="calc(100% - 1.5px)" rx="13.25" ry="13.25"
-                  fill="none"
-                  stroke="#ffffff"
-                  strokeWidth="1.75"
-                  strokeLinecap="round"
-                  pathLength="100"
-                  strokeDasharray="2.5 97.5"
+                  fill="none" stroke="#ffffff" strokeWidth="1.75" strokeLinecap="round"
+                  pathLength="100" strokeDasharray="1.5 98.5"
+                />
+                <rect className="nl-search-ring-spark nl-spark-t1"
+                  x="0.75" y="0.75" width="calc(100% - 1.5px)" height="calc(100% - 1.5px)" rx="13.25" ry="13.25"
+                  fill="none" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"
+                  pathLength="100" strokeDasharray="1.2 98.8"
+                />
+                <rect className="nl-search-ring-spark nl-spark-t2"
+                  x="0.75" y="0.75" width="calc(100% - 1.5px)" height="calc(100% - 1.5px)" rx="13.25" ry="13.25"
+                  fill="none" stroke="#ffffff" strokeWidth="1.5" strokeLinecap="round"
+                  pathLength="100" strokeDasharray="1 99"
+                />
+                <rect className="nl-search-ring-spark nl-spark-t3"
+                  x="0.75" y="0.75" width="calc(100% - 1.5px)" height="calc(100% - 1.5px)" rx="13.25" ry="13.25"
+                  fill="none" stroke="#ffffff" strokeWidth="1.25" strokeLinecap="round"
+                  pathLength="100" strokeDasharray="0.8 99.2"
                 />
               </svg>
 
