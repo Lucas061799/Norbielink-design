@@ -1336,10 +1336,11 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               )}
             </div>
 
-            {/* Popular chips — centered under search. */}
+            {/* Popular chips — centered under search. Light styling in both
+                themes because they sit on the light aurora hero. */}
             <div className="mt-5 flex items-center justify-center gap-2 flex-wrap">
               <span className="text-[10.5px] font-bold uppercase tracking-wider"
-                style={{ color: c.muted }}>
+                style={{ color: "#6B7280" }}>
                 Popular
               </span>
               {["Issue a COI", "Request loss runs", "Check appetite", "Change payment method"].map(term => (
@@ -1348,12 +1349,12 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   className="text-[11.5px] font-medium px-3 py-1.5 rounded-full cursor-pointer outline-none focus:outline-none transition-colors"
                   style={{
                     fontFamily: FONT,
-                    background: c.cardBg,
-                    border: `1px solid ${c.border}`,
-                    color: c.text,
+                    background: "#ffffff",
+                    border: "1px solid #E5E7EB",
+                    color: "#1F2937",
                   }}
                   onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = "#E5E7EB"; e.currentTarget.style.color = "#1F2937"; }}>
                   {term}
                 </button>
               ))}
