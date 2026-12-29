@@ -1839,11 +1839,14 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                         style={{ width: 56, height: 56, background: RAZZ_SOFT, color: RAZZ }}>
                         <Inbox className="w-7 h-7" />
                       </div>
+                      {/* The left pane already says "You haven't submitted
+                          any ticket", so this side pivots to a question —
+                          turns the empty state into an invitation to act. */}
                       <div className="text-[18px] font-bold mb-2" style={{ color: c.text }}>
-                        Nothing here yet
+                        Do you need help?
                       </div>
                       <div className="text-[13px] mb-6 max-w-[320px]" style={{ color: c.muted, lineHeight: 1.6 }}>
-                        When you submit a ticket, it&rsquo;ll show up on the left. Need help now?
+                        Submit a ticket or schedule a call and our team will take it from there.
                       </div>
                       <div className="flex items-center gap-2 flex-wrap justify-center">
                         <button type="button"
