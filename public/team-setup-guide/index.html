@@ -183,6 +183,51 @@
       margin: 36px 0;
     }
     .divider { border-top: 1px solid var(--soft-border); margin: 32px 0 24px; }
+    /* ── Tables */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 16px 0; }
+    thead th {
+      text-align: left; padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 700; color: var(--text);
+    }
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--soft-border);
+      color: var(--text);
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    .col-center { text-align: center; }
+    /* Yes/No markers for capability tables */
+    .yes, .no {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 22px; height: 22px; border-radius: 999px;
+      font-size: 0;
+    }
+    .yes {
+      background: var(--grad);
+      box-shadow: 0 1px 2px rgba(92,46,212,0.25);
+    }
+    .yes::before {
+      content: "";
+      width: 11px; height: 11px;
+      background-color: #fff;
+      -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>") center/contain no-repeat;
+              mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>") center/contain no-repeat;
+    }
+    .no::before {
+      content: "";
+      width: 10px; height: 2px; border-radius: 2px;
+      background: #D1D5DB;
+    }
+    .partial {
+      display: inline-block;
+      font-size: 11.5px; font-weight: 600;
+      color: var(--muted);
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
 
     /* ── Tip callout — framed box with a hairline border and subtle
         tinted background, razz lightbulb icon, bold razz label, body
@@ -418,20 +463,20 @@
       <!-- ── Roles -->
       <h2 id="roles">Admin vs Producer</h2>
       <p>Pick the role that matches what they&rsquo;ll actually do. You can change it later from their row.</p>
-      <table style="width:100%; border-collapse: collapse; font-size: 13px; margin: 16px 0;">
+      <table>
         <thead>
           <tr>
-            <th style="text-align:left; padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight:700;">Capability</th>
-            <th style="text-align:center; padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight:700;">Admin</th>
-            <th style="text-align:center; padding: 10px 12px; border-bottom: 1px solid var(--border); font-weight:700;">Producer</th>
+            <th>Capability</th>
+            <th class="col-center">Admin</th>
+            <th class="col-center">Producer</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td style="padding:9px 12px; border-bottom:1px solid var(--soft-border);">Quote, bind, endorse</td><td style="text-align:center;">✓</td><td style="text-align:center;">✓</td></tr>
-          <tr><td style="padding:9px 12px; border-bottom:1px solid var(--soft-border);">View the full agency book</td><td style="text-align:center;">✓</td><td style="text-align:center;">Own book only</td></tr>
-          <tr><td style="padding:9px 12px; border-bottom:1px solid var(--soft-border);">Add, edit, remove users</td><td style="text-align:center;">✓</td><td style="text-align:center;">—</td></tr>
-          <tr><td style="padding:9px 12px; border-bottom:1px solid var(--soft-border);">View statements &amp; commissions</td><td style="text-align:center;">✓</td><td style="text-align:center;">Own only</td></tr>
-          <tr><td style="padding:9px 12px;">Change agency settings</td><td style="text-align:center;">✓</td><td style="text-align:center;">—</td></tr>
+          <tr><td>Quote, bind, endorse</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="yes" aria-label="Yes"></span></td></tr>
+          <tr><td>View the full agency book</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="partial">Own book only</span></td></tr>
+          <tr><td>Add, edit, remove users</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="no" aria-label="No"></span></td></tr>
+          <tr><td>View statements &amp; commissions</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="partial">Own only</span></td></tr>
+          <tr><td>Change agency settings</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="no" aria-label="No"></span></td></tr>
         </tbody>
       </table>
       <div class="tip">
