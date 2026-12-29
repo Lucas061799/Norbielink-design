@@ -1049,49 +1049,53 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
-        {/* Hero — multi-blob aurora. Instead of a flat linear gradient we
-            layer several large soft-edged radial blobs (pink, lavender, blue-
-            purple, mauve) over a near-white base, like the Untitled UI
-            Support page's watercolor wash. The blobs are offset and sized so
-            no hard color stripe shows through. */}
+        {/* Hero — btis "Built For More" treatment: teal fades into deep navy
+            left-to-right, warm sunset glow in the bottom-left corner, faint
+            technical grid overlay and tiny plus markers scattered across.
+            Reads as a premium branded surface, not a soft lilac card. All
+            foreground elements (title, subtitle, search, chips) go light
+            since the background is dark in both modes. */}
         <div className="mb-10 rounded-[28px] overflow-hidden relative"
           onClick={e => e.stopPropagation()}
           style={{
-            background: isDark
-              ? "#0f0a1c"
-              : "#fafafb",
+            background: "linear-gradient(90deg, #1a8a9b 0%, #1a5a9b 35%, #1a2b6e 70%, #0f1a4a 100%)",
           }}>
+          {/* Warm sunset glow — sits on top of the base gradient at bottom-
+              left, blends to transparent. */}
           <div aria-hidden className="absolute inset-0 pointer-events-none"
             style={{
-              background: isDark
-                ? [
-                    "radial-gradient(60% 55% at 20% 20%, rgba(166,20,195,0.35), transparent 70%)",
-                    "radial-gradient(55% 60% at 85% 25%, rgba(92,46,212,0.35), transparent 70%)",
-                    "radial-gradient(70% 70% at 60% 110%, rgba(193,63,214,0.28), transparent 70%)",
-                    "radial-gradient(50% 50% at 10% 90%, rgba(72,34,140,0.3), transparent 70%)",
-                  ].join(", ")
-                : [
-                    "radial-gradient(55% 55% at 18% 22%, rgba(236,200,250,0.9), transparent 70%)",
-                    "radial-gradient(50% 55% at 82% 18%, rgba(205,180,235,0.85), transparent 70%)",
-                    "radial-gradient(60% 60% at 60% 110%, rgba(230,210,245,0.85), transparent 70%)",
-                    "radial-gradient(45% 55% at 8% 85%, rgba(220,195,240,0.75), transparent 70%)",
-                    "radial-gradient(40% 40% at 95% 75%, rgba(248,230,255,0.8), transparent 70%)",
-                  ].join(", "),
-              filter: "blur(2px)",
+              background: [
+                "radial-gradient(40% 70% at 0% 110%, rgba(255,140,100,0.45), transparent 60%)",
+                "radial-gradient(35% 60% at 10% 95%, rgba(255,180,80,0.3), transparent 55%)",
+                "radial-gradient(45% 55% at 30% 100%, rgba(255,90,140,0.22), transparent 60%)",
+              ].join(", "),
+            }} />
+          {/* Grid overlay — thin white lines on a 40px grid, very low alpha
+              so it reads as a subtle technical texture. */}
+          <div aria-hidden className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage: "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
+              backgroundSize: "40px 40px",
+            }} />
+          {/* Plus markers — SVG tile pattern dropped at low opacity. */}
+          <div aria-hidden className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='none' stroke='rgba(255,255,255,0.18)' stroke-width='1' stroke-linecap='round'><path d='M20 18v6M17 21h6'/><path d='M100 60v6M97 63h6'/><path d='M60 100v6M57 103h6'/></g></svg>\")",
+              backgroundSize: "120px 120px",
             }} />
 
           <div className="relative text-center px-6 py-12 sm:py-14 max-w-[680px] mx-auto">
             <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
-              style={{ color: isDark ? "#ffffff" : "#1a0f2e" }}>
+              style={{ color: "#ffffff" }}>
               Support &amp; Documentation
             </h1>
             <p className="text-[13.5px] sm:text-[14px] mt-2 mb-6"
-              style={{ color: isDark ? "rgba(255,255,255,0.78)" : "rgba(26,15,46,0.72)" }}>
+              style={{ color: "rgba(255,255,255,0.78)" }}>
               Stuck on something or getting started? Our team is here to help.
             </p>
             <div className="relative w-full max-w-[520px] mx-auto" onClick={e => e.stopPropagation()}>
               <Search className="w-[18px] h-[18px] absolute left-5 top-1/2 -translate-y-1/2 z-10 pointer-events-none"
-                style={{ color: isDark ? "rgba(255,255,255,0.7)" : "rgba(26,15,46,0.55)" }} strokeWidth={2.2} />
+                style={{ color: "rgba(255,255,255,0.7)" }} strokeWidth={2.2} />
               <input
                 type="search"
                 placeholder="Search"
@@ -1102,17 +1106,15 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 className="w-full outline-none focus:outline-none font-medium"
                 style={{
                   fontFamily: FONT,
-                  background: isDark ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.75)",
+                  background: "rgba(255,255,255,0.12)",
                   backdropFilter: "blur(12px)",
                   WebkitBackdropFilter: "blur(12px)",
-                  border: `1px solid ${isDark ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.8)"}`,
-                  color: isDark ? "#ffffff" : "#1a0f2e",
+                  border: "1px solid rgba(255,255,255,0.22)",
+                  color: "#ffffff",
                   padding: "14px 20px 14px 48px",
                   borderRadius: 999,
                   fontSize: 14,
-                  boxShadow: isDark
-                    ? "0 8px 24px rgba(0,0,0,0.3)"
-                    : "0 8px 24px rgba(92,46,212,0.12)",
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.25)",
                 }}
               />
 
@@ -1270,12 +1272,10 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               )}
             </div>
 
-            {/* Popular chips, restyled for the gradient background: translucent
-                glass surface so they read against the aurora rather than
-                clashing with it. */}
+            {/* Popular chips — translucent glass on the dark gradient. */}
             <div className="mt-6 flex items-center justify-center gap-2 flex-wrap">
               <span className="text-[10.5px] font-bold uppercase tracking-wider"
-                style={{ color: isDark ? "rgba(255,255,255,0.6)" : "rgba(26,15,46,0.55)" }}>
+                style={{ color: "rgba(255,255,255,0.65)" }}>
                 Popular
               </span>
               {["Issue a COI", "Request loss runs", "Check appetite", "Change payment method"].map(term => (
@@ -1284,18 +1284,14 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   className="text-[11.5px] font-medium px-3 py-1.5 rounded-full cursor-pointer outline-none focus:outline-none transition-colors"
                   style={{
                     fontFamily: FONT,
-                    background: isDark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.6)",
+                    background: "rgba(255,255,255,0.1)",
                     backdropFilter: "blur(8px)",
                     WebkitBackdropFilter: "blur(8px)",
-                    border: `1px solid ${isDark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.7)"}`,
-                    color: isDark ? "#ffffff" : "#1a0f2e",
+                    border: "1px solid rgba(255,255,255,0.2)",
+                    color: "#ffffff",
                   }}
-                  onMouseEnter={e => {
-                    e.currentTarget.style.background = isDark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.9)";
-                  }}
-                  onMouseLeave={e => {
-                    e.currentTarget.style.background = isDark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.6)";
-                  }}>
+                  onMouseEnter={e => { e.currentTarget.style.background = "rgba(255,255,255,0.18)"; }}
+                  onMouseLeave={e => { e.currentTarget.style.background = "rgba(255,255,255,0.1)"; }}>
                   {term}
                 </button>
               ))}
