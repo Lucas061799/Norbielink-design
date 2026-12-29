@@ -1073,20 +1073,29 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
-        {/* Hero — magazine split. Left column has title / subtitle / search
-            on a solid navy field; right column holds the btis artwork
-            framed inside its own rounded tile so it sits as a self-contained
-            decorative panel (no cover-stretching). */}
+        {/* Hero — btis artwork used directly as the hero's background at
+            its natural proportions. A left-to-right dark scrim masks the
+            "Built For More" copy baked into the left side of the image so
+            only its gradient + grid texture reads through under our own
+            title and search. */}
         <div className="mb-5 rounded-[28px] overflow-hidden relative"
           onClick={e => e.stopPropagation()}
-          style={{ background: "#0a1038" }}>
-          {/* Very soft base glow on the left so the solid navy isn't dead. */}
+          style={{
+            backgroundImage: "url(/btis-hero.webp)",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundColor: "#0a1038",
+          }}>
+          {/* Strong left-side scrim, fades into transparent on the right so
+              the artwork keeps breathing where there is no text. */}
           <div aria-hidden className="absolute inset-0 pointer-events-none"
-            style={{ background: "radial-gradient(60% 80% at 10% 20%, rgba(90,120,220,0.15), transparent 60%)" }} />
+            style={{
+              background: "linear-gradient(90deg, rgba(10,16,56,0.92) 0%, rgba(10,16,56,0.8) 30%, rgba(10,16,56,0.5) 55%, rgba(10,16,56,0.15) 80%, transparent 100%)",
+            }} />
 
-          <div className="relative flex items-stretch gap-6 px-8 sm:px-10 py-10 sm:py-11">
-            {/* Left: copy + search */}
-            <div className="flex-1 flex flex-col justify-center min-w-0">
+          <div className="relative flex items-stretch px-8 sm:px-10 py-10 sm:py-11">
+            {/* Left: copy + search sits on the dark scrim area. */}
+            <div className="flex-1 flex flex-col justify-center min-w-0 max-w-[560px]">
               <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
                 style={{ color: "#ffffff" }}>
                 Support &amp; Documentation
@@ -1298,31 +1307,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             </div>
             </div>
 
-            {/* Right: framed btis artwork — not stretched, lives in its own
-                rounded tile with its natural aspect preserved. */}
-            <div className="hidden md:block flex-shrink-0 relative"
-              style={{
-                width: 240,
-                borderRadius: 20,
-                overflow: "hidden",
-                border: "1px solid rgba(255,255,255,0.1)",
-                backgroundImage: "url(/btis-hero.webp)",
-                backgroundSize: "cover",
-                backgroundPosition: "center",
-              }}>
-              {/* Mini scrim so the glyphs don't fight any future overlay. */}
-              <div aria-hidden className="absolute inset-0"
-                style={{ background: "linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.2) 100%)" }} />
-              {/* "View btis" or similar link bottom-right corner. */}
-              <a href="https://www.btisinc.com" target="_blank" rel="noopener noreferrer"
-                className="absolute bottom-3 right-3 inline-flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1 rounded-full outline-none focus:outline-none transition-colors"
-                style={{ color: "#ffffff", background: "rgba(0,0,0,0.3)", border: "1px solid rgba(255,255,255,0.22)", backdropFilter: "blur(6px)" }}
-                onMouseEnter={e => (e.currentTarget.style.background = "rgba(0,0,0,0.5)")}
-                onMouseLeave={e => (e.currentTarget.style.background = "rgba(0,0,0,0.3)")}>
-                About btis
-                <ArrowUpRight className="w-3 h-3" strokeWidth={2.4} />
-              </a>
-            </div>
           </div>
         </div>
 
