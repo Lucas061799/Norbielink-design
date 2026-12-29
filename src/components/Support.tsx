@@ -1123,28 +1123,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* Hero search: a full razz→magenta gradient stroke border, with
-           a small white "spark" that slowly travels around on top. The
-           gradient layer stays put; only the 10%-wide white dash moves,
-           so it reads as a highlight gliding along the border instead
-           of the whole ring slithering like a snake. 7s cycle keeps it
-           calm. Pauses on focus and hides the spark. */
+        /* Hero search: a Gemini-style multi-color gradient border whose
+           orientation rotates via SMIL animateTransform on the inline
+           SVG linearGradient. No spark, no drop-shadow glow — the whole
+           ring just drifts through the color wheel smoothly. The SMIL
+           animation is on the <linearGradient>, not the CSS, so it's
+           entirely driven by the browser's SVG timeline. */
         .nl-search-beam { position: relative; }
-        .nl-search-ring-spark {
-          stroke-dashoffset: 0;
-          animation: nl-ring-spark 7s linear infinite;
-          filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.85));
-        }
-        @keyframes nl-ring-spark {
-          to { stroke-dashoffset: -100; }
-        }
-        .nl-search-beam:focus-within .nl-search-ring-spark {
-          animation-play-state: paused;
-          opacity: 0;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .nl-search-ring-spark { animation: none; opacity: 0; }
-        }
 
         /* Any icon tagged with .nl-static-beam picks up the static
            razz→magenta gradient stroke — used on the topic page's
@@ -1338,26 +1323,32 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               <svg className="nl-search-ring absolute inset-0 w-full h-full pointer-events-none z-[2] overflow-visible"
                 preserveAspectRatio="none" aria-hidden="true">
                 <defs>
-                  <linearGradient id="nl-search-ring-grad" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0"   stopColor="#5C2ED4" />
-                    <stop offset="0.5" stopColor="#E63EC8" />
-                    <stop offset="1"   stopColor="#A614C3" />
+                  {/* Gemini-style: a 5-stop multi-color gradient whose
+                      ORIENTATION rotates. The stroke paint picks up
+                      different colors across the border as the gradient
+                      angle changes — reads as a smooth color drift
+                      around the perimeter, no spark, no flash. */}
+                  <linearGradient id="nl-search-ring-grad" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0"    stopColor="#4F7EF0" />
+                    <stop offset="0.25" stopColor="#A614C3" />
+                    <stop offset="0.5"  stopColor="#E63EC8" />
+                    <stop offset="0.75" stopColor="#5C2ED4" />
+                    <stop offset="1"    stopColor="#4F7EF0" />
+                    <animateTransform
+                      attributeName="gradientTransform"
+                      type="rotate"
+                      from="0 0.5 0.5"
+                      to="360 0.5 0.5"
+                      dur="10s"
+                      repeatCount="indefinite"
+                    />
                   </linearGradient>
                 </defs>
                 <rect className="nl-search-ring-base"
                   x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="13" ry="13"
                   fill="none"
                   stroke="url(#nl-search-ring-grad)"
-                  strokeWidth="2"
-                />
-                <rect className="nl-search-ring-spark"
-                  x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="13" ry="13"
-                  fill="none"
-                  stroke="#ffffff"
-                  strokeWidth="2"
-                  pathLength="100"
-                  strokeDasharray="10 90"
-                  strokeLinecap="round"
+                  strokeWidth="1.5"
                 />
               </svg>
 
