@@ -9,6 +9,7 @@ import {
   Check, X, ArrowUpRight,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { guideSlug } from "@/lib/guideSlug";
 
 const FONT = "var(--font-montserrat), Montserrat, sans-serif";
 const RAZZ = "#A614C3";
@@ -893,7 +894,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   {filteredGuides.map((g, i) => (
                     <div key={g.title} style={{ borderTop: i === 0 ? "none" : `1px solid ${c.border}` }}>
                       <a
-                        href={g.href || "/team-setup-guide/index.html"}
+                        href={g.href || `/guides/${guideSlug(g.title)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left cursor-pointer transition-colors outline-none focus:outline-none no-underline"
@@ -1369,7 +1370,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   {allGuideMatches.map(({ topicTitle, guide }) => (
                     <a
                       key={`${topicTitle}-${guide.title}`}
-                      href={guide.href || "/team-setup-guide/index.html"}
+                      href={guide.href || `/guides/${guideSlug(guide.title)}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors outline-none focus:outline-none no-underline"

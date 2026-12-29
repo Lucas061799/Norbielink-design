@@ -1,0 +1,354 @@
+/* Scoped under .nl-guide so it can't leak into the dashboard shell when
+   someone opens a guide in-tab (though the Support page uses target="_blank"). */
+
+.nl-guide {
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --subtle-bg: #f9fafb;
+  --razz: #a614c3;
+  --razz-soft: rgba(166, 20, 195, 0.1);
+  --razz-grad: linear-gradient(90deg, #5c2ed4 0%, #a614c3 65%);
+
+  font-family: var(--font-montserrat), Montserrat, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: #ffffff;
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+.nl-guide * { box-sizing: border-box; }
+
+/* ── Topbar ────────────────────────────────────────────────────────────── */
+.nl-topbar {
+  position: sticky;
+  top: 0;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+}
+.nl-topbar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 28px;
+  min-height: 44px;
+}
+.nl-topbar-crumb {
+  border-top: 1px solid var(--border);
+  padding: 8px 28px;
+  min-height: 36px;
+}
+.nl-brand {
+  display: inline-block;
+}
+.nl-brand img {
+  height: 14px;
+  width: auto;
+  display: block;
+}
+.nl-powered {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.nl-powered strong {
+  color: var(--text);
+  font-weight: 700;
+}
+.nl-crumb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.nl-crumb a {
+  color: var(--muted);
+  text-decoration: none;
+}
+.nl-crumb a:hover {
+  color: var(--text);
+}
+.nl-crumb strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ── Hint strip ────────────────────────────────────────────────────────── */
+.nl-hint {
+  padding: 10px 28px;
+  font-size: 11.5px;
+  color: var(--muted);
+  background: var(--subtle-bg);
+  border-bottom: 1px solid var(--border);
+  letter-spacing: 0.01em;
+}
+
+/* ── Layout ────────────────────────────────────────────────────────────── */
+.nl-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+}
+@media (max-width: 760px) {
+  .nl-layout { grid-template-columns: 1fr; }
+}
+
+.nl-aside {
+  border-right: 1px solid var(--border);
+  background: #ffffff;
+}
+.nl-nav {
+  position: sticky;
+  top: 90px;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nl-nav-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  padding: 0 10px 8px;
+}
+.nl-nav-link {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border-left: 2px solid transparent;
+  transition: color 0.15s, background 0.15s, border-color 0.15s;
+}
+.nl-nav-link:hover {
+  color: var(--text);
+  background: var(--subtle-bg);
+}
+.nl-nav-link.active {
+  color: var(--razz);
+  background: var(--razz-soft);
+  border-left-color: var(--razz);
+  font-weight: 600;
+}
+
+/* ── Main content ──────────────────────────────────────────────────────── */
+.nl-main {
+  padding: 64px 48px 96px 96px;
+  max-width: 868px;
+}
+@media (max-width: 760px) {
+  .nl-main { padding: 32px 20px 64px; }
+}
+.nl-meta {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  margin-bottom: 14px;
+}
+.nl-title {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  line-height: 1.2;
+  margin: 0;
+}
+.nl-intro {
+  font-size: 15px;
+  color: var(--muted);
+  margin: 10px 0 0;
+  line-height: 1.6;
+}
+.nl-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 32px 0;
+}
+
+.nl-main h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 40px 0 16px;
+  letter-spacing: -0.005em;
+}
+.nl-main h3 {
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 24px 0 8px;
+}
+.nl-main p {
+  font-size: 14.5px;
+  color: var(--text);
+  margin: 10px 0;
+  line-height: 1.6;
+}
+.nl-main strong { color: var(--text); font-weight: 600; }
+.nl-main em { font-style: italic; color: var(--text); }
+.nl-main code {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12.5px;
+  padding: 1.5px 6px;
+  background: var(--subtle-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text);
+}
+
+/* ── Steps ─────────────────────────────────────────────────────────────── */
+.nl-steps {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+  counter-reset: none;
+}
+.nl-steps li {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: flex-start;
+}
+.nl-steps li:last-child { border-bottom: none; }
+
+.nl-step-num {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--razz-soft);
+  color: var(--razz);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.nl-step-body { flex: 1; min-width: 0; padding-top: 4px; }
+.nl-step-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+.nl-step-text {
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.nl-step-text strong { color: var(--text); font-weight: 600; }
+
+/* ── Tip callout ───────────────────────────────────────────────────────── */
+.nl-tip {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--subtle-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 24px 0;
+}
+.nl-tip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--razz);
+  font-weight: 700;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+.nl-tip-label svg {
+  width: 14px;
+  height: 14px;
+}
+.nl-tip-body {
+  font-size: 13.5px;
+  color: var(--text);
+  line-height: 1.55;
+}
+.nl-tip-body strong { font-weight: 600; }
+
+/* ── FAQ accordion ─────────────────────────────────────────────────────── */
+.nl-faq {
+  border-bottom: 1px solid var(--border);
+  padding: 14px 0;
+}
+.nl-faq summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.nl-faq summary::-webkit-details-marker { display: none; }
+.nl-faq summary::after {
+  content: "+";
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1;
+}
+.nl-faq[open] summary::after { content: "−"; }
+.nl-faq-ans {
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--text);
+  line-height: 1.6;
+}
+.nl-faq-ans strong { font-weight: 600; }
+
+/* ── Get-help CTA bar ──────────────────────────────────────────────────── */
+.nl-getback {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--subtle-bg);
+  margin-top: 20px;
+}
+.nl-getback-copy { flex: 1; min-width: 0; }
+.nl-getback-title { font-size: 14px; font-weight: 700; color: var(--text); }
+.nl-getback-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.nl-getback-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  background: var(--razz-grad);
+  color: #ffffff;
+  text-decoration: none;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(166, 20, 195, 0.22);
+  transition: filter 0.15s;
+}
+.nl-getback-cta:hover { filter: brightness(1.06); }
+.nl-getback-cta svg { width: 14px; height: 14px; }
+
+.nl-foot {
+  margin-top: 40px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--muted);
+}
