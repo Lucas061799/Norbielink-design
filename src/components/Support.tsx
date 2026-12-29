@@ -1123,28 +1123,27 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* Flowing stroke-only beam around the hero search. An SVG <rect>
-           is painted ONLY as a stroke (fill=none), so there's no fill
-           layer sitting behind the input — the input's glass bg stays
-           pure. A short razz→magenta dash travels around the perimeter
-           via animated stroke-dashoffset (pathLength is normalized to
-           100 so the dash math is percentages). Pauses on focus. */
+        /* Hero search: a full razz→magenta gradient stroke border, with
+           a small white "spark" that slowly travels around on top. The
+           gradient layer stays put; only the 10%-wide white dash moves,
+           so it reads as a highlight gliding along the border instead
+           of the whole ring slithering like a snake. 7s cycle keeps it
+           calm. Pauses on focus and hides the spark. */
         .nl-search-beam { position: relative; }
-        .nl-search-ring rect {
+        .nl-search-ring-spark {
           stroke-dashoffset: 0;
-          animation: nl-ring-travel 3s linear infinite;
-          filter: drop-shadow(0 0 4px rgba(230, 62, 200, 0.55));
+          animation: nl-ring-spark 7s linear infinite;
+          filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.85));
         }
-        @keyframes nl-ring-travel {
+        @keyframes nl-ring-spark {
           to { stroke-dashoffset: -100; }
         }
-        .nl-search-beam:focus-within .nl-search-ring rect {
+        .nl-search-beam:focus-within .nl-search-ring-spark {
           animation-play-state: paused;
-          stroke-dasharray: 100 0;
-          filter: none;
+          opacity: 0;
         }
         @media (prefers-reduced-motion: reduce) {
-          .nl-search-ring rect { animation: none; stroke-dasharray: 100 0; }
+          .nl-search-ring-spark { animation: none; opacity: 0; }
         }
 
         /* Any icon tagged with .nl-static-beam picks up the static
@@ -1329,12 +1328,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   display: "block",
                 }}
               />
-              {/* Decorative stroke-only ring. SVG <rect> is painted ONLY
-                  as a 2 px stroke (no fill), so there's nothing behind
-                  the input to leak through its glass bg. stroke-dasharray
-                  + animated stroke-dashoffset moves a bright razz→magenta
-                  segment around the perimeter. pathLength normalizes to
-                  100 so the dash numbers are percentages. */}
+              {/* Two stroke layers:
+                  • Bottom rect — the FULL razz→magenta gradient border,
+                    continuous, no dash. That's the ambient color.
+                  • Top rect — a small white segment that travels around
+                    on top via animated stroke-dashoffset, acting as a
+                    highlight gliding over the gradient. Nothing filled,
+                    so the input's glass stays clean. */}
               <svg className="nl-search-ring absolute inset-0 w-full h-full pointer-events-none z-[2] overflow-visible"
                 preserveAspectRatio="none" aria-hidden="true">
                 <defs>
@@ -1344,13 +1344,19 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                     <stop offset="1"   stopColor="#A614C3" />
                   </linearGradient>
                 </defs>
-                <rect
+                <rect className="nl-search-ring-base"
                   x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="13" ry="13"
                   fill="none"
                   stroke="url(#nl-search-ring-grad)"
                   strokeWidth="2"
+                />
+                <rect className="nl-search-ring-spark"
+                  x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="13" ry="13"
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="2"
                   pathLength="100"
-                  strokeDasharray="22 78"
+                  strokeDasharray="10 90"
                   strokeLinecap="round"
                 />
               </svg>
