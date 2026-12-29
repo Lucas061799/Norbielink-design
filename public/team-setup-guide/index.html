@@ -405,9 +405,8 @@
         <a href="#add-members">Add team members</a>
         <a href="#roles">Admin vs Non-Admin</a>
         <a href="#bulk-upload">Bulk upload</a>
-        <a href="#transfer">Transfer books</a>
-        <a href="#remove">Remove or deactivate</a>
-        <a href="#troubleshooting">Troubleshooting</a>
+        <a href="#manage">Edit and manage users</a>
+        <a href="#leaving">When someone leaves</a>
         <a href="#faq">FAQ</a>
         <a href="#get-help">Get help</a>
       </nav>
@@ -426,54 +425,52 @@
       <h2 id="before-you-start">Before you start</h2>
       <p>You&rsquo;ll need:</p>
       <ul>
-        <li>A <strong>Principal</strong> or <strong>Admin</strong> account on your agency</li>
-        <li>The email addresses of everyone you want to invite</li>
-        <li>For bulk upload: a CSV with <code>first_name</code>, <code>last_name</code>, <code>email</code>, <code>role</code> columns</li>
+        <li>The <strong>Admin</strong> hat on the agency you&rsquo;re editing (the Principal always has it)</li>
+        <li>The first name, last name, and email of everyone you want to invite</li>
       </ul>
       <div class="tip">
         <span class="label">Tip</span>
-        <span class="body">Only users with the <strong>Admin</strong> role (and the Principal) can add, edit, or remove users. Everyone else can view the team but can&rsquo;t change it.</span>
+        <span class="body">Users without the Admin hat can view the team, but only Admins can add, edit, reassign, or deactivate users.</span>
       </div>
 
       <!-- ── Quick start -->
       <h2 id="quick-start">Quick start</h2>
-      <p>Invite your first teammate in under a minute.</p>
+      <p>Add your first teammate.</p>
       <ol class="steps">
         <li>
-          <span class="step-title">Open your agency</span>
-          <span class="step-body">In the sidebar, go to <strong>Admin</strong> → pick your agency from the list.</span>
+          <span class="step-title">Open the agency</span>
+          <span class="step-body">In the sidebar, go to <strong>Admin</strong> and pick the agency from the list.</span>
         </li>
         <li>
           <span class="step-title">Switch to the Users tab</span>
-          <span class="step-body">You&rsquo;ll see your current team, filters, and the <strong>Add New User</strong> button.</span>
+          <span class="step-body">You&rsquo;ll see the current team and the <strong>Add New User</strong> and <strong>Import Users</strong> buttons.</span>
         </li>
         <li>
-          <span class="step-title">Add a user</span>
-          <span class="step-body">Click <strong>+ Add New User</strong>, fill in name, email, and role, then <strong>Save</strong>.</span>
+          <span class="step-title">Add New User</span>
+          <span class="step-body">Click <strong>+ Add New User</strong>, fill in name, email, and job title, then save.</span>
         </li>
         <li>
-          <span class="step-title">They get an invite email</span>
-          <span class="step-body">The invite link expires in 72 hours. If it lapses, open their row and click <strong>Resend invite</strong>.</span>
+          <span class="step-title">They verify with a code</span>
+          <span class="step-body">The new user gets an invitation email and verifies with a code before they can sign in.</span>
         </li>
       </ol>
 
       <!-- ── Add members -->
       <h2 id="add-members">Add team members</h2>
-      <p>Each invite needs a unique email address. One email, one Norbielink account — even if the person works at two agencies, they re-use the same login.</p>
-      <h3>What the invite email contains</h3>
+      <p>Each user needs a unique email address. One email, one Norbielink account.</p>
+      <h3>What the invitation email does</h3>
       <ul>
-        <li>A link to set their password</li>
-        <li>Their assigned role and the agency name</li>
-        <li>A short walkthrough of the next login steps</li>
+        <li>Carries a one-time code the user enters on first sign-in</li>
+        <li>Routes them to set a password for their new account</li>
       </ul>
       <div class="tip">
         <span class="label">Heads-up</span>
-        <span class="body">If the teammate already has a Norbielink account at another agency, they&rsquo;ll join yours as an additional affiliation — they won&rsquo;t need to create a new password.</span>
+        <span class="body">If the user didn&rsquo;t get the invitation, ask them to check Junk / Spam first. If it&rsquo;s still missing, click the <strong>&hellip;</strong> on their row and pick <strong>Resend Invitation</strong>.</span>
       </div>
 
       <!-- ── Roles -->
       <h2 id="roles">Admin vs Non-Admin</h2>
-      <p>Everyone on the agency is a producer; <strong>Admin</strong> is a second hat you can give a producer on top of that. The table below is about who has the Admin hat, not about a job title &mdash; a Producer who also holds Admin sees the Admin column.</p>
+      <p>Everyone on the agency is a producer; <strong>Admin</strong> is a second hat you can give a producer on top of that. The table below is about who has the Admin hat, not about a job title &mdash; a producer who also holds Admin sees the Admin column.</p>
       <table>
         <thead>
           <tr>
@@ -485,90 +482,100 @@
         <tbody>
           <tr><td>Quote, bind, endorse</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="yes" aria-label="Yes"></span></td></tr>
           <tr><td>View the full agency book</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="yes" aria-label="Yes"></span></td></tr>
-          <tr><td>Add, edit, remove users</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="no" aria-label="No"></span></td></tr>
+          <tr><td>Add, edit, deactivate users</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="no" aria-label="No"></span></td></tr>
           <tr><td>View statements &amp; commissions</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="no" aria-label="No"></span></td></tr>
           <tr><td>Change agency settings</td><td class="col-center"><span class="yes" aria-label="Yes"></span></td><td class="col-center"><span class="no" aria-label="No"></span></td></tr>
         </tbody>
       </table>
       <div class="tip">
         <span class="label">Tip</span>
-        <span class="body">There&rsquo;s exactly one <strong>Principal</strong> per agency (the ownership contact). The Principal is always an Admin and can&rsquo;t be downgraded.</span>
+        <span class="body">There is exactly one <strong>Principal</strong> per agency. The Principal is always an Admin.</span>
       </div>
+
+      <h3>Giving or removing the Admin hat</h3>
+      <p>On the Users tab, each row has an admin toggle. Click it to grant the Admin hat; click again to turn it off. The change takes effect on their next sign-in.</p>
 
       <!-- ── Bulk upload -->
       <h2 id="bulk-upload">Bulk upload</h2>
-      <p>For 5+ users at once, upload a CSV.</p>
+      <p>For more than a few users at once, upload a spreadsheet.</p>
       <ol class="steps">
         <li>
-          <span class="step-title">Download the template</span>
-          <span class="step-body">On the Users tab, click <strong>Import Users</strong> → <strong>Download template</strong>.</span>
+          <span class="step-title">Open Import Users</span>
+          <span class="step-body">On the Users tab, click <strong>Import Users</strong>.</span>
         </li>
         <li>
-          <span class="step-title">Fill it in</span>
-          <span class="step-body">One row per teammate. Role values: <code>admin</code> or <code>producer</code> (lowercase).</span>
+          <span class="step-title">Download Excel Template</span>
+          <span class="step-body">In the Import panel, click <strong>Download Excel Template</strong> and fill it in — one row per user.</span>
         </li>
         <li>
-          <span class="step-title">Upload and review</span>
-          <span class="step-body">We&rsquo;ll preview the parsed rows with any warnings (duplicates, missing fields, invalid emails) so you can fix before anyone gets an invite.</span>
+          <span class="step-title">Upload the file</span>
+          <span class="step-body">Drop the file back in. Norbielink previews the rows and flags any issues (duplicates, invalid emails, missing fields) so you can fix them before anyone gets invited.</span>
         </li>
         <li>
-          <span class="step-title">Send invites</span>
-          <span class="step-body">Confirm the list and we&rsquo;ll fan out invite emails in the background.</span>
+          <span class="step-title">Confirm and send</span>
+          <span class="step-body">Confirm the list and invitations go out in the background.</span>
         </li>
       </ol>
 
-      <!-- ── Transfer books -->
-      <h2 id="transfer">Transfer books</h2>
-      <p>When a teammate leaves, their book of business needs an owner before they&rsquo;re deactivated.</p>
-      <ol>
-        <li>Open the departing user&rsquo;s row</li>
-        <li>Click <strong>Transfer book</strong></li>
-        <li>Pick a successor producer — or split across several</li>
-        <li>Review the policy list we&rsquo;ll reassign and confirm</li>
-      </ol>
-      <p>Commissions on already-bound policies follow the transfer. Pending quotes move with the book too.</p>
-
-      <!-- ── Remove -->
-      <h2 id="remove">Remove or deactivate</h2>
-      <h3>Deactivate (keep historical records)</h3>
-      <p>Hides the user from active views but keeps their past activity, quotes, and policies linked. Recommended for departures.</p>
-      <h3>Remove (hard delete)</h3>
-      <p>Only available if the user has no bound policies or active quotes. Use for invites you sent in error.</p>
-
-      <!-- ── Troubleshooting -->
-      <h2 id="troubleshooting">Troubleshooting</h2>
-      <h3>They didn&rsquo;t get the invite email</h3>
+      <!-- ── Edit & manage -->
+      <h2 id="manage">Edit and manage users</h2>
+      <p>Most row-level actions live behind the <strong>&hellip;</strong> button at the end of a user&rsquo;s row.</p>
       <ul>
-        <li>Ask them to check Spam / Junk and search for <code>no-reply@norbielink.com</code></li>
-        <li>Allow-list that address in their email server if invites keep landing in Junk</li>
-        <li>From their row, click <strong>Resend invite</strong></li>
+        <li><strong>Edit User</strong> &mdash; update name, email, or <strong>Job title</strong> (via the dropdown).</li>
+        <li><strong>Resend Invitation</strong> &mdash; for users who haven&rsquo;t received or still haven&rsquo;t accepted theirs.</li>
+        <li><strong>Reset Password</strong> &mdash; emails the user a password reset link.</li>
+        <li><strong>Unlock User</strong> &mdash; use when a user has been locked out of their account.</li>
+        <li><strong>Reassign Accounts</strong> &mdash; hand this user&rsquo;s clients and policies off to another producer on the agency.</li>
+        <li><strong>Deactivate User</strong> &mdash; use when someone leaves. Reassign their accounts first.</li>
       </ul>
-      <h3>&ldquo;Email already in use&rdquo; error</h3>
-      <p>They already have a Norbielink account. Click <strong>Add to agency</strong> instead of creating a new account.</p>
-      <h3>Role change didn&rsquo;t take effect</h3>
-      <p>They need to sign out and back in once. New permissions take effect on their next login.</p>
 
-      <!-- ── FAQ -->
+      <!-- ── Someone leaving -->
+      <h2 id="leaving">When someone leaves</h2>
+      <p>Hand their accounts off first, then deactivate.</p>
+      <ol class="steps">
+        <li>
+          <span class="step-title">Reassign their accounts</span>
+          <span class="step-body">On their row, click <strong>&hellip;</strong> → <strong>Reassign Accounts</strong> and pick the producer who will own their clients going forward.</span>
+        </li>
+        <li>
+          <span class="step-title">Deactivate the user</span>
+          <span class="step-body">Back on the row menu, click <strong>Deactivate User</strong>. Their account is retired but their historical activity stays linked to the agency.</span>
+        </li>
+      </ol>
+
+      <!-- ── FAQ — grounded in the actual in-app FAQ copy -->
       <h2 id="faq">FAQ</h2>
       <details class="faq">
-        <summary>How many Admins can my agency have?</summary>
-        <div class="ans">As many as you need. Many agencies have 2&ndash;3 (owner, office manager, bookkeeper). There&rsquo;s still only one Principal.</div>
+        <summary>What happens after I add a user?</summary>
+        <div class="ans">They get an invitation email, verify with a code, then set a password. After that they can sign in.</div>
       </details>
       <details class="faq">
-        <summary>Can one person be at multiple agencies?</summary>
-        <div class="ans">Yes. They sign in once and switch agencies from the top-right menu. Each agency sets their role independently.</div>
+        <summary>Can I bulk upload users?</summary>
+        <div class="ans">Yes &mdash; click <strong>Import Users</strong>. For best results, click <strong>Download Excel Template</strong> first and fill it in.</div>
       </details>
       <details class="faq">
-        <summary>Does removing a user cancel their policies?</summary>
-        <div class="ans">No. Policies stay active on the agency. Transfer the book first so a producer still owns the renewal.</div>
+        <summary>They didn&rsquo;t get the invitation email</summary>
+        <div class="ans">Ask them to check their Junk or Spam folder first. Still nothing? On their row, click the <strong>&hellip;</strong> menu and pick <strong>Resend Invitation</strong>.</div>
+      </details>
+      <details class="faq">
+        <summary>How do I make someone an Admin?</summary>
+        <div class="ans">Click the admin icon on their row. Click it again to turn Admin off.</div>
+      </details>
+      <details class="faq">
+        <summary>How do I change someone&rsquo;s job title?</summary>
+        <div class="ans">On their row, click <strong>&hellip;</strong> → <strong>Edit User</strong>, then pick from the <strong>Job title</strong> dropdown.</div>
+      </details>
+      <details class="faq">
+        <summary>Someone forgot their password or is locked out</summary>
+        <div class="ans">On their row, click <strong>&hellip;</strong> → <strong>Reset Password</strong> to email them a reset link, or <strong>Unlock User</strong> if they&rsquo;re locked out.</div>
+      </details>
+      <details class="faq">
+        <summary>Someone left the agency</summary>
+        <div class="ans">On their row, click <strong>&hellip;</strong> → <strong>Reassign Accounts</strong> to hand off their clients, then <strong>Deactivate User</strong>.</div>
       </details>
       <details class="faq">
         <summary>Who sees commission statements?</summary>
-        <div class="ans">Only users with the <strong>Admin</strong> role (and the Principal, who is always an Admin) can view commission statements. A producer who isn&rsquo;t an admin won&rsquo;t see the statements screen at all &mdash; give them the Admin role on their row if they need access.</div>
-      </details>
-      <details class="faq">
-        <summary>How do I reset someone&rsquo;s MFA?</summary>
-        <div class="ans">Open their row → <strong>Security</strong> → <strong>Reset MFA</strong>. They&rsquo;ll re-enroll on next login.</div>
+        <div class="ans">Only users with the <strong>Admin</strong> hat (including the Principal) can view commission statements. Non-admins don&rsquo;t see the statements screen. Give them the Admin hat if they need access.</div>
       </details>
 
       <!-- ── Get help -->
