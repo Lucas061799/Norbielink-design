@@ -15,6 +15,10 @@ const FONT = "var(--font-montserrat), Montserrat, sans-serif";
 const RAZZ = "#A614C3";
 const RAZZ_SOFT = "rgba(166,20,195,0.10)";
 const RAZZ_GRAD = "linear-gradient(90deg, #5C2ED4 0%, #A614C3 65%)";
+// Teal accent used in dark mode for ticket IDs / avatars / links inside
+// the tickets modal — reads clearer than razz on the near-black panel.
+const TEAL = "#2DD4BF";
+const TEAL_SOFT = "rgba(45,212,191,0.14)";
 
 type Department = "Underwriting" | "Billing" | "Claims" | "Policy Services" | "Technical" | "General" | "Other";
 type Priority = "Low" | "Medium" | "High" | "Urgent";
@@ -33,6 +37,8 @@ interface Ticket {
   department: Department;
   openedAt: string;
   updated: string;
+  // Days-ago integer used by the Your-tickets modal time filter (All / 7d / 30d / 90d).
+  updatedDays: number;
   status: TicketStatus;
   nextStep: string;
   assignee: { name: string; team: string; email: string; initials: string };
@@ -49,6 +55,7 @@ const MOCK_TICKETS: Ticket[] = [
     department: "Billing",
     openedAt: "Opened Dec 7, 2026",
     updated: "2h ago",
+    updatedDays: 0,
     status: "In progress",
     nextStep: "Billing team working on it",
     assignee: { name: "Jamie Doherty", team: "Billing", email: "jamie.d@btis.com", initials: "JD" },
@@ -65,6 +72,7 @@ const MOCK_TICKETS: Ticket[] = [
     department: "Policy Services",
     openedAt: "Opened Dec 5, 2026",
     updated: "Yesterday",
+    updatedDays: 1,
     status: "Awaiting reply",
     nextStep: "Awaiting your reply",
     assignee: { name: "Priya Shah", team: "Policy Services", email: "priya.s@btis.com", initials: "PS" },
@@ -81,6 +89,7 @@ const MOCK_TICKETS: Ticket[] = [
     department: "Underwriting",
     openedAt: "Opened Dec 1, 2026",
     updated: "3d ago",
+    updatedDays: 3,
     status: "Resolved",
     nextStep: "Closed — requoted on alternate program",
     assignee: { name: "Marcus Lee", team: "Underwriting", email: "marcus.l@btis.com", initials: "ML" },
@@ -97,6 +106,7 @@ const MOCK_TICKETS: Ticket[] = [
     department: "Technical",
     openedAt: "Opened Nov 25, 2026",
     updated: "1w ago",
+    updatedDays: 7,
     status: "Resolved",
     nextStep: "Closed — resolved",
     assignee: { name: "Alex Kim", team: "Technical", email: "alex.k@btis.com", initials: "AK" },
@@ -111,6 +121,7 @@ const MOCK_TICKETS: Ticket[] = [
     department: "Policy Services",
     openedAt: "Opened Nov 18, 2026",
     updated: "2w ago",
+    updatedDays: 14,
     status: "Resolved",
     nextStep: "Closed — answered",
     assignee: { name: "Priya Shah", team: "Policy Services", email: "priya.s@btis.com", initials: "PS" },
@@ -493,6 +504,9 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   // Your-tickets two-pane modal (list on the left, detail on the right).
   const [ticketsOpen, setTicketsOpen] = useState(false);
   const [ticketsSelectedId, setTicketsSelectedId] = useState<string | null>(null);
+  const [ticketsSearch, setTicketsSearch] = useState("");
+  // null = all time; otherwise a days threshold (7 / 30 / 90) for the time filter.
+  const [ticketsRange, setTicketsRange] = useState<number | null>(null);
 
   // FAQ + help toast — first question expanded by default.
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
@@ -1618,19 +1632,14 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 }}
                 onMouseEnter={e => {
                   if (isDark) {
-                    // Hover follows the Figma spec Lucas sent, with the
-                    // direction fixed to bottom→top (vertical) and softened
-                    // so the razz doesn't look like a solid block:
-                    //   Fill: linear-gradient to top from #A614C3 (razz at
-                    //         the bottom) to #2A1C46 (navy at the top),
-                    //         smooth interpolation across the whole card.
-                    //   Border: 1.2px linear-gradient to top from #A614C3
-                    //         (razz bottom) to #5C2ED4 (blue-violet top) —
-                    //         the 'glow stroke', following the same bottom-
-                    //         up direction.
-                    //   Shadow: razz bloom at ~34 px blur so the card lifts.
+                    // Hover: razz wash at 20%→5% alpha layered on top of
+                    // the solid cardBg so the navy still reads through —
+                    // a soft rising glow instead of a solid razz block.
+                    // The border is still a razz→blue-violet gradient via
+                    // background-clip, bottom→top direction.
                     e.currentTarget.style.border = "1.2px solid transparent";
-                    e.currentTarget.style.backgroundImage = "linear-gradient(to top, #A614C3 0%, #2A1C46 100%), linear-gradient(to top, #A614C3 0%, #5C2ED4 100%)";
+                    e.currentTarget.style.backgroundColor = c.cardBg;
+                    e.currentTarget.style.backgroundImage = "linear-gradient(to top, rgba(166,20,195,0.20) 0%, rgba(166,20,195,0.05) 100%), linear-gradient(to top, #A614C3 0%, #5C2ED4 100%)";
                     e.currentTarget.style.backgroundOrigin = "border-box";
                     e.currentTarget.style.backgroundClip = "padding-box, border-box";
                     e.currentTarget.style.boxShadow = "0 0 0 1px rgba(166,20,195,0.4), 0 0 34px rgba(166,20,195,0.45)";
@@ -1678,7 +1687,36 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           ticket's detail. Default-selects the first ticket on open so the
           right pane is never empty. */}
       {ticketsOpen && (() => {
-        const selected = MOCK_TICKETS.find(t => t.id === ticketsSelectedId) ?? MOCK_TICKETS[0];
+        // Filter ticket list by search query (id / subject / assignee name)
+        // and by the time filter chip; selection falls back to the first
+        // visible ticket when the current selection filters out.
+        const q = ticketsSearch.trim().toLowerCase();
+        const filteredTickets = MOCK_TICKETS.filter(t => {
+          if (ticketsRange != null && t.updatedDays > ticketsRange) return false;
+          if (!q) return true;
+          return (
+            t.id.toLowerCase().includes(q) ||
+            t.subject.toLowerCase().includes(q) ||
+            t.assignee.name.toLowerCase().includes(q)
+          );
+        });
+        const selected =
+          filteredTickets.find(t => t.id === ticketsSelectedId) ??
+          filteredTickets[0] ??
+          MOCK_TICKETS.find(t => t.id === ticketsSelectedId) ??
+          MOCK_TICKETS[0];
+        // In dark mode the inside of this modal accents in teal instead
+        // of razz — ticket IDs, the inbox icon, the avatar, the email
+        // link, the paperclip — so the content reads brighter on the
+        // near-black panel. Light mode stays razz.
+        const accent = isDark ? TEAL : RAZZ;
+        const accentSoft = isDark ? TEAL_SOFT : RAZZ_SOFT;
+        const rangeChips: { label: string; days: number | null }[] = [
+          { label: "All",  days: null },
+          { label: "7d",   days: 7 },
+          { label: "30d",  days: 30 },
+          { label: "90d",  days: 90 },
+        ];
         return (
           <div className="fixed inset-0 z-[70] flex items-center justify-center p-6"
             onClick={() => setTicketsOpen(false)}>
@@ -1694,18 +1732,69 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               }}
               onClick={e => e.stopPropagation()}>
 
-              {/* Left pane — ticket list */}
+              {/* Left pane — ticket list. No status pills here (the right
+                  pane already shows status), and no 3-px active rail — the
+                  bg swap alone marks the active row, cleaner this way. */}
               <div className="flex flex-col flex-shrink-0"
                 style={{ width: 300, borderRight: `1px solid ${c.border}`, background: c.hoverBg }}>
-                <div className="px-5 py-4 flex items-center gap-2 flex-shrink-0"
-                  style={{ borderBottom: `1px solid ${c.border}` }}>
-                  <Inbox className="w-4 h-4" style={{ color: RAZZ }} />
+                <div className="px-5 pt-4 pb-3 flex items-center gap-2 flex-shrink-0">
+                  <Inbox className="w-4 h-4" style={{ color: accent }} />
                   <h3 className="text-[14px] font-semibold" style={{ color: c.text }}>Your tickets</h3>
                   <span className="ml-auto text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
-                    style={{ background: RAZZ_SOFT, color: RAZZ }}>{MOCK_TICKETS.length}</span>
+                    style={{ background: accentSoft, color: accent }}>{filteredTickets.length}</span>
+                </div>
+
+                {/* Search + time range filter — so this stays usable once the
+                    agent has more than a handful of tickets. */}
+                <div className="px-4 pb-3 flex flex-col gap-2 flex-shrink-0"
+                  style={{ borderBottom: `1px solid ${c.border}` }}>
+                  <div className="relative">
+                    <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                      style={{ color: c.muted }} strokeWidth={2.2} />
+                    <input
+                      type="search"
+                      value={ticketsSearch}
+                      onChange={e => setTicketsSearch(e.target.value)}
+                      placeholder="Search tickets"
+                      className="w-full outline-none focus:outline-none text-[12px]"
+                      style={{
+                        fontFamily: FONT,
+                        background: c.cardBg,
+                        border: `1px solid ${c.border}`,
+                        color: c.text,
+                        padding: "6px 10px 6px 28px",
+                        borderRadius: 8,
+                      }}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {rangeChips.map(chip => {
+                      const on = ticketsRange === chip.days;
+                      return (
+                        <button key={chip.label} type="button"
+                          onClick={() => setTicketsRange(chip.days)}
+                          className="text-[10.5px] font-medium cursor-pointer outline-none focus:outline-none transition-colors"
+                          style={{
+                            fontFamily: FONT,
+                            background: on ? accentSoft : "transparent",
+                            color: on ? accent : c.muted,
+                            border: `1px solid ${on ? accent : c.border}`,
+                            padding: "3px 10px",
+                            borderRadius: 999,
+                          }}>
+                          {chip.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
                 <div className="flex-1 overflow-y-auto">
-                  {MOCK_TICKETS.map(t => {
+                  {filteredTickets.length === 0 && (
+                    <div className="px-5 py-8 text-center text-[11.5px]" style={{ color: c.muted }}>
+                      No tickets match that filter.
+                    </div>
+                  )}
+                  {filteredTickets.map(t => {
                     const active = selected?.id === t.id;
                     return (
                       <button key={t.id}
@@ -1714,18 +1803,12 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                         style={{
                           borderTop: `1px solid ${c.border}`,
                           background: active ? c.cardBg : "transparent",
-                          borderLeft: `3px solid ${active ? RAZZ : "transparent"}`,
                           padding: "12px 16px",
                         }}
                         onMouseEnter={e => { if (!active) e.currentTarget.style.background = isDark ? "rgba(255,255,255,0.03)" : "#F3F4F6"; }}
                         onMouseLeave={e => { if (!active) e.currentTarget.style.background = "transparent"; }}>
-                        <div className="flex items-center justify-between gap-2 mb-1">
-                          <span className="text-[11px] font-semibold" style={{ color: RAZZ }}>{t.id}</span>
-                          <span className="inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-[2px] rounded-md whitespace-nowrap"
-                            style={{ fontFamily: FONT, background: c.subtleBg, color: c.text, border: `1px solid ${c.border}` }}>
-                            <span className="w-1.5 h-1.5 rounded-full" style={{ background: STATUS_COLORS[t.status] }} />
-                            {t.status}
-                          </span>
+                        <div className="mb-1">
+                          <span className="text-[11px] font-semibold" style={{ color: accent }}>{t.id}</span>
                         </div>
                         <div className="text-[12.5px] font-medium leading-snug" style={{ color: c.text }}>{t.subject}</div>
                         <div className="text-[10.5px] mt-1" style={{ color: c.muted }}>{t.assignee.name} · {t.updated}</div>
@@ -1740,7 +1823,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 <div className="px-6 pt-5 pb-4 flex items-start justify-between gap-3 flex-shrink-0"
                   style={{ borderBottom: `1px solid ${c.border}` }}>
                   <div className="min-w-0">
-                    <div className="text-[11.5px] font-semibold mb-1" style={{ color: RAZZ }}>{selected?.id}</div>
+                    <div className="text-[11.5px] font-semibold mb-1" style={{ color: accent }}>{selected?.id}</div>
                     <h3 className="text-[15px] font-semibold leading-tight" style={{ color: c.text }}>{selected?.subject}</h3>
                     <div className="text-[11.5px] mt-1.5" style={{ color: c.muted }}>
                       {selected?.openedAt} · {selected?.department}
