@@ -457,23 +457,6 @@ const STATUS_COLORS: Record<TicketStatus, string> = {
   "Awaiting reply":  "#A614C3",
 };
 
-/** General FAQs — shown on the Support home page below Quickfind.
- *  Cross-topic, most-asked questions. Keep short so the accordion
- *  stays scannable. */
-const GENERAL_FAQS: { q: string; a: string }[] = [
-  { q: "How do I invite a teammate to Norbielink?",
-    a: "Open Agencies → pick your agency → Users tab → Add New User. Fill in name, email, and role (Admin or Non-Admin). The invitation email goes out automatically with a sign-in link." },
-  { q: "Can I bind a quote directly in Norbielink?",
-    a: "Yes — from any indicated quote, click Request to Bind. Norbielink routes the request to the market; you'll see the policy number land under Policies once the carrier finalizes." },
-  { q: "Where can I see carrier commission?",
-    a: "Reports → Commissions shows paid and unpaid commission by period, by carrier, and by writing producer. Export as CSV from the top-right." },
-  { q: "How do I issue a Certificate of Insurance?",
-    a: "From the policy page, click Certificates → New COI. Pick the holder, coverage lines, and additional insured language, then email or download the ACORD 25." },
-  { q: "What happens on renewal?",
-    a: "60 days before the expiration date Norbielink flags the policy under Renewals, pulls the quote back with the carrier, and shows the new premium. You review, then Accept or Re-market." },
-  { q: "How do I reset another user's password?",
-    a: "Admins open Agencies → Users → row's three-dot menu → Reset Password. The user receives a one-time reset link valid for 24 hours." },
-];
 
 export default function Support({ isDark = false, onNavigate }: { isDark?: boolean; onNavigate?: (page: string) => void }) {
   const goToLearningCenter = () => onNavigate?.("Tools & Resources · Learning Center");
@@ -510,9 +493,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   // Your-tickets two-pane modal (list on the left, detail on the right).
   const [ticketsOpen, setTicketsOpen] = useState(false);
   const [ticketsSelectedId, setTicketsSelectedId] = useState<string | null>(null);
-
-  // General FAQs accordion (home page section below Quickfind).
-  const [generalFaqOpen, setGeneralFaqOpen] = useState<number | null>(0);
 
   // FAQ + help toast — first question expanded by default.
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
@@ -1640,44 +1620,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           </div>
         </div>
 
-        {/* General FAQs — expandable accordion of the most common questions
-            across the product. Lives below Quickfind so a user who didn't
-            find their topic can skim common answers without picking a
-            section first. Independent of the per-topic FAQ lists. */}
-        <div className="mt-10">
-          <div className="mb-5">
-            <h2 className="text-[22px] font-bold" style={{ color: c.text }}>General FAQs</h2>
-            <p className="text-[13px] mt-1" style={{ color: c.muted }}>Answers to the questions we hear most often. Open a row for the full response.</p>
-          </div>
-          <div className="rounded-2xl overflow-hidden"
-            style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}>
-            {GENERAL_FAQS.map((qa, i) => {
-              const open = generalFaqOpen === i;
-              return (
-                <div key={qa.q}
-                  style={{ borderTop: i === 0 ? "none" : `1px solid ${c.border}` }}>
-                  <button type="button"
-                    onClick={() => setGeneralFaqOpen(open ? null : i)}
-                    className="w-full text-left flex items-center gap-3 cursor-pointer outline-none focus:outline-none transition-colors"
-                    style={{ background: "transparent", padding: "16px 20px" }}
-                    onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                    onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[13.5px] font-semibold" style={{ color: c.text }}>{qa.q}</div>
-                    </div>
-                    <ChevronDown className="w-4 h-4 flex-shrink-0" strokeWidth={2.2}
-                      style={{ color: c.muted, transform: open ? "rotate(180deg)" : "none", transition: "transform 0.15s" }} />
-                  </button>
-                  {open && (
-                    <div className="px-5 pb-5 pt-0" style={{ color: c.muted }}>
-                      <div className="text-[12.5px] leading-relaxed">{qa.a}</div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
         </>
         )}
       </div>
