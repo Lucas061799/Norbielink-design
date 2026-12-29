@@ -1049,23 +1049,43 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }} onClick={closeAllInPage}>
       <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
 
-        {/* Hero — single centered column: title, subtitle, search, then a
-            footer row that pairs the Popular chips with the two human-contact
-            actions. The old two-column split made the right-hand Submit /
-            Schedule cards feel disconnected from the search intent; this
-            keeps them close to the search while compressing their visual
-            weight so the eye lands on the input first. */}
-        <div className="pt-6 pb-8 mb-2" onClick={e => e.stopPropagation()}>
-          <div className="max-w-[760px] mx-auto text-center">
-            <h1 className="text-[28px] font-bold leading-tight" style={{ color: c.text }}>How can we help?</h1>
-            <p className="text-[14px] mt-2 mb-5" style={{ color: c.muted }}>
-              Search our help center, browse by topic below, or get in touch with the right team.
+        {/* Hero — soft razz-aurora gradient panel inspired by the Untitled UI
+            Support & Documentation treatment Lucas shared: large centered
+            title, warm subtitle, glass-morphic search sitting on the gradient.
+            Everything else (Popular chips, Submit / Schedule, topic grid)
+            lives in the plain-background area below so the eye lands on the
+            search input first. */}
+        <div className="mb-8 rounded-[28px] overflow-hidden relative"
+          onClick={e => e.stopPropagation()}
+          style={{
+            background: isDark
+              ? "linear-gradient(135deg, #1a0f2e 0%, #2d1a4a 45%, #3a1f52 100%)"
+              : "linear-gradient(135deg, #f0e0fa 0%, #d9b9ee 45%, #b78fde 100%)",
+          }}>
+          {/* Aurora radial overlays — two offset highlights give the hero a
+              subtle shimmer without needing a background image. */}
+          <div aria-hidden className="absolute inset-0 pointer-events-none"
+            style={{
+              background: isDark
+                ? "radial-gradient(1200px 400px at 85% -10%, rgba(166,20,195,0.35), transparent 60%), radial-gradient(900px 350px at 10% 110%, rgba(92,46,212,0.3), transparent 55%)"
+                : "radial-gradient(1200px 400px at 85% -10%, rgba(255,255,255,0.5), transparent 60%), radial-gradient(900px 350px at 10% 110%, rgba(166,20,195,0.18), transparent 55%)",
+            }} />
+
+          <div className="relative text-center px-6 py-14 sm:py-16 max-w-[720px] mx-auto">
+            <h1 className="text-[36px] sm:text-[44px] font-bold leading-[1.05] tracking-tight"
+              style={{ color: isDark ? "#ffffff" : "#1a0f2e" }}>
+              Support &amp; Documentation
+            </h1>
+            <p className="text-[15px] sm:text-[16px] mt-4 mb-7"
+              style={{ color: isDark ? "rgba(255,255,255,0.78)" : "rgba(26,15,46,0.72)" }}>
+              Stuck on something or getting started? Our team is here to help.
             </p>
-            <div className="relative w-full" onClick={e => e.stopPropagation()}>
-              <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 z-10 pointer-events-none" style={{ color: c.text }} strokeWidth={2.2} />
+            <div className="relative w-full max-w-[520px] mx-auto" onClick={e => e.stopPropagation()}>
+              <Search className="w-[18px] h-[18px] absolute left-5 top-1/2 -translate-y-1/2 z-10 pointer-events-none"
+                style={{ color: isDark ? "rgba(255,255,255,0.7)" : "rgba(26,15,46,0.55)" }} strokeWidth={2.2} />
               <input
                 type="search"
-                placeholder="Start typing your question..."
+                placeholder="Search"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 onFocus={() => setSearchFocused(true)}
@@ -1073,13 +1093,17 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 className="w-full outline-none focus:outline-none font-medium"
                 style={{
                   fontFamily: FONT,
-                  background: c.cardBg,
-                  border: `1px solid ${showSearchPanel ? RAZZ : c.border}`,
-                  color: c.text,
-                  padding: "14px 18px 14px 44px",
+                  background: isDark ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.75)",
+                  backdropFilter: "blur(12px)",
+                  WebkitBackdropFilter: "blur(12px)",
+                  border: `1px solid ${isDark ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.8)"}`,
+                  color: isDark ? "#ffffff" : "#1a0f2e",
+                  padding: "14px 20px 14px 48px",
                   borderRadius: 999,
                   fontSize: 14,
-                  boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)",
+                  boxShadow: isDark
+                    ? "0 8px 24px rgba(0,0,0,0.3)"
+                    : "0 8px 24px rgba(92,46,212,0.12)",
                 }}
               />
 
@@ -1237,47 +1261,62 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               )}
             </div>
 
-            {/* Popular searches + human-contact actions, on one centered row.
-                Popular chips carry the self-serve path; the two pill buttons
-                on the right give the "I just need to talk to someone" exit
-                without taking up the right rail. */}
-            <div className="mt-4 flex items-center justify-center gap-2 flex-wrap">
-              <span className="text-[10.5px] font-bold uppercase tracking-wider" style={{ color: c.muted }}>
+            {/* Popular chips, restyled for the gradient background: translucent
+                glass surface so they read against the aurora rather than
+                clashing with it. */}
+            <div className="mt-6 flex items-center justify-center gap-2 flex-wrap">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider"
+                style={{ color: isDark ? "rgba(255,255,255,0.6)" : "rgba(26,15,46,0.55)" }}>
                 Popular
               </span>
               {["Issue a COI", "Request loss runs", "Check appetite", "Change payment method"].map(term => (
                 <button key={term} type="button"
                   onClick={() => { setSearchQuery(term); setSearchFocused(false); setSearchPage(0); }}
-                  className="text-[11.5px] font-medium px-2.5 py-1 rounded-full cursor-pointer outline-none focus:outline-none transition-colors"
-                  style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.text }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
+                  className="text-[11.5px] font-medium px-3 py-1.5 rounded-full cursor-pointer outline-none focus:outline-none transition-colors"
+                  style={{
+                    fontFamily: FONT,
+                    background: isDark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.6)",
+                    backdropFilter: "blur(8px)",
+                    WebkitBackdropFilter: "blur(8px)",
+                    border: `1px solid ${isDark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.7)"}`,
+                    color: isDark ? "#ffffff" : "#1a0f2e",
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.background = isDark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.9)";
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.background = isDark ? "rgba(255,255,255,0.08)" : "rgba(255,255,255,0.6)";
+                  }}>
                   {term}
                 </button>
               ))}
             </div>
-
-            <div className="mt-4 flex items-center justify-center gap-2 flex-wrap">
-              <button type="button"
-                onClick={e => { e.stopPropagation(); openTicket(); }}
-                className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-colors"
-                style={{ background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "7px 14px", borderRadius: 999 }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
-                <FileText className="w-3.5 h-3.5" strokeWidth={2.2} />
-                Submit a ticket
-              </button>
-              <button type="button"
-                onClick={e => { e.stopPropagation(); openScheduleFor(); }}
-                className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white cursor-pointer outline-none focus:outline-none transition-[filter]"
-                style={{ background: RAZZ_GRAD, border: "none", padding: "7px 14px", borderRadius: 999, boxShadow: "0 3px 10px rgba(166,20,195,0.22)" }}
-                onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.06)")}
-                onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
-                <CalendarDays className="w-3.5 h-3.5" strokeWidth={2.2} />
-                Schedule a call
-              </button>
-            </div>
           </div>
+        </div>
+
+        {/* Human-contact actions — compact row just under the hero. Lives on
+            the plain page background so Submit / Schedule read as a secondary
+            path, with the gradient hero carrying the primary self-serve focus. */}
+        <div className="mb-8 flex items-center justify-center gap-2 flex-wrap" onClick={e => e.stopPropagation()}>
+          <span className="text-[12px]" style={{ color: c.muted }}>Need a person?</span>
+          <button type="button"
+            onClick={e => { e.stopPropagation(); openTicket(); }}
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-colors"
+            style={{ background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "7px 14px", borderRadius: 999 }}
+            onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
+            onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
+            <FileText className="w-3.5 h-3.5" strokeWidth={2.2} />
+            Submit a ticket
+          </button>
+          <button type="button"
+            onClick={e => { e.stopPropagation(); openScheduleFor(); }}
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-white cursor-pointer outline-none focus:outline-none transition-[filter]"
+            style={{ background: RAZZ_GRAD, border: "none", padding: "7px 14px", borderRadius: 999, boxShadow: "0 3px 10px rgba(166,20,195,0.22)" }}
+            onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.06)")}
+            onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
+            <CalendarDays className="w-3.5 h-3.5" strokeWidth={2.2} />
+            Schedule a call
+          </button>
         </div>
 
         {/* Search-results view — replaces the normal two-column home grid
@@ -1497,54 +1536,57 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
         {!inSearchMode && (
         <div className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
 
-          {/* Left — Browse help by topic */}
-          <div className="rounded-2xl px-6 py-5"
-            style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}
-            onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-1 gap-3">
-              <div className="flex items-center gap-2">
-                <HelpCircle className="w-4 h-4" style={{ color: RAZZ }} />
-                <h2 className="text-[15px] font-semibold" style={{ color: c.text }}>Browse help by topic</h2>
-              </div>
+          {/* Quickfind answers — Untitled-UI-style centered tile grid instead
+              of the old framed card with left-aligned rows. Each tile stands
+              on its own with a centered icon, title, and one-line blurb.
+              Section header sits above the grid, not inside a wrapping card,
+              so the grid feels like a page section not a widget. */}
+          <div onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-5 gap-3">
+              <h2 className="text-[22px] font-bold" style={{ color: c.text }}>Quickfind answers</h2>
               <div className="flex items-center gap-3">
                 {helpToast && (
                   <span className="text-[12px] font-medium" style={{ color: RAZZ }}>{helpToast}</span>
                 )}
-                {/* Only surface "View more" when the Topic Center would show
-                    something extra. With the home grid uncapped (all topics
-                    visible) the button is hidden so it never opens a page
-                    that's a duplicate of what's already on screen. */}
                 {HELP_TOPICS.length > HOME_TOPIC_LIMIT && (
                   <button type="button" onClick={openTopicCenter}
-                    className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none whitespace-nowrap"
+                    className="text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none whitespace-nowrap"
                     style={{ color: RAZZ, background: "transparent", border: "none" }}>
-                    View more →
+                    View more &rarr;
                   </button>
                 )}
               </div>
             </div>
-            <p className="text-[12px] mb-4" style={{ color: c.muted }}>
-              Pick a topic to see guides, videos, and common questions.
-            </p>
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {HELP_TOPICS.slice(0, HOME_TOPIC_LIMIT).map(({ title, blurb, Icon }) => (
                 <button
                   key={title}
                   type="button"
                   onClick={() => openTopic(title)}
-                  className="text-left rounded-xl p-4 flex items-start gap-3 cursor-pointer transition-colors outline-none focus:outline-none"
-                  style={{ background: c.cardBg, border: `1px solid ${c.border}` }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; }}>
-                  <div className="rounded-lg flex items-center justify-center flex-shrink-0"
-                    style={{ width: 36, height: 36, background: RAZZ_SOFT }}>
-                    <Icon className="w-[18px] h-[18px]" style={{ color: RAZZ }} strokeWidth={2} />
+                  className="text-center rounded-2xl p-5 flex flex-col items-center gap-2.5 cursor-pointer transition-all outline-none focus:outline-none"
+                  style={{
+                    background: c.cardBg,
+                    border: `1px solid ${c.border}`,
+                    boxShadow: isDark ? "none" : "0 1px 2px rgba(15,23,42,0.03)",
+                  }}
+                  onMouseEnter={e => {
+                    e.currentTarget.style.borderColor = RAZZ;
+                    e.currentTarget.style.boxShadow = isDark
+                      ? "0 4px 12px rgba(166,20,195,0.2)"
+                      : "0 6px 20px rgba(166,20,195,0.14)";
+                    e.currentTarget.style.transform = "translateY(-1px)";
+                  }}
+                  onMouseLeave={e => {
+                    e.currentTarget.style.borderColor = c.border;
+                    e.currentTarget.style.boxShadow = isDark ? "none" : "0 1px 2px rgba(15,23,42,0.03)";
+                    e.currentTarget.style.transform = "translateY(0)";
+                  }}>
+                  <div className="rounded-xl flex items-center justify-center"
+                    style={{ width: 44, height: 44, background: RAZZ_SOFT, border: `1px solid ${isDark ? "rgba(166,20,195,0.25)" : "rgba(166,20,195,0.15)"}` }}>
+                    <Icon className="w-[20px] h-[20px]" style={{ color: RAZZ }} strokeWidth={2} />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[13.5px] font-semibold leading-tight" style={{ color: c.text }}>{title}</div>
-                    <div className="text-[11.5px] mt-1 leading-snug" style={{ color: c.muted }}>{blurb}</div>
-                  </div>
+                  <div className="text-[13.5px] font-semibold" style={{ color: c.text }}>{title}</div>
+                  <div className="text-[11.5px] leading-snug" style={{ color: c.muted }}>{blurb}</div>
                 </button>
               ))}
             </div>
