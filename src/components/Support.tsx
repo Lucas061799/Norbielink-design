@@ -216,6 +216,11 @@ const HELP_TOPICS: HelpTopic[] = [
   { title: "Reports & Commissions", blurb: "Pull the reports your accounting team needs.",            Icon: BarChart3    },
 ];
 const TOPIC_PICKER_OPTIONS = ["General question", ...HELP_TOPICS.map(t => t.title)];
+// How many topics to render on the Support home grid. The "View more"
+// button only appears when HELP_TOPICS.length exceeds this — right now
+// everything fits, so the button stays hidden and we don't open a Topic
+// Center that would just mirror what's already on screen.
+const HOME_TOPIC_LIMIT = 10;
 
 // Per-topic drill-down: clicking a tile opens a scoped page with just this
 // topic's guides, videos, and FAQs — not the full Learning Center.
@@ -1465,11 +1470,17 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 {helpToast && (
                   <span className="text-[12px] font-medium" style={{ color: RAZZ }}>{helpToast}</span>
                 )}
-                <button type="button" onClick={openTopicCenter}
-                  className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none whitespace-nowrap"
-                  style={{ color: RAZZ, background: "transparent", border: "none" }}>
-                  View more →
-                </button>
+                {/* Only surface "View more" when the Topic Center would show
+                    something extra. With the home grid uncapped (all topics
+                    visible) the button is hidden so it never opens a page
+                    that's a duplicate of what's already on screen. */}
+                {HELP_TOPICS.length > HOME_TOPIC_LIMIT && (
+                  <button type="button" onClick={openTopicCenter}
+                    className="text-[12px] font-semibold cursor-pointer outline-none focus:outline-none whitespace-nowrap"
+                    style={{ color: RAZZ, background: "transparent", border: "none" }}>
+                    View more →
+                  </button>
+                )}
               </div>
             </div>
             <p className="text-[12px] mb-4" style={{ color: c.muted }}>
@@ -1477,15 +1488,15 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {HELP_TOPICS.map(({ title, blurb, Icon }) => (
+              {HELP_TOPICS.slice(0, HOME_TOPIC_LIMIT).map(({ title, blurb, Icon }) => (
                 <button
                   key={title}
                   type="button"
                   onClick={() => openTopic(title)}
                   className="text-left rounded-xl p-4 flex items-start gap-3 cursor-pointer transition-colors outline-none focus:outline-none"
                   style={{ background: c.cardBg, border: `1px solid ${c.border}` }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.background = c.hoverBg; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.background = c.cardBg; }}>
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; }}>
                   <div className="rounded-lg flex items-center justify-center flex-shrink-0"
                     style={{ width: 36, height: 36, background: RAZZ_SOFT }}>
                     <Icon className="w-[18px] h-[18px]" style={{ color: RAZZ }} strokeWidth={2} />
