@@ -1611,12 +1611,14 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 }}
                 onMouseEnter={e => {
                   if (isDark) {
-                    // Glowing razz-gradient border: paint the card bg on
-                    // the padding box and the gradient on the border box
-                    // via two layered backgrounds. Outer ring + glow via
-                    // box-shadow.
+                    // Glowing razz-gradient border + subtle inner razz
+                    // radial tint so the card body isn't just flat navy.
+                    // Inner layer: radial razz glow bleeding from top-left
+                    // into the card bg. Outer layer: 135-deg gradient
+                    // 'border' via background-clip tricks. Plus box-shadow
+                    // ring + bloom.
                     e.currentTarget.style.border = "1.5px solid transparent";
-                    e.currentTarget.style.backgroundImage = `linear-gradient(${c.cardBg}, ${c.cardBg}), linear-gradient(135deg, #5C2ED4 0%, #A614C3 100%)`;
+                    e.currentTarget.style.backgroundImage = `radial-gradient(circle at 15% 10%, rgba(166,20,195,0.22), ${c.cardBg} 55%, ${c.cardBg} 100%), linear-gradient(135deg, #5C2ED4 0%, #A614C3 100%)`;
                     e.currentTarget.style.backgroundOrigin = "border-box";
                     e.currentTarget.style.backgroundClip = "padding-box, border-box";
                     e.currentTarget.style.boxShadow = "0 0 0 1px rgba(166,20,195,0.3), 0 0 28px rgba(166,20,195,0.35)";
