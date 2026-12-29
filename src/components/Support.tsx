@@ -1087,21 +1087,33 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           when their container has .nl-icon-beam (applied on topic-card hover).
           The SMIL <animate> shifts the gradient range so the razz→magenta
           band flows across the icon's strokes. */}
-      {/* userSpaceOnUse so the gradient maps to the icon viewBox (0..24),
-          not each child's bounding box — otherwise zero-height strokes
-          (horizontal lines, dots) get no paint. Stops cross razz → magenta
-          → razz so the band has real color contrast as it sweeps. SMIL
-          animates x1/x2 in those same user units for the flowing effect. */}
-      <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute", overflow: "hidden" }}>
+      {/* Two gradients: `nl-icon-beam-static` is the calm razz→magenta
+          band shown by default, and `nl-icon-beam-flow` adds the SMIL
+          <animate> so the band sweeps left-right on hover. Both use
+          userSpaceOnUse mapped to the lucide 0..24 viewBox so tiny
+          strokes (horizontal lines, dots) still get painted. */}
+      {/* Two gradients: `nl-icon-beam-static` is the calm razz→magenta
+          band shown by default; `nl-icon-beam-flow` adds SMIL <animate>
+          so the band sweeps left-right, applied only while hovered.
+          The SVG itself needs REAL layout (not width=0) or Chrome
+          suspends the SMIL timeline — hide it with opacity + clip-path
+          instead, so the animation keeps ticking. */}
+      <svg aria-hidden="true"
+        style={{ position: "absolute", top: 0, left: 0, width: 1, height: 1, opacity: 0, pointerEvents: "none" }}>
         <defs>
-          <linearGradient id="nl-icon-beam" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0">
+          <linearGradient id="nl-icon-beam-static" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0">
+            <stop offset="0"   stopColor="#5C2ED4" />
+            <stop offset="0.5" stopColor="#E63EC8" />
+            <stop offset="1"   stopColor="#A614C3" />
+          </linearGradient>
+          <linearGradient id="nl-icon-beam-flow" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="24" y2="0">
             <stop offset="0"   stopColor="#5C2ED4" />
             <stop offset="0.3" stopColor="#A614C3" />
             <stop offset="0.5" stopColor="#E63EC8" />
             <stop offset="0.7" stopColor="#A614C3" />
             <stop offset="1"   stopColor="#5C2ED4" />
-            <animate attributeName="x1" values="-24;24;-24" dur="2.6s" repeatCount="indefinite" />
-            <animate attributeName="x2" values="0;48;0"     dur="2.6s" repeatCount="indefinite" />
+            <animate attributeName="x1" values="-24;24;-24" dur="2.4s" repeatCount="indefinite" />
+            <animate attributeName="x2" values="0;48;0"     dur="2.4s" repeatCount="indefinite" />
           </linearGradient>
         </defs>
       </svg>
@@ -1120,65 +1132,62 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
         }
 
         /* Flowing-beam ring around the hero search input. Pure CSS: the
-           ::before paints a rotating conic across the whole box and is
-           then masked with mask-composite:exclude so only a 2 px ring
-           shows at the edge. Pauses + collapses to a static razz gradient
-           on focus so typing calms it down. */
+           wrapper carries the conic as its background and uses 2px
+           padding so the input, which has its own bg, covers the center
+           and leaves exactly 2px of the gradient visible as the ring.
+           The angle animates via @property so the conic sweeps. */
         .nl-search-beam {
           position: relative;
           border-radius: 16px;
-        }
-        .nl-search-beam::before {
-          content: "";
-          position: absolute;
-          inset: 0;
-          border-radius: inherit;
           padding: 2px;
           background: conic-gradient(
             from var(--nl-beam-angle),
             #5C2ED4, #A614C3, #E63EC8, #FF7A45,
             #E63EC8, #A614C3, #5C2ED4
           );
-          -webkit-mask:
-            linear-gradient(#fff 0 0) content-box,
-            linear-gradient(#fff 0 0);
-          mask:
-            linear-gradient(#fff 0 0) content-box,
-            linear-gradient(#fff 0 0);
-          -webkit-mask-composite: xor;
-          mask-composite: exclude;
           animation: nl-beam-spin 4s linear infinite;
-          pointer-events: none;
-          z-index: 2;
         }
-        .nl-search-beam:focus-within::before {
+        .nl-search-beam > .nl-search-beam-input {
+          border-radius: 14px;
+          width: 100%;
+          display: block;
+        }
+        .nl-search-beam:focus-within {
           animation-play-state: paused;
           background: linear-gradient(135deg, #5C2ED4, #A614C3);
         }
         @media (prefers-reduced-motion: reduce) {
-          .nl-search-beam::before { animation: none; }
+          .nl-search-beam {
+            animation: none;
+            background: linear-gradient(135deg, #5C2ED4, #A614C3);
+          }
         }
 
-        /* Topic-tile icons: the lucide stroke animates to the razz→magenta
-           beam by default (the SMIL <animate> in the hidden <svg> pushes
-           the gradient band left-to-right). On hover it STOPS so you can
-           see what you're pointing at, and on :active it flips to solid
-           razz. Keeps the grid alive without each tile fighting the next. */
+        /* Topic-tile icons: default is the static razz→magenta band so
+           the grid reads brand-colored at rest; on hover the stroke swaps
+           to the SMIL-animated gradient so the band flows across; on
+           :active it flattens to solid razz for the pressed state. */
         .nl-topic-icon svg,
         .nl-topic-icon svg * {
-          stroke: url(#nl-icon-beam);
+          stroke: url(#nl-icon-beam-static);
           transition: filter 150ms ease;
         }
+        .nl-topic-card:hover .nl-topic-icon svg,
+        .nl-topic-card:hover .nl-topic-icon svg * {
+          stroke: url(#nl-icon-beam-flow);
+        }
         .nl-topic-card:hover .nl-topic-icon svg {
-          filter: drop-shadow(0 0 6px rgba(166, 20, 195, 0.35));
+          filter: drop-shadow(0 0 6px rgba(166, 20, 195, 0.4));
         }
         .nl-topic-card:active .nl-topic-icon svg,
         .nl-topic-card:active .nl-topic-icon svg * {
           stroke: #A614C3;
         }
         @media (prefers-reduced-motion: reduce) {
-          .nl-topic-icon svg,
-          .nl-topic-icon svg * { stroke: currentColor; }
+          .nl-topic-card:hover .nl-topic-icon svg,
+          .nl-topic-card:hover .nl-topic-icon svg * {
+            stroke: url(#nl-icon-beam-static);
+          }
         }
       `}</style>
 
