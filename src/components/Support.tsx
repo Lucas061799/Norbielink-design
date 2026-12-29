@@ -1644,7 +1644,11 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                     e.currentTarget.style.backgroundClip = "padding-box, padding-box, border-box";
                     e.currentTarget.style.boxShadow = "0 0 0 1px rgba(166,20,195,0.4), 0 0 34px rgba(166,20,195,0.45)";
                   } else {
+                    // Light mode: razz border + a soft razz wash from the
+                    // bottom fading out before the midline so it doesn't
+                    // tint the icon/title area.
                     e.currentTarget.style.borderColor = RAZZ;
+                    e.currentTarget.style.backgroundImage = "linear-gradient(to top, rgba(166,20,195,0.10) 0%, rgba(166,20,195,0) 55%)";
                     e.currentTarget.style.boxShadow = "0 6px 20px rgba(166,20,195,0.14)";
                   }
                   e.currentTarget.style.transform = "translateY(-1px)";
@@ -1658,6 +1662,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                     e.currentTarget.style.boxShadow = "none";
                   } else {
                     e.currentTarget.style.borderColor = c.border;
+                    e.currentTarget.style.backgroundImage = "none";
                     e.currentTarget.style.boxShadow = "0 1px 2px rgba(15,23,42,0.03)";
                   }
                   e.currentTarget.style.transform = "translateY(0)";
