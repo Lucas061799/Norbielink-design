@@ -1632,16 +1632,16 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 }}
                 onMouseEnter={e => {
                   if (isDark) {
-                    // Hover: razz wash at 20%→5% alpha layered on top of
-                    // the solid cardBg so the navy still reads through —
-                    // a soft rising glow instead of a solid razz block.
-                    // The border is still a razz→blue-violet gradient via
-                    // background-clip, bottom→top direction.
+                    // Three-layer background-clip trick:
+                    //   Layer 1 (top):    razz wash 8%→1% alpha  (padding-box)
+                    //   Layer 2 (middle): solid cardBg           (padding-box) — blocks the
+                    //                     opaque border gradient from bleeding into the fill
+                    //   Layer 3 (bottom): razz→blue gradient     (border-box) — visible only
+                    //                     in the 1.2 px border ring
                     e.currentTarget.style.border = "1.2px solid transparent";
-                    e.currentTarget.style.backgroundColor = c.cardBg;
-                    e.currentTarget.style.backgroundImage = "linear-gradient(to top, rgba(166,20,195,0.08) 0%, rgba(166,20,195,0.01) 100%), linear-gradient(to top, #A614C3 0%, #5C2ED4 100%)";
+                    e.currentTarget.style.backgroundImage = `linear-gradient(to top, rgba(166,20,195,0.08) 0%, rgba(166,20,195,0.01) 100%), linear-gradient(${c.cardBg}, ${c.cardBg}), linear-gradient(to top, #A614C3 0%, #5C2ED4 100%)`;
                     e.currentTarget.style.backgroundOrigin = "border-box";
-                    e.currentTarget.style.backgroundClip = "padding-box, border-box";
+                    e.currentTarget.style.backgroundClip = "padding-box, padding-box, border-box";
                     e.currentTarget.style.boxShadow = "0 0 0 1px rgba(166,20,195,0.4), 0 0 34px rgba(166,20,195,0.45)";
                   } else {
                     e.currentTarget.style.borderColor = RAZZ;
