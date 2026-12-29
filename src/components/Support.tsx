@@ -1587,9 +1587,15 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   e.currentTarget.style.boxShadow = isDark ? "none" : "0 1px 2px rgba(15,23,42,0.03)";
                   e.currentTarget.style.transform = "translateY(0)";
                 }}>
-                <div className="rounded-xl flex items-center justify-center"
-                  style={{ width: 44, height: 44, background: RAZZ_SOFT, border: `1px solid ${isDark ? "rgba(166,20,195,0.25)" : "rgba(166,20,195,0.15)"}` }}>
-                  <Icon className="w-[20px] h-[20px]" style={{ color: RAZZ }} strokeWidth={2} />
+                <div className="rounded-lg flex items-center justify-center"
+                  style={{
+                    width: 40,
+                    height: 40,
+                    background: isDark ? "rgba(255,255,255,0.05)" : "#ffffff",
+                    border: `1px solid ${c.border}`,
+                    boxShadow: isDark ? "none" : "0 1px 2px rgba(15,23,42,0.04)",
+                  }}>
+                  <Icon className="w-[18px] h-[18px]" style={{ color: c.text }} strokeWidth={1.8} />
                 </div>
                 <div className="text-[13.5px] font-semibold" style={{ color: c.text }}>{title}</div>
                 <div className="text-[11.5px] leading-snug" style={{ color: c.muted }}>{blurb}</div>
