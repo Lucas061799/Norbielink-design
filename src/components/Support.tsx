@@ -1129,49 +1129,49 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* CBIC-style orbit beam. Ported from con-gl.vercel.app's
-           .pb-pricing trick: wrapper has 1.5px padding and clips its
-           overflow; a huge square ::before sits centered behind the
-           input with a conic-gradient that's mostly transparent except
-           for a razz→pink slice around 60°–97°. The pseudo rotates
-           continuously, so only that ~37° arc paints the visible ring,
-           and because the pseudo is a square bigger than the parent,
-           the beam naturally reaches the rounded corners. The input
-           itself acts as the ::after — it sits on top with its own
-           white bg, covering everything except the 1.5px gap that
-           shows the orbit. */
+        /* CBIC-style orbit beam, adapted so the center stays
+           transparent (glass input instead of opaque card).
+           Uses the mask-composite trick: ::before fills the wrapper
+           with an animated conic gradient and masks itself to the
+           1.5px padding frame only — the content-box is subtracted
+           so nothing paints inside, no matter how the conic rotates.
+           --nl-angle is registered with @property so it can be
+           interpolated inside the gradient; the keyframe animates
+           the angle, which spins the beam arc around the frame. */
+        @property --nl-angle {
+          syntax: '<angle>';
+          initial-value: 0deg;
+          inherits: false;
+        }
         .nl-search-beam {
           position: relative;
-          padding: 1.5px;
-          border-radius: 15.5px;
-          overflow: hidden;
-          isolation: isolate;
+          border-radius: 14px;
         }
         .nl-search-beam::before {
           content: "";
           position: absolute;
-          top: 50%;
-          left: 50%;
-          aspect-ratio: 1 / 1;
-          width: 190%;
-          translate: -50% -50%;
+          inset: 0;
+          border-radius: inherit;
+          padding: 1.5px;
           background: conic-gradient(
+            from var(--nl-angle),
             transparent 0deg,
-            transparent 60%,
-            rgb(92, 46, 212) 78%,
-            rgb(232, 121, 249) 90%,
-            transparent 97%
+            transparent 216deg,
+            rgb(92, 46, 212) 281deg,
+            rgb(232, 121, 249) 324deg,
+            transparent 349deg
           );
+          -webkit-mask:
+            linear-gradient(#fff 0 0) content-box,
+            linear-gradient(#fff 0 0);
+          -webkit-mask-composite: xor;
+                  mask-composite: exclude;
           animation: nl-search-orbit 3.2s linear infinite;
-          z-index: 0;
           pointer-events: none;
-        }
-        .nl-search-beam > .nl-search-beam-input {
-          position: relative;
-          z-index: 1;
+          z-index: 2;
         }
         @keyframes nl-search-orbit {
-          to { rotate: 1turn; }
+          to { --nl-angle: 360deg; }
         }
         .nl-search-beam:focus-within::before {
           animation-play-state: paused;
@@ -1351,7 +1351,9 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 className="nl-search-beam-input w-full outline-none focus:outline-none font-medium relative z-[1]"
                 style={{
                   fontFamily: FONT,
-                  background: "#ffffff",
+                  background: "rgba(255,255,255,0.6)",
+                  backdropFilter: "blur(14px) saturate(140%)",
+                  WebkitBackdropFilter: "blur(14px) saturate(140%)",
                   border: "none",
                   color: "#1F2937",
                   padding: "14px 20px 14px 48px",
