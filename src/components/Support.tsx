@@ -1166,8 +1166,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           z-index: 0;
           pointer-events: none;
         }
-        .nl-search-beam > .nl-search-beam-input,
-        .nl-search-beam > svg {
+        .nl-search-beam > .nl-search-beam-input {
           position: relative;
           z-index: 1;
         }
