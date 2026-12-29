@@ -1611,17 +1611,19 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 }}
                 onMouseEnter={e => {
                   if (isDark) {
-                    // Glowing razz-gradient border + subtle inner razz
-                    // radial tint so the card body isn't just flat navy.
-                    // Inner layer: radial razz glow bleeding from top-left
-                    // into the card bg. Outer layer: 135-deg gradient
-                    // 'border' via background-clip tricks. Plus box-shadow
-                    // ring + bloom.
-                    e.currentTarget.style.border = "1.5px solid transparent";
-                    e.currentTarget.style.backgroundImage = `radial-gradient(circle at 15% 10%, rgba(166,20,195,0.22), ${c.cardBg} 55%, ${c.cardBg} 100%), linear-gradient(135deg, #5C2ED4 0%, #A614C3 100%)`;
+                    // Hover follows the Figma spec Lucas sent:
+                    //   Fill: linear-gradient 135° from #2A1C46 (28%) to
+                    //         #A614C3 (68%) — navy top-left, razz bottom-
+                    //         right, so the body itself reads as a rich
+                    //         razz card, not just a navy card with a halo.
+                    //   Border: 1.16px linear-gradient #5C2ED4 → #A614C3
+                    //         ('glow stroke'), via background-clip tricks.
+                    //   Shadow: razz bloom at ~34 px blur so the card lifts.
+                    e.currentTarget.style.border = "1.2px solid transparent";
+                    e.currentTarget.style.backgroundImage = "linear-gradient(135deg, #2A1C46 28%, #A614C3 68%), linear-gradient(135deg, #5C2ED4 0%, #A614C3 100%)";
                     e.currentTarget.style.backgroundOrigin = "border-box";
                     e.currentTarget.style.backgroundClip = "padding-box, border-box";
-                    e.currentTarget.style.boxShadow = "0 0 0 1px rgba(166,20,195,0.3), 0 0 28px rgba(166,20,195,0.35)";
+                    e.currentTarget.style.boxShadow = "0 0 0 1px rgba(166,20,195,0.4), 0 0 34px rgba(166,20,195,0.45)";
                   } else {
                     e.currentTarget.style.borderColor = RAZZ;
                     e.currentTarget.style.boxShadow = "0 6px 20px rgba(166,20,195,0.14)";
