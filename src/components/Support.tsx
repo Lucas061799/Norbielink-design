@@ -1250,18 +1250,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               style={{ objectFit: "cover" }}
             />
           </div>
-          {/* Dark-mode razz overlay — a saturated razz→magenta wash
-              on top of the aurora so white hero text reads well. In
-              light mode we skip it entirely and let the pale aurora
-              show through unchanged. */}
-          {isDark && (
-            <div aria-hidden className="absolute inset-0 pointer-events-none rounded-[28px]"
-              style={{
-                background:
-                  "linear-gradient(180deg, rgba(74,25,150,0.55) 0%, rgba(166,20,195,0.48) 55%, rgba(230,62,200,0.42) 100%)",
-              }}
-            />
-          )}
 
           {/* Action strip — glass pills (iOS-style) over the aurora.
               Light mode: opaque-ish white + dark text (original look).
@@ -1273,34 +1261,24 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               onClick={e => { e.stopPropagation(); openTicket(); }}
               className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-[box-shadow,border-color,color,background]"
               style={{
-                background: isDark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.55)",
+                background: "rgba(255,255,255,0.55)",
                 backdropFilter: "blur(14px) saturate(140%)",
                 WebkitBackdropFilter: "blur(14px) saturate(140%)",
-                border: isDark ? "1px solid rgba(255,255,255,0.35)" : "1px solid rgba(255,255,255,0.65)",
-                color: isDark ? "#ffffff" : "#1F2937",
+                border: "1px solid rgba(255,255,255,0.65)",
+                color: "#1F2937",
                 padding: "7px 14px",
                 borderRadius: 12,
-                boxShadow: isDark ? "0 1px 2px rgba(15,23,42,0.15)" : "0 1px 2px rgba(15,23,42,0.06)",
+                boxShadow: "0 1px 2px rgba(15,23,42,0.06)",
               }}
               onMouseEnter={e => {
-                if (isDark) {
-                  e.currentTarget.style.borderColor = "rgba(255,255,255,0.6)";
-                  e.currentTarget.style.background = "rgba(255,255,255,0.22)";
-                } else {
-                  e.currentTarget.style.borderColor = RAZZ;
-                  e.currentTarget.style.color = RAZZ;
-                  e.currentTarget.style.background = "rgba(255,255,255,0.75)";
-                }
+                e.currentTarget.style.borderColor = RAZZ;
+                e.currentTarget.style.color = RAZZ;
+                e.currentTarget.style.background = "rgba(255,255,255,0.75)";
               }}
               onMouseLeave={e => {
-                if (isDark) {
-                  e.currentTarget.style.borderColor = "rgba(255,255,255,0.35)";
-                  e.currentTarget.style.background = "rgba(255,255,255,0.14)";
-                } else {
-                  e.currentTarget.style.borderColor = "rgba(255,255,255,0.65)";
-                  e.currentTarget.style.color = "#1F2937";
-                  e.currentTarget.style.background = "rgba(255,255,255,0.55)";
-                }
+                e.currentTarget.style.borderColor = "rgba(255,255,255,0.65)";
+                e.currentTarget.style.color = "#1F2937";
+                e.currentTarget.style.background = "rgba(255,255,255,0.55)";
               }}>
               <FileText className="w-3.5 h-3.5" strokeWidth={2.2} />
               Submit a ticket
@@ -1323,53 +1301,42 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 }}
                 className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-[box-shadow,border-color,color,background]"
                 style={{
-                  background: isDark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.55)",
+                  background: "rgba(255,255,255,0.55)",
                   backdropFilter: "blur(14px) saturate(140%)",
                   WebkitBackdropFilter: "blur(14px) saturate(140%)",
-                  border: isDark ? "1px solid rgba(255,255,255,0.35)" : "1px solid rgba(255,255,255,0.65)",
-                  color: isDark ? "#ffffff" : "#1F2937",
+                  border: "1px solid rgba(255,255,255,0.65)",
+                  color: "#1F2937",
                   padding: "7px 12px",
                   borderRadius: 12,
-                  boxShadow: isDark ? "0 1px 2px rgba(15,23,42,0.15)" : "0 1px 2px rgba(15,23,42,0.06)",
+                  boxShadow: "0 1px 2px rgba(15,23,42,0.06)",
                 }}
                 onMouseEnter={e => {
-                  if (isDark) {
-                    e.currentTarget.style.borderColor = "rgba(255,255,255,0.6)";
-                    e.currentTarget.style.background = "rgba(255,255,255,0.22)";
-                  } else {
-                    e.currentTarget.style.borderColor = RAZZ;
-                    e.currentTarget.style.color = RAZZ;
-                    e.currentTarget.style.background = "rgba(255,255,255,0.75)";
-                  }
+                  e.currentTarget.style.borderColor = RAZZ;
+                  e.currentTarget.style.color = RAZZ;
+                  e.currentTarget.style.background = "rgba(255,255,255,0.75)";
                 }}
                 onMouseLeave={e => {
-                  if (isDark) {
-                    e.currentTarget.style.borderColor = "rgba(255,255,255,0.35)";
-                    e.currentTarget.style.background = "rgba(255,255,255,0.14)";
-                  } else {
-                    e.currentTarget.style.borderColor = "rgba(255,255,255,0.65)";
-                    e.currentTarget.style.color = "#1F2937";
-                    e.currentTarget.style.background = "rgba(255,255,255,0.55)";
-                  }
+                  e.currentTarget.style.borderColor = "rgba(255,255,255,0.65)";
+                  e.currentTarget.style.color = "#1F2937";
+                  e.currentTarget.style.background = "rgba(255,255,255,0.55)";
                 }}>
                 <Inbox className="w-3.5 h-3.5" strokeWidth={2.2} />
                 Your tickets
                 <span className="text-[10.5px] font-bold px-1.5 py-[1px] rounded-full"
-                  style={{ background: isDark ? "rgba(255,255,255,0.9)" : RAZZ_SOFT, color: RAZZ }}>{MOCK_TICKETS.length}</span>
+                  style={{ background: RAZZ_SOFT, color: RAZZ }}>{MOCK_TICKETS.length}</span>
               </button>
             </div>
           </div>
 
           <div className="relative text-center px-6 pt-8 pb-14">
-          {/* Light mode: dark text on the pale aurora (original look).
-              Dark mode: white text on the razz overlay. No text-shadow
-              in either — overlay/aurora gives enough separation. */}
+          {/* Hero bg is the same pale aurora in both themes, so text
+              stays dark across light + dark modes. */}
           <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
-            style={{ color: isDark ? "#ffffff" : "#1F2937" }}>
+            style={{ color: "#1F2937" }}>
             How can we help?
           </h1>
           <p className="text-[13.5px] sm:text-[14px] mt-2 mb-5"
-            style={{ color: isDark ? "rgba(255,255,255,0.88)" : "#4B5563" }}>
+            style={{ color: "#4B5563" }}>
             Stuck on something or getting started? Our team is here to help.
           </p>
           <div className="nl-search-beam relative w-full max-w-[520px] mx-auto" onClick={e => e.stopPropagation()}>
@@ -1562,31 +1529,21 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   className="text-[11.5px] font-medium px-3 py-1.5 rounded-full cursor-pointer outline-none focus:outline-none transition-[background,border-color,color]"
                   style={{
                     fontFamily: FONT,
-                    background: isDark ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.55)",
+                    background: "rgba(255,255,255,0.55)",
                     backdropFilter: "blur(14px) saturate(140%)",
                     WebkitBackdropFilter: "blur(14px) saturate(140%)",
-                    border: isDark ? "1px solid rgba(255,255,255,0.35)" : "1px solid rgba(255,255,255,0.65)",
-                    color: isDark ? "#ffffff" : "#1F2937",
+                    border: "1px solid rgba(255,255,255,0.65)",
+                    color: "#1F2937",
                   }}
                   onMouseEnter={e => {
-                    if (isDark) {
-                      e.currentTarget.style.borderColor = "rgba(255,255,255,0.6)";
-                      e.currentTarget.style.background = "rgba(255,255,255,0.22)";
-                    } else {
-                      e.currentTarget.style.borderColor = RAZZ;
-                      e.currentTarget.style.color = RAZZ;
-                      e.currentTarget.style.background = "rgba(255,255,255,0.75)";
-                    }
+                    e.currentTarget.style.borderColor = RAZZ;
+                    e.currentTarget.style.color = RAZZ;
+                    e.currentTarget.style.background = "rgba(255,255,255,0.75)";
                   }}
                   onMouseLeave={e => {
-                    if (isDark) {
-                      e.currentTarget.style.borderColor = "rgba(255,255,255,0.35)";
-                      e.currentTarget.style.background = "rgba(255,255,255,0.14)";
-                    } else {
-                      e.currentTarget.style.borderColor = "rgba(255,255,255,0.65)";
-                      e.currentTarget.style.color = "#1F2937";
-                      e.currentTarget.style.background = "rgba(255,255,255,0.55)";
-                    }
+                    e.currentTarget.style.borderColor = "rgba(255,255,255,0.65)";
+                    e.currentTarget.style.color = "#1F2937";
+                    e.currentTarget.style.background = "rgba(255,255,255,0.55)";
                   }}>
                   {term}
                 </button>
