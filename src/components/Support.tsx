@@ -1129,13 +1129,39 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* Hero search: a Gemini-style multi-color gradient border whose
-           orientation rotates via SMIL animateTransform on the inline
-           SVG linearGradient. No spark, no drop-shadow glow — the whole
-           ring just drifts through the color wheel smoothly. The SMIL
-           animation is on the <linearGradient>, not the CSS, so it's
-           entirely driven by the browser's SVG timeline. */
-        .nl-search-beam { position: relative; }
+        /* Hero search: Gemini-style radial halo behind the input.
+           Two stacked radial washes:
+             • halo — big soft razz bloom that extends ~80 px past
+               the bar on every side, fading to transparent at the
+               edge. This is the "colored pocket" the bar sits in.
+             • halo-inner — tighter, slightly brighter wash hugging
+               the bar for a denser center.
+           Rendered BEHIND the input (z-index 0 vs the input's z[1]).
+           No stroke, no animation — just a gentle warm wash. */
+        .nl-search-beam { position: relative; isolation: isolate; }
+        .nl-search-halo {
+          inset: -70px;
+          background: radial-gradient(
+            ellipse at center,
+            rgba(166, 20, 195, 0.28) 0%,
+            rgba(166, 20, 195, 0.14) 30%,
+            rgba(92, 46, 212, 0.06) 55%,
+            rgba(166, 20, 195, 0) 75%
+          );
+          filter: blur(8px);
+          z-index: 0;
+        }
+        .nl-search-halo-inner {
+          inset: -18px;
+          background: radial-gradient(
+            ellipse at center,
+            rgba(230, 62, 200, 0.22) 0%,
+            rgba(166, 20, 195, 0.08) 50%,
+            rgba(166, 20, 195, 0) 80%
+          );
+          filter: blur(4px);
+          z-index: 0;
+        }
 
         /* Any icon tagged with .nl-static-beam picks up the static
            razz→magenta gradient stroke — used on the topic page's
@@ -1308,61 +1334,25 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 className="nl-search-beam-input w-full outline-none focus:outline-none font-medium relative z-[1]"
                 style={{
                   fontFamily: FONT,
-                  background: "rgba(255,255,255,0.5)",
+                  background: "rgba(255,255,255,0.92)",
                   backdropFilter: "blur(14px) saturate(140%)",
                   WebkitBackdropFilter: "blur(14px) saturate(140%)",
-                  border: "1px solid rgba(255,255,255,0.7)",
+                  border: "1px solid rgba(255,255,255,0.9)",
                   color: "#1F2937",
                   padding: "14px 20px 14px 48px",
                   borderRadius: 14,
                   fontSize: 14,
                   display: "block",
+                  boxShadow: "0 2px 12px rgba(31,41,55,0.06)",
                 }}
               />
-              {/* Two stroke layers:
-                  • Bottom rect — the FULL razz→magenta gradient border,
-                    continuous, no dash. That's the ambient color.
-                  • Top rect — a small white segment that travels around
-                    on top via animated stroke-dashoffset, acting as a
-                    highlight gliding over the gradient. Nothing filled,
-                    so the input's glass stays clean. */}
-              <svg className="nl-search-ring absolute inset-0 w-full h-full pointer-events-none z-[2] overflow-visible"
-                preserveAspectRatio="none" aria-hidden="true">
-                <defs>
-                  {/* Gemini-style: a 5-stop multi-color gradient whose
-                      ORIENTATION rotates. The stroke paint picks up
-                      different colors across the border as the gradient
-                      angle changes — reads as a smooth color drift
-                      around the perimeter, no spark, no flash. */}
-                  {/* Gemini-style middle ground: brand colors clearly
-                      visible but not neon. Razz anchors; the white
-                      stop is the drifting highlight. 1.75 px stroke
-                      + opacity 0.85 + 14 s rotation lands in the
-                      "noticeable but calm" band. */}
-                  <linearGradient id="nl-search-ring-grad" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0"    stopColor="#7B3DD9" />
-                    <stop offset="0.3"  stopColor="#C44BC0" />
-                    <stop offset="0.5"  stopColor="#F5E8FF" />
-                    <stop offset="0.7"  stopColor="#C44BC0" />
-                    <stop offset="1"    stopColor="#7B3DD9" />
-                    <animateTransform
-                      attributeName="gradientTransform"
-                      type="rotate"
-                      from="0 0.5 0.5"
-                      to="360 0.5 0.5"
-                      dur="14s"
-                      repeatCount="indefinite"
-                    />
-                  </linearGradient>
-                </defs>
-                <rect className="nl-search-ring-base"
-                  x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="13" ry="13"
-                  fill="none"
-                  stroke="url(#nl-search-ring-grad)"
-                  strokeWidth="1.75"
-                  opacity="0.85"
-                />
-              </svg>
+              {/* Gemini-style halo instead of a stroke: a soft razz
+                  wash sits BEHIND the input, denser where the bar is
+                  and fading to transparent at the edges. No border
+                  animation to draw the eye — the bar just lives in a
+                  warm brand pocket. */}
+              <div aria-hidden="true" className="nl-search-halo pointer-events-none absolute" />
+              <div aria-hidden="true" className="nl-search-halo-inner pointer-events-none absolute" />
 
               {/* Typeahead panel — topics first, then FAQs, then guides. Empty
                   state falls back to all six topics so the user still has a
