@@ -6,7 +6,7 @@ import {
   Send, FileText, HelpCircle, Paperclip, Mail, Inbox, Search,
   CalendarDays, PlayCircle, ListChecks, BarChart3, Repeat,
   FilePen, ShieldAlert, FileSearch, CreditCard, UserCog, Sparkles,
-  Check, X,
+  Check, X, ArrowUpRight,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -225,17 +225,15 @@ const HOME_TOPIC_LIMIT = 10;
 // Per-topic drill-down: clicking a tile opens a scoped page with just this
 // topic's guides, videos, and FAQs — not the full Learning Center.
 // faqIndices references FAQS by position. Empty means "no matching FAQ".
+interface Guide { title: string; mins: number; href?: string }
 interface TopicContent {
-  guides: { title: string; mins: number }[];
+  guides: Guide[];
   videos: { title: string; mins: number }[];
   faqIndices: number[];
-  // Optional sub-tabs for topics with multiple products / markets. When set,
-  // the topic page renders an "All / <market> / ..." tab bar; each market can
-  // override the guides shown and has its own FAQ subset.
   markets?: {
     title: string;
     faqIndices: number[];
-    guides: { title: string; mins: number }[];
+    guides: Guide[];
   }[];
 }
 const TOPIC_CONTENT: Record<string, TopicContent> = {
@@ -892,42 +890,24 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                       Sorry &mdash; no guides came up for &ldquo;{topicSearch}&rdquo;. Try a different word, or clear the search to see all of them.
                     </div>
                   )}
-                  {filteredGuides.map((g, i) => {
-                    const open = topicGuideExpanded === g.title;
-                    return (
-                      <div key={g.title} style={{ borderTop: i === 0 ? "none" : `1px solid ${c.border}` }}>
-                        <button
-                          type="button"
-                          onClick={() => setTopicGuideExpanded(open ? null : g.title)}
-                          className="w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left cursor-pointer transition-colors outline-none focus:outline-none"
-                          style={{ background: "transparent" }}
-                          onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
-                          onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[13px] font-medium" style={{ color: c.text }}>{g.title}</div>
-                            <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{g.mins} min read</div>
-                          </div>
-                          {open
-                            ? <ChevronUp className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />
-                            : <ChevronDown className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />}
-                        </button>
-                        {open && (
-                          <div className="px-5 pb-4 text-[13px]" style={{ color: c.text, lineHeight: 1.65 }}>
-                            <p className="mb-2">
-                              This is a {g.mins}-minute walkthrough on <strong>{g.title.toLowerCase()}</strong>.
-                              In the real product this would render the published article with screenshots,
-                              step-by-step instructions, and inline tips from the {topic.title.toLowerCase()} team.
-                            </p>
-                            <ol className="list-decimal pl-5 space-y-1.5">
-                              <li>Open the relevant screen from the left-hand navigation.</li>
-                              <li>Follow the on-page prompts in order — each step auto-saves.</li>
-                              <li>If something unexpected comes up, the Still-stuck card on the right routes you to the team.</li>
-                            </ol>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {filteredGuides.map((g, i) => (
+                    <div key={g.title} style={{ borderTop: i === 0 ? "none" : `1px solid ${c.border}` }}>
+                      <a
+                        href={g.href || "/team-setup-guide/index.html"}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-full flex items-center justify-between gap-3 px-5 py-3.5 text-left cursor-pointer transition-colors outline-none focus:outline-none no-underline"
+                        style={{ background: "transparent", color: "inherit" }}
+                        onMouseEnter={e => (e.currentTarget.style.background = c.hoverBg)}
+                        onMouseLeave={e => (e.currentTarget.style.background = "transparent")}>
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[13px] font-medium" style={{ color: c.text }}>{g.title}</div>
+                          <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{g.mins} min read &middot; opens in a new tab</div>
+                        </div>
+                        <ArrowUpRight className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} />
+                      </a>
+                    </div>
+                  ))}
                 </div>
               </div>
 
@@ -1408,21 +1388,22 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 </div>
                 <div className="flex flex-col gap-2">
                   {allGuideMatches.map(({ topicTitle, guide }) => (
-                    <button
+                    <a
                       key={`${topicTitle}-${guide.title}`}
-                      type="button"
-                      onClick={() => { clearSearch(); openSearchResult(topicTitle, { guideTitle: guide.title }); }}
-                      className="flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors outline-none focus:outline-none"
-                      style={{ background: "transparent", border: `1px solid ${c.border}` }}
+                      href={guide.href || "/team-setup-guide/index.html"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors outline-none focus:outline-none no-underline"
+                      style={{ background: "transparent", border: `1px solid ${c.border}`, color: "inherit" }}
                       onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.background = c.hoverBg; }}
                       onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.background = "transparent"; }}>
                       <FileText className="w-4 h-4 flex-shrink-0" style={{ color: RAZZ }} strokeWidth={2} />
                       <div className="min-w-0 flex-1 text-left">
                         <div className="text-[13px] font-semibold truncate" style={{ color: c.text }}>{guide.title}</div>
-                        <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{topicTitle} · {guide.mins} min read</div>
+                        <div className="text-[11.5px] mt-0.5" style={{ color: c.muted }}>{topicTitle} &middot; {guide.mins} min read &middot; opens in a new tab</div>
                       </div>
-                      <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} strokeWidth={2} />
-                    </button>
+                      <ArrowUpRight className="w-4 h-4 flex-shrink-0" style={{ color: c.muted }} strokeWidth={2} />
+                    </a>
                   ))}
                 </div>
               </div>
