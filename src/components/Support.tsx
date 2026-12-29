@@ -1129,16 +1129,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* Two-layer glass-safe border beam:
-             • ::before — the FULL razz gradient as a static 1.5px
-               frame around the pill (via mask-composite:exclude so
-               the center stays transparent). Always visible, wraps
-               every corner.
-             • ::after — the same 1.5px frame, but painted with a
-               mostly-transparent conic whose only coloured slice is
-               a tiny white arc. The angle rotates via @property so
-               the white point travels around the border on top of
-               the static razz. */
+        /* Single-layer rotating razz→pink arc on the 1.5px frame.
+           ::before fills the pill with an animated conic whose from-
+           angle is driven by --nl-angle (@property registered so it
+           interpolates). mask-composite:exclude trims the paint to
+           the 1.5px padding frame so the glass input in the middle
+           shows the hero bg unobstructed. 4 s rotation lands between
+           "noticeable motion" and "calm". */
         @property --nl-angle {
           syntax: '<angle>';
           initial-value: 0deg;
@@ -1148,52 +1145,37 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           position: relative;
           border-radius: 14px;
         }
-        .nl-search-beam::before,
-        .nl-search-beam::after {
+        .nl-search-beam::before {
           content: "";
           position: absolute;
           inset: 0;
           border-radius: inherit;
           padding: 1.5px;
+          background: conic-gradient(
+            from var(--nl-angle),
+            transparent 0deg,
+            transparent 160deg,
+            rgb(92, 46, 212) 230deg,
+            rgb(232, 121, 249) 310deg,
+            transparent 356deg
+          );
           -webkit-mask:
             linear-gradient(#fff 0 0) content-box,
             linear-gradient(#fff 0 0);
           -webkit-mask-composite: xor;
                   mask-composite: exclude;
-          pointer-events: none;
-        }
-        .nl-search-beam::before {
-          background: conic-gradient(
-            from 0deg,
-            #5C2ED4,
-            #A614C3,
-            #E63EC8,
-            #A614C3,
-            #5C2ED4
-          );
-          z-index: 2;
-        }
-        .nl-search-beam::after {
-          background: conic-gradient(
-            from var(--nl-angle),
-            transparent 0deg,
-            transparent 340deg,
-            rgba(255, 255, 255, 0.95) 353deg,
-            rgba(255, 255, 255, 0.6) 358deg,
-            transparent 360deg
-          );
           animation: nl-search-orbit 4s linear infinite;
-          z-index: 3;
+          pointer-events: none;
+          z-index: 2;
         }
         @keyframes nl-search-orbit {
           to { --nl-angle: 360deg; }
         }
-        .nl-search-beam:focus-within::after {
+        .nl-search-beam:focus-within::before {
           animation-play-state: paused;
-          opacity: 0;
         }
         @media (prefers-reduced-motion: reduce) {
-          .nl-search-beam::after { animation: none; opacity: 0; }
+          .nl-search-beam::before { animation: none; }
         }
 
         /* Any icon tagged with .nl-static-beam picks up the static
