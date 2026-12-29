@@ -1825,18 +1825,26 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                       <div className="rounded-lg p-3 mb-4 flex items-center gap-3"
                         style={{ background: c.subtleBg, border: `1px solid ${c.border}` }}>
                         <div className="rounded-full flex items-center justify-center flex-shrink-0 text-[12px] font-bold"
-                          style={{ width: 36, height: 36, background: RAZZ_SOFT, color: RAZZ }}>
+                          style={{ width: 36, height: 36, background: accentSoft, color: accent }}>
                           {selected.assignee.initials}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="text-[13px] font-semibold" style={{ color: c.text }}>{selected.assignee.name}</div>
                           <div className="text-[11.5px]" style={{ color: c.muted }}>
                             {selected.assignee.team} ·{" "}
-                            <a href={`mailto:${selected.assignee.email}`} className="font-medium" style={{ color: RAZZ }}>
+                            <a href={`mailto:${selected.assignee.email}`} className="font-medium" style={{ color: accent }}>
                               {selected.assignee.email}
                             </a>
                           </div>
                         </div>
+                        {/* Status pill lives on the assignee card so the viewer
+                            sees "who" and "what state" together. */}
+                        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium px-2 py-[3px] rounded-md whitespace-nowrap flex-shrink-0"
+                          style={{ fontFamily: FONT, background: c.cardBg, color: c.text, border: `1px solid ${c.border}` }}>
+                          <span className="w-1.5 h-1.5 rounded-full"
+                            style={{ background: STATUS_COLORS[selected.status] }} />
+                          {selected.status}
+                        </span>
                       </div>
 
                       <div className="mb-4">
