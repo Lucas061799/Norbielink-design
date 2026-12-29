@@ -216,7 +216,9 @@ const FAQS: { q: string; a: string }[] = [
 
 interface HelpTopic { title: string; blurb: string; Icon: LucideIcon; }
 const HELP_TOPICS: HelpTopic[] = [
-  { title: "Quoting",             blurb: "Start a quote, check appetite, troubleshoot declines.",     Icon: Sparkles     },
+  // Quoting uses FileText to match the Sidenav's own "Quotes" icon
+  // (Sparkles is reserved for Appetite Assistant / Appetite & Markets).
+  { title: "Quoting",             blurb: "Start a quote, check appetite, troubleshoot declines.",     Icon: FileText     },
   { title: "Endorsements",        blurb: "Add, remove, or change coverage on an active policy.",      Icon: FilePen      },
   { title: "Claims",              blurb: "File a new loss or follow one already in motion.",          Icon: ShieldAlert  },
   { title: "Payments",            blurb: "Invoices, payment methods, and commission statements.",     Icon: CreditCard   },
@@ -224,7 +226,9 @@ const HELP_TOPICS: HelpTopic[] = [
   { title: "Users & Admins",      blurb: "Add teammates, change roles, deactivate accounts.",         Icon: UserCog      },
   { title: "Certificates (COIs)", blurb: "Issue, email, and track certificates for a client.",        Icon: FileText     },
   { title: "Renewals",            blurb: "60-day cycle, renewal pricing, auto-renew behavior.",       Icon: Repeat       },
-  { title: "Appetite & Markets",  blurb: "Which classes we write, carrier fit, and ineligibility.",   Icon: ListChecks   },
+  // Appetite & Markets uses the Sparkles AI mark — matches the Sidenav
+  // "Appetite Assistant" entry, since this is the appetite surface in Support.
+  { title: "Appetite & Markets",  blurb: "Which classes we write, carrier fit, and ineligibility.",   Icon: Sparkles     },
   { title: "Reports & Commissions", blurb: "Pull the reports your accounting team needs.",            Icon: BarChart3    },
 ];
 const TOPIC_PICKER_OPTIONS = ["General question", ...HELP_TOPICS.map(t => t.title)];
@@ -1119,63 +1123,28 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* Animated angle driven by @property so CSS can interpolate it
-           inside gradients. Supported in all current Chromium / Safari /
-           Firefox; Firefox fallback is a static ring. */
-        @property --nl-beam-angle {
-          syntax: "<angle>";
-          initial-value: 0deg;
-          inherits: false;
+        /* Flowing stroke-only beam around the hero search. An SVG <rect>
+           is painted ONLY as a stroke (fill=none), so there's no fill
+           layer sitting behind the input — the input's glass bg stays
+           pure. A short razz→magenta dash travels around the perimeter
+           via animated stroke-dashoffset (pathLength is normalized to
+           100 so the dash math is percentages). Pauses on focus. */
+        .nl-search-beam { position: relative; }
+        .nl-search-ring rect {
+          stroke-dashoffset: 0;
+          animation: nl-ring-travel 3s linear infinite;
+          filter: drop-shadow(0 0 4px rgba(230, 62, 200, 0.55));
         }
-        @keyframes nl-beam-spin {
-          to { --nl-beam-angle: 360deg; }
+        @keyframes nl-ring-travel {
+          to { stroke-dashoffset: -100; }
         }
-
-        /* Flowing beam ONLY on the outer stroke of the hero search.
-           ::before paints a rotating conic across the whole box, then
-           two masks XOR'd leave just a 2 px razz→magenta band at the
-           edge — the input body stays its own glass. Same radius on
-           wrapper + input so the ring hugs the input corners cleanly
-           (no white halo). @property angle lets the conic rotate in
-           place without transforming the pseudo element. */
-        .nl-search-beam {
-          position: relative;
-          border-radius: 16px;
-        }
-        .nl-search-beam > .nl-search-beam-input {
-          border-radius: 16px;
-          width: 100%;
-          display: block;
-        }
-        .nl-search-beam::before {
-          content: "";
-          position: absolute;
-          inset: 0;
-          border-radius: inherit;
-          padding: 2px;
-          background: conic-gradient(
-            from var(--nl-beam-angle),
-            #5C2ED4, #A614C3, #E63EC8, #FF7A45,
-            #E63EC8, #A614C3, #5C2ED4
-          );
-          -webkit-mask:
-            linear-gradient(#000 0 0) content-box,
-            linear-gradient(#000 0 0);
-          mask:
-            linear-gradient(#000 0 0) content-box,
-            linear-gradient(#000 0 0);
-          -webkit-mask-composite: xor;
-          mask-composite: exclude;
-          animation: nl-beam-spin 4s linear infinite;
-          pointer-events: none;
-          z-index: 2;
-        }
-        .nl-search-beam:focus-within::before {
+        .nl-search-beam:focus-within .nl-search-ring rect {
           animation-play-state: paused;
-          background: linear-gradient(135deg, #5C2ED4, #A614C3);
+          stroke-dasharray: 100 0;
+          filter: none;
         }
         @media (prefers-reduced-motion: reduce) {
-          .nl-search-beam::before { animation: none; }
+          .nl-search-ring rect { animation: none; stroke-dasharray: 100 0; }
         }
 
         /* Any icon tagged with .nl-static-beam picks up the static
@@ -1352,7 +1321,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   background: "rgba(255,255,255,0.5)",
                   backdropFilter: "blur(14px) saturate(140%)",
                   WebkitBackdropFilter: "blur(14px) saturate(140%)",
-                  border: "none",
+                  border: "1px solid rgba(255,255,255,0.7)",
                   color: "#1F2937",
                   padding: "14px 20px 14px 48px",
                   borderRadius: 14,
@@ -1360,6 +1329,31 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   display: "block",
                 }}
               />
+              {/* Decorative stroke-only ring. SVG <rect> is painted ONLY
+                  as a 2 px stroke (no fill), so there's nothing behind
+                  the input to leak through its glass bg. stroke-dasharray
+                  + animated stroke-dashoffset moves a bright razz→magenta
+                  segment around the perimeter. pathLength normalizes to
+                  100 so the dash numbers are percentages. */}
+              <svg className="nl-search-ring absolute inset-0 w-full h-full pointer-events-none z-[2] overflow-visible"
+                preserveAspectRatio="none" aria-hidden="true">
+                <defs>
+                  <linearGradient id="nl-search-ring-grad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0"   stopColor="#5C2ED4" />
+                    <stop offset="0.5" stopColor="#E63EC8" />
+                    <stop offset="1"   stopColor="#A614C3" />
+                  </linearGradient>
+                </defs>
+                <rect
+                  x="1" y="1" width="calc(100% - 2px)" height="calc(100% - 2px)" rx="13" ry="13"
+                  fill="none"
+                  stroke="url(#nl-search-ring-grad)"
+                  strokeWidth="2"
+                  pathLength="100"
+                  strokeDasharray="22 78"
+                  strokeLinecap="round"
+                />
+              </svg>
 
               {/* Typeahead panel — topics first, then FAQs, then guides. Empty
                   state falls back to all six topics so the user still has a
@@ -1518,11 +1512,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             {/* Popular chips — centered under search. Light styling in both
                 themes because they sit on the light aurora hero. */}
             <div className="mt-5 flex items-center justify-center gap-2 flex-wrap">
-              {/* White label on the aurora — the previous gray read as murky
-                  against the purple wash. */}
-              <span className="text-[10.5px] font-bold uppercase tracking-wider"
-                style={{ color: "rgba(255,255,255,0.9)", textShadow: "0 1px 2px rgba(31,41,55,0.12)" }}>
-                Popular
+              {/* Softer, friendlier framing than 'POPULAR' — reads as a
+                  cue that the chips reflect what other agents actually ask,
+                  not a canned category list. Mixed-case + italic to feel
+                  conversational against the aurora. */}
+              <span className="text-[12px] font-medium italic mr-1"
+                style={{ color: "rgba(31,41,55,0.72)" }}>
+                People are searching for
               </span>
               {["Issue a COI", "Request loss runs", "Check appetite", "Change payment method"].map(term => (
                 <button key={term} type="button"
