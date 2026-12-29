@@ -224,6 +224,14 @@ interface TopicContent {
   guides: { title: string; mins: number }[];
   videos: { title: string; mins: number }[];
   faqIndices: number[];
+  // Optional sub-tabs for topics with multiple products / markets. When set,
+  // the topic page renders an "All / <market> / ..." tab bar; each market can
+  // override the guides shown and has its own FAQ subset.
+  markets?: {
+    title: string;
+    faqIndices: number[];
+    guides: { title: string; mins: number }[];
+  }[];
 }
 const TOPIC_CONTENT: Record<string, TopicContent> = {
   "Quoting": {
@@ -335,6 +343,63 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
     // All class / carrier / product eligibility questions — moved here from
     // Quoting so Quoting stays about the quote flow itself.
     faqIndices: [15, 16, 17, 18, 19, 20, 21, 22, 23],
+    // Per-market sub-tabs. "All" is implicit (uses the top-level guides +
+    // faqIndices above); each entry swaps both guides and FAQs when active.
+    markets: [
+      {
+        title: "General Liability",
+        faqIndices: [15],
+        guides: [
+          { title: "GL artisan class matrix",                   mins: 3 },
+          { title: "GL carrier appetite by state",              mins: 4 },
+          { title: "Triggering the Additional Insured endorsement", mins: 2 },
+        ],
+      },
+      {
+        title: "Workers' Comp",
+        faqIndices: [16, 17],
+        guides: [
+          { title: "WC eligibility outside construction",       mins: 3 },
+          { title: "Owner-only WC policies",                    mins: 2 },
+          { title: "WC audit dispute walkthrough",              mins: 4 },
+        ],
+      },
+      {
+        title: "BOP & Nonprofits",
+        faqIndices: [18, 19],
+        guides: [
+          { title: "BOP vs standalone GL — when to pick which", mins: 3 },
+          { title: "Nonprofit class list",                      mins: 3 },
+          { title: "BOP qualification checklist",               mins: 2 },
+        ],
+      },
+      {
+        title: "Builders Risk",
+        faqIndices: [20, 21],
+        guides: [
+          { title: "Who to name on a Builders Risk policy",     mins: 2 },
+          { title: "Theft & vandalism coverage on BR",          mins: 3 },
+          { title: "Project extensions & reporting form",       mins: 3 },
+        ],
+      },
+      {
+        title: "Commercial Auto",
+        faqIndices: [22],
+        guides: [
+          { title: "Commercial Auto ineligible classes",        mins: 3 },
+          { title: "Driver MVR review process",                 mins: 2 },
+        ],
+      },
+      {
+        title: "Bonds",
+        faqIndices: [23],
+        guides: [
+          { title: "Contractor license bond basics",            mins: 3 },
+          { title: "Commercial surety overview",                mins: 4 },
+          { title: "Bond underwriting — what we need",          mins: 3 },
+        ],
+      },
+    ],
   },
   "Reports & Commissions": {
     guides: [
@@ -540,6 +605,15 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   const labelStyle: React.CSSProperties = { fontFamily: FONT, color: c.muted, fontSize: 12, fontWeight: 500, marginBottom: 6, display: "block" };
   const inputStyle: React.CSSProperties = { fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.text, padding: "9px 12px", borderRadius: 8, fontSize: 13, width: "100%", outline: "none" };
 
+  // Market sub-tab state for topics that define `markets` (Appetite & Markets).
+  // null = "All", otherwise the market title. Resets whenever the topic changes.
+  const [activeMarket, setActiveMarket] = useState<string | null>(null);
+  const prevTopicRef = useRef<string | null>(activeTopic);
+  if (prevTopicRef.current !== activeTopic) {
+    prevTopicRef.current = activeTopic;
+    if (activeMarket !== null) setActiveMarket(null);
+  }
+
   // Topic drill-down page — scoped guides, videos, FAQs for the selected topic.
   // Rendered in place of the Support home when activeTopic is set.
   if (activeTopic) {
@@ -549,7 +623,14 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     // can only pick from HELP_TOPICS, so this is defensive only.
     if (!topic || !content) return null;
     const TopicIcon = topic.Icon;
-    const topicFaqs = content.faqIndices.map(idx => ({ faq: FAQS[idx], idx })).filter(x => x.faq);
+    // When a market tab is active, swap in that market's guides and FAQs.
+    // "All" (null) falls back to the topic's top-level guides + faqIndices.
+    const activeMarketObj = activeMarket && content.markets
+      ? content.markets.find(m => m.title === activeMarket)
+      : undefined;
+    const effectiveGuides = activeMarketObj?.guides ?? content.guides;
+    const effectiveFaqIndices = activeMarketObj?.faqIndices ?? content.faqIndices;
+    const topicFaqs = effectiveFaqIndices.map(idx => ({ faq: FAQS[idx], idx })).filter(x => x.faq);
     return (
       <div className="flex flex-col flex-1 min-h-0" style={{ fontFamily: FONT }}>
         <div className="flex-1 min-h-0 overflow-y-auto pt-7" style={{ paddingBottom: 48 }}>
@@ -576,6 +657,35 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             </div>
           </div>
 
+          {/* Market sub-tabs — only shown on topics that define `markets`
+              (currently Appetite & Markets). Clicking filters guides + FAQs
+              to that product line; "All" shows the topic's full combined set. */}
+          {content.markets && content.markets.length > 0 && (
+            <div className="mb-5 flex items-center gap-1.5 overflow-x-auto pb-1"
+              style={{ borderBottom: `1px solid ${c.border}` }}>
+              {[{ title: "All", isAll: true as const }, ...content.markets.map(m => ({ title: m.title, isAll: false as const }))].map(tab => {
+                const active = tab.isAll ? activeMarket === null : activeMarket === tab.title;
+                return (
+                  <button key={tab.title} type="button"
+                    onClick={() => setActiveMarket(tab.isAll ? null : tab.title)}
+                    className="text-[12.5px] font-semibold whitespace-nowrap cursor-pointer outline-none focus:outline-none transition-colors"
+                    style={{
+                      padding: "9px 14px",
+                      marginBottom: -1,
+                      color: active ? RAZZ : c.muted,
+                      background: "transparent",
+                      border: "none",
+                      borderBottom: `2px solid ${active ? RAZZ : "transparent"}`,
+                    }}
+                    onMouseEnter={e => { if (!active) e.currentTarget.style.color = c.text; }}
+                    onMouseLeave={e => { if (!active) e.currentTarget.style.color = c.muted; }}>
+                    {tab.title}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Two-column layout: guides + videos on left, FAQs on right.
               Mirrors the Admin › Users detail page the user referenced. */}
           <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
@@ -592,7 +702,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   <h2 className="text-[14px] font-semibold" style={{ color: c.text }}>User guides</h2>
                 </div>
                 <div>
-                  {content.guides.map((g, i) => {
+                  {effectiveGuides.map((g, i) => {
                     const open = topicGuideExpanded === g.title;
                     return (
                       <div key={g.title} style={{ borderTop: i === 0 ? "none" : `1px solid ${c.border}` }}>
@@ -770,9 +880,12 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             to scan one tall center stack. */}
         <div className="pt-6 pb-8 mb-2 grid gap-5 lg:grid-cols-[1.45fr_1fr]" onClick={e => e.stopPropagation()}>
 
-          {/* Left column — search intent. Top-aligned so the title sits
-              level with the first contact card on the right. */}
-          <div className="flex flex-col">
+          {/* Left column — search intent. `justify-between` pins the title
+              to the top (level with Submit-a-ticket) and the Popular chip
+              row to the bottom (level with Schedule-a-call) so the column
+              heights match on both ends. */}
+          <div className="flex flex-col justify-between">
+           <div>
             <h1 className="text-[28px] font-bold leading-tight" style={{ color: c.text }}>How can we help?</h1>
             <p className="text-[14px] mt-2 mb-4" style={{ color: c.muted }}>
               Search our help center, browse by topic below, or get in touch with the right team.
@@ -951,6 +1064,26 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   </button>
                 </div>
               )}
+            </div>
+           </div>
+
+            {/* Popular searches — one-tap into the results page. Pinned to
+                the bottom of the column (parent is justify-between) so the
+                last chip sits level with the Schedule-a-call card's base. */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider" style={{ color: c.muted }}>
+                Popular
+              </span>
+              {["Issue a COI", "Request loss runs", "Check appetite", "Change payment method"].map(term => (
+                <button key={term} type="button"
+                  onClick={() => { setSearchQuery(term); setSearchFocused(false); setSearchPage(0); }}
+                  className="text-[11.5px] font-medium px-2.5 py-1 rounded-full cursor-pointer outline-none focus:outline-none transition-colors"
+                  style={{ fontFamily: FONT, background: c.cardBg, border: `1px solid ${c.border}`, color: c.text }}
+                  onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.color = RAZZ; }}
+                  onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.color = c.text; }}>
+                  {term}
+                </button>
+              ))}
             </div>
           </div>
 
