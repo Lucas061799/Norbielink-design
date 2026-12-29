@@ -36,14 +36,23 @@
     a { color: var(--razz); text-decoration: none; }
     a:hover { text-decoration: underline; }
 
-    /* ── Top header */
+    /* ── Top header — two stacked rows. Row 1: brand chrome (Norbielink
+        wordmark + Powered by btis). Row 2: page crumb + page actions. */
     .topbar {
       position: sticky; top: 0; z-index: 10;
       background: var(--bg);
       border-bottom: 1px solid var(--border);
-      display: flex; align-items: center; gap: 12px;
-      padding: 12px 24px;
+      display: flex; flex-direction: column;
     }
+    .topbar-row {
+      display: flex; align-items: center; gap: 12px;
+      padding: 8px 24px;
+    }
+    .topbar-row + .topbar-row {
+      border-top: 1px solid var(--soft-border);
+      padding: 10px 24px;
+    }
+    .topbar-row > .spacer { flex: 1; }
     .brand {
       display: inline-flex; align-items: center;
       text-decoration: none;
@@ -148,9 +157,9 @@
 
     /* ── Main content */
     main {
-      padding: 64px 48px 96px;
+      padding: 64px 48px 96px 96px;
       min-width: 0;
-      max-width: 820px;
+      max-width: 868px;
     }
     .meta {
       font-size: 12.5px; color: var(--muted); margin-bottom: 28px;
@@ -357,27 +366,34 @@
 <body>
 
   <header class="topbar">
-    <a class="brand" href="/" title="Back to Norbielink">
-      <img src="../norbielink-logo.svg" alt="Norbielink" />
-    </a>
-    <div class="crumb">
-      Team Setup Guide
-      <span class="dot">·</span>
-      <span style="color: var(--muted); font-weight: 500;">Norbielink Admin</span>
-    </div>
-    <div class="actions">
-      <button class="top-btn" onclick="copyLink()" id="copyBtn">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-        <span id="copyLbl">Copy link</span>
-      </button>
-      <button class="top-btn primary" onclick="window.print()">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
-        Print / Save PDF
-      </button>
-      <span class="divider-v" aria-hidden="true"></span>
+    <!-- Row 1 — brand chrome, matches the main app's TopBar: Norbielink
+         wordmark on the left, Powered by btis on the right. -->
+    <div class="topbar-row">
+      <a class="brand" href="/" title="Back to Norbielink">
+        <img src="../norbielink-logo.svg" alt="Norbielink" />
+      </a>
+      <div class="spacer"></div>
       <div class="powered">
         <span class="powered-lbl">POWERED BY</span>
-        <img src="/btis-logo.png" alt="btis" class="powered-logo" />
+        <img src="../btis-logo.png" alt="btis" class="powered-logo" />
+      </div>
+    </div>
+    <!-- Row 2 — page-level: breadcrumb on the left, page actions on the right. -->
+    <div class="topbar-row">
+      <div class="crumb">
+        Team Setup Guide
+        <span class="dot">·</span>
+        <span style="color: var(--muted); font-weight: 500;">Norbielink Admin</span>
+      </div>
+      <div class="actions">
+        <button class="top-btn" onclick="copyLink()" id="copyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          <span id="copyLbl">Copy link</span>
+        </button>
+        <button class="top-btn primary" onclick="window.print()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg>
+          Print / Save PDF
+        </button>
       </div>
     </div>
   </header>
