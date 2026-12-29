@@ -1121,10 +1121,44 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           </div>
         </div>
 
-        {/* Hero — clean centered single column. Sits below the action strip
-            now, so the title acts as the page heading for the content
-            below rather than a preface. */}
-        <div className="mb-10 text-center px-6 pt-2 pb-2" onClick={e => e.stopPropagation()}>
+        {/* Hero — animated aurora background. Four blurred blobs drift on
+            independent keyframe loops over a pale lilac base; feels like
+            the dreamy razz/periwinkle gradient Lucas referenced. All text
+            + search stays on top of the blobs. */}
+        <div className="mb-10 rounded-[28px] overflow-hidden relative"
+          onClick={e => e.stopPropagation()}
+          style={{ background: "#faf7fe" }}>
+
+          {/* Magenta blob — upper-left */}
+          <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-a"
+            style={{
+              top: "-25%", left: "-10%", width: "55%", aspectRatio: "1",
+              background: "radial-gradient(circle, rgba(214,120,235,0.55), rgba(214,120,235,0) 70%)",
+              filter: "blur(50px)",
+            }} />
+          {/* Razz blob — center-left */}
+          <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-c"
+            style={{
+              top: "20%", left: "20%", width: "45%", aspectRatio: "1",
+              background: "radial-gradient(circle, rgba(166,20,195,0.35), rgba(166,20,195,0) 70%)",
+              filter: "blur(55px)",
+            }} />
+          {/* Periwinkle blob — right */}
+          <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-b"
+            style={{
+              top: "0%", right: "-15%", width: "55%", aspectRatio: "1",
+              background: "radial-gradient(circle, rgba(140,160,245,0.45), rgba(140,160,245,0) 70%)",
+              filter: "blur(55px)",
+            }} />
+          {/* Soft pink blob — bottom-right for warmth */}
+          <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-d"
+            style={{
+              bottom: "-30%", right: "10%", width: "45%", aspectRatio: "1",
+              background: "radial-gradient(circle, rgba(250,210,245,0.6), rgba(250,210,245,0) 70%)",
+              filter: "blur(55px)",
+            }} />
+
+          <div className="relative text-center px-6 pt-14 pb-14">
           <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
             style={{ color: c.text }}>
             Support &amp; Documentation
