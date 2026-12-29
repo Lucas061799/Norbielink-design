@@ -1192,33 +1192,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             title + search sit below. Gemini-style radial wash: razz
             denser at the center, fading to the pale aurora at the
             edges. The aurora video stays on top for subtle motion. */}
-        <div className="mb-10 rounded-[28px] relative overflow-hidden"
+        <div className="mb-10 rounded-[28px] relative"
           onClick={e => e.stopPropagation()}
-          style={{
-            // Base pale wash — picked up at the edges of the radial.
-            background: "#faf7fe",
-            border: "none",
-          }}>
+          style={{ background: "#faf7fe", border: "none" }}>
 
-          {/* Soft Gemini-style razz wash. Low max opacity + wider
-              ellipse + many close stops so the falloff feels like
-              atmospheric gradient rather than a spotlight. */}
-          <div aria-hidden className="absolute inset-0 pointer-events-none"
-            style={{
-              background:
-                "radial-gradient(ellipse 110% 130% at 50% 50%, " +
-                "rgba(166,20,195,0.18) 0%, " +
-                "rgba(166,20,195,0.13) 20%, " +
-                "rgba(166,20,195,0.08) 40%, " +
-                "rgba(92,46,212,0.04) 65%, " +
-                "rgba(166,20,195,0) 100%)",
-            }}
-          />
-
-          {/* Aurora video — kept only as faint motion texture over the
-              radial wash, so the razz center stays dominant. */}
-          <div aria-hidden className="absolute inset-0 overflow-hidden pointer-events-none"
-            style={{ opacity: 0.35, mixBlendMode: "soft-light" }}>
+          {/* Aurora layer — looping webm, clipped to rounded corners so
+              it doesn't swallow the search typeahead below. */}
+          <div aria-hidden className="absolute inset-0 overflow-hidden pointer-events-none rounded-[28px]">
             <video
               src="/norbielink-aurora.webm"
               autoPlay muted loop playsInline
