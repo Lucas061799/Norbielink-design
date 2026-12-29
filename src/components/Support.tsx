@@ -1156,17 +1156,17 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           background: conic-gradient(
             from var(--nl-angle),
             transparent 0deg,
-            transparent 216deg,
-            rgb(92, 46, 212) 281deg,
-            rgb(232, 121, 249) 324deg,
-            transparent 349deg
+            transparent 160deg,
+            rgb(92, 46, 212) 230deg,
+            rgb(232, 121, 249) 310deg,
+            transparent 356deg
           );
           -webkit-mask:
             linear-gradient(#fff 0 0) content-box,
             linear-gradient(#fff 0 0);
           -webkit-mask-composite: xor;
                   mask-composite: exclude;
-          animation: nl-search-orbit 3.2s linear infinite;
+          animation: nl-search-orbit 7s linear infinite;
           pointer-events: none;
           z-index: 2;
         }
