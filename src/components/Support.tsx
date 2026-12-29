@@ -1129,15 +1129,16 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* CBIC-style orbit beam, adapted so the center stays
-           transparent (glass input instead of opaque card).
-           Uses the mask-composite trick: ::before fills the wrapper
-           with an animated conic gradient and masks itself to the
-           1.5px padding frame only — the content-box is subtracted
-           so nothing paints inside, no matter how the conic rotates.
-           --nl-angle is registered with @property so it can be
-           interpolated inside the gradient; the keyframe animates
-           the angle, which spins the beam arc around the frame. */
+        /* Two-layer glass-safe border beam:
+             • ::before — the FULL razz gradient as a static 1.5px
+               frame around the pill (via mask-composite:exclude so
+               the center stays transparent). Always visible, wraps
+               every corner.
+             • ::after — the same 1.5px frame, but painted with a
+               mostly-transparent conic whose only coloured slice is
+               a tiny white arc. The angle rotates via @property so
+               the white point travels around the border on top of
+               the static razz. */
         @property --nl-angle {
           syntax: '<angle>';
           initial-value: 0deg;
@@ -1147,37 +1148,52 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           position: relative;
           border-radius: 14px;
         }
-        .nl-search-beam::before {
+        .nl-search-beam::before,
+        .nl-search-beam::after {
           content: "";
           position: absolute;
           inset: 0;
           border-radius: inherit;
           padding: 1.5px;
-          background: conic-gradient(
-            from var(--nl-angle),
-            transparent 0deg,
-            transparent 160deg,
-            rgb(92, 46, 212) 230deg,
-            rgb(232, 121, 249) 310deg,
-            transparent 356deg
-          );
           -webkit-mask:
             linear-gradient(#fff 0 0) content-box,
             linear-gradient(#fff 0 0);
           -webkit-mask-composite: xor;
                   mask-composite: exclude;
-          animation: nl-search-orbit 7s linear infinite;
           pointer-events: none;
+        }
+        .nl-search-beam::before {
+          background: conic-gradient(
+            from 0deg,
+            #5C2ED4,
+            #A614C3,
+            #E63EC8,
+            #A614C3,
+            #5C2ED4
+          );
           z-index: 2;
+        }
+        .nl-search-beam::after {
+          background: conic-gradient(
+            from var(--nl-angle),
+            transparent 0deg,
+            transparent 340deg,
+            rgba(255, 255, 255, 0.95) 353deg,
+            rgba(255, 255, 255, 0.6) 358deg,
+            transparent 360deg
+          );
+          animation: nl-search-orbit 4s linear infinite;
+          z-index: 3;
         }
         @keyframes nl-search-orbit {
           to { --nl-angle: 360deg; }
         }
-        .nl-search-beam:focus-within::before {
+        .nl-search-beam:focus-within::after {
           animation-play-state: paused;
+          opacity: 0;
         }
         @media (prefers-reduced-motion: reduce) {
-          .nl-search-beam::before { animation: none; }
+          .nl-search-beam::after { animation: none; opacity: 0; }
         }
 
         /* Any icon tagged with .nl-static-beam picks up the static
