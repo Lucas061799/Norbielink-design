@@ -1100,57 +1100,79 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
       </svg>
 
       <style jsx global>{`
-        /* Flowing-beam border around the hero search input. Pauses on focus
-           so the UI calms down the moment you start typing. */
+        /* Animated angle driven by @property so CSS can interpolate it
+           inside gradients. Supported in all current Chromium / Safari /
+           Firefox; Firefox fallback is a static ring. */
+        @property --nl-beam-angle {
+          syntax: "<angle>";
+          initial-value: 0deg;
+          inherits: false;
+        }
+        @keyframes nl-beam-spin {
+          to { --nl-beam-angle: 360deg; }
+        }
+
+        /* Flowing-beam ring around the hero search input. Pure CSS: the
+           ::before paints a rotating conic across the whole box and is
+           then masked with mask-composite:exclude so only a 2 px ring
+           shows at the edge. Pauses + collapses to a static razz gradient
+           on focus so typing calms it down. */
         .nl-search-beam {
           position: relative;
           border-radius: 16px;
-          padding: 2px;
-          overflow: hidden;
           isolation: isolate;
-          box-shadow: 0 2px 10px rgba(92, 46, 212, 0.15);
         }
         .nl-search-beam::before {
           content: "";
           position: absolute;
-          inset: -75%;
-          z-index: 0;
+          inset: 0;
+          border-radius: inherit;
+          padding: 2px;
           background: conic-gradient(
-            from 0deg,
+            from var(--nl-beam-angle),
             #5C2ED4, #A614C3, #E63EC8, #FF7A45,
             #E63EC8, #A614C3, #5C2ED4
           );
-          animation: nl-beam-rotate 4s linear infinite;
+          -webkit-mask:
+            linear-gradient(#fff 0 0) content-box,
+            linear-gradient(#fff 0 0);
+          mask:
+            linear-gradient(#fff 0 0) content-box,
+            linear-gradient(#fff 0 0);
+          -webkit-mask-composite: xor;
+          mask-composite: exclude;
+          animation: nl-beam-spin 4s linear infinite;
           pointer-events: none;
+          z-index: 2;
         }
         .nl-search-beam:focus-within::before {
           animation-play-state: paused;
           background: linear-gradient(135deg, #5C2ED4, #A614C3);
-          inset: 0;
-        }
-        .nl-search-beam > svg,
-        .nl-search-beam > .nl-search-beam-input {
-          position: relative;
-          z-index: 1;
-        }
-        @keyframes nl-beam-rotate {
-          to { transform: rotate(360deg); }
         }
         @media (prefers-reduced-motion: reduce) {
           .nl-search-beam::before { animation: none; }
         }
 
-        /* Topic-tile hover: flip the lucide icon's stroke to the animated
-           razz gradient. The gradient itself lives in the hidden <svg> above;
-           stops are animated by SMIL, so there's nothing to re-trigger here —
-           CSS just flips which paint the stroke uses. */
-        .nl-topic-card:hover .nl-topic-icon svg,
-        .nl-topic-card:hover .nl-topic-icon svg * {
+        /* Topic-tile icons: the lucide stroke animates to the razz→magenta
+           beam by default (the SMIL <animate> in the hidden <svg> pushes
+           the gradient band left-to-right). On hover it STOPS so you can
+           see what you're pointing at, and on :active it flips to solid
+           razz. Keeps the grid alive without each tile fighting the next. */
+        .nl-topic-icon svg,
+        .nl-topic-icon svg * {
           stroke: url(#nl-icon-beam);
+          transition: filter 150ms ease;
+        }
+        .nl-topic-card:hover .nl-topic-icon svg {
+          filter: drop-shadow(0 0 6px rgba(166, 20, 195, 0.35));
         }
         .nl-topic-card:active .nl-topic-icon svg,
         .nl-topic-card:active .nl-topic-icon svg * {
-          stroke: currentColor;
+          stroke: #A614C3;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .nl-topic-icon svg,
+          .nl-topic-icon svg * { stroke: currentColor; }
         }
       `}</style>
 
