@@ -1639,10 +1639,13 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           filteredTickets[0] ??
           MOCK_TICKETS.find(t => t.id === ticketsSelectedId) ??
           MOCK_TICKETS[0];
-        // In dark mode the inside of this modal accents in teal instead
-        // of razz — ticket IDs, the inbox icon, the avatar, the email
-        // link, the paperclip — so the content reads brighter on the
-        // near-black panel. Light mode stays razz.
+        // In dark mode a few 'metadata' surfaces in this modal flip to
+        // teal so the content reads brighter on the near-black panel:
+        // the inbox icon, the ticket id numbers, the count pills, the
+        // active time-range chip. Everything brand-leaning (avatar,
+        // email link, attachment paperclip) stays razz so the modal
+        // still feels like Norbielink. Light mode stays razz across
+        // the board.
         const accent = isDark ? TEAL : RAZZ;
         const accentSoft = isDark ? TEAL_SOFT : RAZZ_SOFT;
         const rangeChips: { label: string; days: number | null }[] = [
@@ -1776,15 +1779,18 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
 
                       <div className="rounded-lg p-3 mb-4 flex items-center gap-3"
                         style={{ background: c.subtleBg, border: `1px solid ${c.border}` }}>
+                        {/* Avatar + email link keep the razz brand accent in both
+                            themes; teal is reserved for the modal's 'metadata'
+                            affordances (ticket id, inbox icon, time-range chip). */}
                         <div className="rounded-full flex items-center justify-center flex-shrink-0 text-[12px] font-bold"
-                          style={{ width: 36, height: 36, background: accentSoft, color: accent }}>
+                          style={{ width: 36, height: 36, background: RAZZ_SOFT, color: RAZZ }}>
                           {selected.assignee.initials}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="text-[13px] font-semibold" style={{ color: c.text }}>{selected.assignee.name}</div>
                           <div className="text-[11.5px]" style={{ color: c.muted }}>
                             {selected.assignee.team} ·{" "}
-                            <a href={`mailto:${selected.assignee.email}`} className="font-medium" style={{ color: accent }}>
+                            <a href={`mailto:${selected.assignee.email}`} className="font-medium" style={{ color: RAZZ }}>
                               {selected.assignee.email}
                             </a>
                           </div>
