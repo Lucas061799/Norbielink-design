@@ -1129,33 +1129,27 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           onClick={e => e.stopPropagation()}
           style={{ background: "#faf7fe" }}>
 
-          {/* Magenta blob — upper-left */}
+          {/* Magenta-pink blob — strong, upper-left corner. */}
           <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-a"
             style={{
-              top: "-25%", left: "-10%", width: "55%", aspectRatio: "1",
-              background: "radial-gradient(circle, rgba(214,120,235,0.55), rgba(214,120,235,0) 70%)",
-              filter: "blur(50px)",
+              top: "-15%", left: "-8%", width: "40%", aspectRatio: "1",
+              background: "radial-gradient(circle, rgba(222,70,210,0.85) 0%, rgba(222,70,210,0.4) 35%, rgba(222,70,210,0) 65%)",
+              filter: "blur(30px)",
             }} />
-          {/* Razz blob — center-left */}
+          {/* Deep violet accent nested under the magenta — darker core
+              visible through the pink cloud like the reference. */}
           <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-c"
             style={{
-              top: "20%", left: "20%", width: "45%", aspectRatio: "1",
-              background: "radial-gradient(circle, rgba(166,20,195,0.35), rgba(166,20,195,0) 70%)",
-              filter: "blur(55px)",
+              top: "10%", left: "15%", width: "22%", aspectRatio: "1",
+              background: "radial-gradient(circle, rgba(140,60,210,0.75) 0%, rgba(140,60,210,0) 65%)",
+              filter: "blur(25px)",
             }} />
-          {/* Periwinkle blob — right */}
+          {/* Periwinkle / cool blue-violet blob — right side, distinct zone. */}
           <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-b"
             style={{
-              top: "0%", right: "-15%", width: "55%", aspectRatio: "1",
-              background: "radial-gradient(circle, rgba(140,160,245,0.45), rgba(140,160,245,0) 70%)",
-              filter: "blur(55px)",
-            }} />
-          {/* Soft pink blob — bottom-right for warmth */}
-          <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-d"
-            style={{
-              bottom: "-30%", right: "10%", width: "45%", aspectRatio: "1",
-              background: "radial-gradient(circle, rgba(250,210,245,0.6), rgba(250,210,245,0) 70%)",
-              filter: "blur(55px)",
+              top: "15%", right: "-10%", width: "42%", aspectRatio: "1",
+              background: "radial-gradient(circle, rgba(130,145,250,0.75) 0%, rgba(130,145,250,0.35) 35%, rgba(130,145,250,0) 65%)",
+              filter: "blur(30px)",
             }} />
 
           <div className="relative text-center px-6 pt-14 pb-14">
