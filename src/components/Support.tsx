@@ -1366,6 +1366,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 </button>
               ))}
             </div>
+          </div>
         </div>
 
 
