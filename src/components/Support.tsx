@@ -1340,18 +1340,22 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               <svg className="nl-search-ring absolute inset-0 w-full h-full pointer-events-none z-[2] overflow-visible"
                 preserveAspectRatio="none" aria-hidden="true">
                 <defs>
+                  {/* Multi-stop razz palette with smooth interpolation
+                      between neighbors (no harsh jumps). The gradient
+                      orientation rotates slowly via SMIL so colors
+                      drift around the border naturally. */}
                   <linearGradient id="nl-search-ring-grad" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0"    stopColor="#5C2ED4" />
-                    <stop offset="0.3"  stopColor="#A614C3" />
-                    <stop offset="0.5"  stopColor="#E63EC8" />
-                    <stop offset="0.7"  stopColor="#A614C3" />
+                    <stop offset="0.25" stopColor="#8530CF" />
+                    <stop offset="0.5"  stopColor="#C44BC0" />
+                    <stop offset="0.75" stopColor="#8530CF" />
                     <stop offset="1"    stopColor="#5C2ED4" />
                     <animateTransform
                       attributeName="gradientTransform"
                       type="rotate"
                       from="0 0.5 0.5"
                       to="360 0.5 0.5"
-                      dur="12s"
+                      dur="16s"
                       repeatCount="indefinite"
                     />
                   </linearGradient>
