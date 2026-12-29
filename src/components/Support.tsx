@@ -1185,7 +1185,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
               so the title/subtitle/search don't disappear in dark mode. */}
           <h1 className="text-[26px] sm:text-[30px] font-bold leading-[1.1] tracking-tight"
             style={{ color: "#1F2937" }}>
-            Support &amp; Documentation
+            How can we help?
           </h1>
           <p className="text-[13.5px] sm:text-[14px] mt-2 mb-5"
             style={{ color: "#4B5563" }}>
@@ -1373,8 +1373,10 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             {/* Popular chips — centered under search. Light styling in both
                 themes because they sit on the light aurora hero. */}
             <div className="mt-5 flex items-center justify-center gap-2 flex-wrap">
+              {/* White label on the aurora — the previous gray read as murky
+                  against the purple wash. */}
               <span className="text-[10.5px] font-bold uppercase tracking-wider"
-                style={{ color: "#6B7280" }}>
+                style={{ color: "rgba(255,255,255,0.9)", textShadow: "0 1px 2px rgba(31,41,55,0.12)" }}>
                 Popular
               </span>
               {["Issue a COI", "Request loss runs", "Check appetite", "Change payment method"].map(term => (
