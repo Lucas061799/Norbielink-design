@@ -1121,32 +1121,38 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             independent keyframe loops over a pale lilac base; feels like
             the dreamy razz/periwinkle gradient Lucas referenced. All text
             + search stays on top of the blobs. */}
-        <div className="mb-10 rounded-[28px] overflow-hidden relative"
+        <div className="mb-10 rounded-[28px] relative"
           onClick={e => e.stopPropagation()}
           style={{ background: "#faf7fe", border: isDark ? "1px solid rgba(255,255,255,0.08)" : "none" }}>
 
-          {/* Magenta-pink blob — strong, upper-left corner. */}
-          <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-a"
-            style={{
-              top: "-15%", left: "-8%", width: "40%", aspectRatio: "1",
-              background: "radial-gradient(circle, rgba(222,70,210,0.85) 0%, rgba(222,70,210,0.4) 35%, rgba(222,70,210,0) 65%)",
-              filter: "blur(30px)",
-            }} />
-          {/* Deep violet accent nested under the magenta — darker core
-              visible through the pink cloud like the reference. */}
-          <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-c"
-            style={{
-              top: "10%", left: "15%", width: "22%", aspectRatio: "1",
-              background: "radial-gradient(circle, rgba(140,60,210,0.75) 0%, rgba(140,60,210,0) 65%)",
-              filter: "blur(25px)",
-            }} />
-          {/* Periwinkle / cool blue-violet blob — right side, distinct zone. */}
-          <div aria-hidden className="absolute rounded-full pointer-events-none nl-aurora-b"
-            style={{
-              top: "15%", right: "-10%", width: "42%", aspectRatio: "1",
-              background: "radial-gradient(circle, rgba(130,145,250,0.75) 0%, rgba(130,145,250,0.35) 35%, rgba(130,145,250,0) 65%)",
-              filter: "blur(30px)",
-            }} />
+          {/* Aurora layer — overflow-hidden lives ONLY on this inner
+              wrapper so the blobs stay clipped to the rounded corners
+              without truncating the search typeahead that extends past
+              the hero's bottom. */}
+          <div aria-hidden className="absolute inset-0 overflow-hidden pointer-events-none rounded-[28px]">
+            {/* Magenta-pink blob — strong, upper-left corner. */}
+            <div className="absolute rounded-full nl-aurora-a"
+              style={{
+                top: "-15%", left: "-8%", width: "40%", aspectRatio: "1",
+                background: "radial-gradient(circle, rgba(222,70,210,0.85) 0%, rgba(222,70,210,0.4) 35%, rgba(222,70,210,0) 65%)",
+                filter: "blur(30px)",
+              }} />
+            {/* Deep violet accent nested under the magenta — darker core
+                visible through the pink cloud like the reference. */}
+            <div className="absolute rounded-full nl-aurora-c"
+              style={{
+                top: "10%", left: "15%", width: "22%", aspectRatio: "1",
+                background: "radial-gradient(circle, rgba(140,60,210,0.75) 0%, rgba(140,60,210,0) 65%)",
+                filter: "blur(25px)",
+              }} />
+            {/* Periwinkle / cool blue-violet blob — right side, distinct zone. */}
+            <div className="absolute rounded-full nl-aurora-b"
+              style={{
+                top: "15%", right: "-10%", width: "42%", aspectRatio: "1",
+                background: "radial-gradient(circle, rgba(130,145,250,0.75) 0%, rgba(130,145,250,0.35) 35%, rgba(130,145,250,0) 65%)",
+                filter: "blur(30px)",
+              }} />
+          </div>
 
           <div className="relative text-center px-6 pt-14 pb-14">
           {/* Hero bg is a light aurora in both themes, so force dark text
@@ -1612,16 +1618,19 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 }}
                 onMouseEnter={e => {
                   if (isDark) {
-                    // Hover follows the Figma spec Lucas sent:
-                    //   Fill: linear-gradient 135° from #2A1C46 (28%) to
-                    //         #A614C3 (68%) — navy top-left, razz bottom-
-                    //         right, so the body itself reads as a rich
-                    //         razz card, not just a navy card with a halo.
-                    //   Border: 1.16px linear-gradient #5C2ED4 → #A614C3
-                    //         ('glow stroke'), via background-clip tricks.
+                    // Hover follows the Figma spec Lucas sent, with the
+                    // direction fixed to bottom→top (vertical) and softened
+                    // so the razz doesn't look like a solid block:
+                    //   Fill: linear-gradient to top from #A614C3 (razz at
+                    //         the bottom) to #2A1C46 (navy at the top),
+                    //         smooth interpolation across the whole card.
+                    //   Border: 1.2px linear-gradient to top from #A614C3
+                    //         (razz bottom) to #5C2ED4 (blue-violet top) —
+                    //         the 'glow stroke', following the same bottom-
+                    //         up direction.
                     //   Shadow: razz bloom at ~34 px blur so the card lifts.
                     e.currentTarget.style.border = "1.2px solid transparent";
-                    e.currentTarget.style.backgroundImage = "linear-gradient(135deg, #2A1C46 28%, #A614C3 68%), linear-gradient(135deg, #5C2ED4 0%, #A614C3 100%)";
+                    e.currentTarget.style.backgroundImage = "linear-gradient(to top, #A614C3 0%, #2A1C46 100%), linear-gradient(to top, #A614C3 0%, #5C2ED4 100%)";
                     e.currentTarget.style.backgroundOrigin = "border-box";
                     e.currentTarget.style.backgroundClip = "padding-box, border-box";
                     e.currentTarget.style.boxShadow = "0 0 0 1px rgba(166,20,195,0.4), 0 0 34px rgba(166,20,195,0.45)";
