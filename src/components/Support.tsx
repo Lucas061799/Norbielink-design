@@ -1262,41 +1262,42 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
 
           {/* Right column — human-contact action cards. Larger hit targets
               than the old button row, and each card explains what it is. */}
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2.5">
             <button
               type="button"
               onClick={e => { e.stopPropagation(); openTicket(); }}
-              className="text-left rounded-2xl p-4 flex items-start gap-3 cursor-pointer outline-none focus:outline-none transition-colors"
-              style={{ background: c.cardBg, border: `1px solid ${c.border}`, boxShadow: isDark ? "none" : "0 1px 3px rgba(15,23,42,0.04)" }}
+              className="text-left rounded-xl flex items-center gap-2.5 cursor-pointer outline-none focus:outline-none transition-colors"
+              style={{ background: c.cardBg, border: `1px solid ${c.border}`, padding: "10px 12px", boxShadow: isDark ? "none" : "0 1px 2px rgba(15,23,42,0.04)" }}
               onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; e.currentTarget.style.background = c.hoverBg; }}
               onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.background = c.cardBg; }}>
-              <div className="rounded-lg flex items-center justify-center flex-shrink-0"
-                style={{ width: 40, height: 40, background: RAZZ_SOFT }}>
-                <FileText className="w-[18px] h-[18px]" style={{ color: RAZZ }} strokeWidth={2} />
+              <div className="rounded-md flex items-center justify-center flex-shrink-0"
+                style={{ width: 30, height: 30, background: RAZZ_SOFT }}>
+                <FileText className="w-4 h-4" style={{ color: RAZZ }} strokeWidth={2} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[13.5px] font-semibold" style={{ color: c.text }}>Submit a ticket</div>
-                <div className="text-[11.5px] mt-0.5 leading-snug" style={{ color: c.muted }}>Underwriting, billing, or anything else — routed to the right team, reply within one business day.</div>
+                <div className="text-[13px] font-semibold" style={{ color: c.text }}>Submit a ticket</div>
+                <div className="text-[11px] mt-0.5 leading-snug truncate" style={{ color: c.muted }}>Underwriting, billing &mdash; reply within one business day</div>
               </div>
             </button>
             <button
               type="button"
               onClick={e => { e.stopPropagation(); openScheduleFor(); }}
-              className="text-left rounded-2xl p-4 flex items-start gap-3 cursor-pointer outline-none focus:outline-none transition-[filter]"
+              className="text-left rounded-xl flex items-center gap-2.5 cursor-pointer outline-none focus:outline-none transition-[filter]"
               style={{
                 background: RAZZ_GRAD,
                 border: "none",
-                boxShadow: "0 6px 18px rgba(166,20,195,0.25)",
+                padding: "10px 12px",
+                boxShadow: "0 4px 12px rgba(166,20,195,0.22)",
               }}
               onMouseEnter={e => (e.currentTarget.style.filter = "brightness(1.06)")}
               onMouseLeave={e => (e.currentTarget.style.filter = "none")}>
-              <div className="rounded-lg flex items-center justify-center flex-shrink-0"
-                style={{ width: 40, height: 40, background: "rgba(255,255,255,0.18)" }}>
-                <CalendarDays className="w-[18px] h-[18px] text-white" strokeWidth={2} />
+              <div className="rounded-md flex items-center justify-center flex-shrink-0"
+                style={{ width: 30, height: 30, background: "rgba(255,255,255,0.18)" }}>
+                <CalendarDays className="w-4 h-4 text-white" strokeWidth={2} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[13.5px] font-semibold text-white">Schedule a call</div>
-                <div className="text-[11.5px] mt-0.5 leading-snug" style={{ color: "rgba(255,255,255,0.85)" }}>Pick a 15-minute slot with our broker success team. Great for anything that needs a live walkthrough.</div>
+                <div className="text-[13px] font-semibold text-white">Schedule a call</div>
+                <div className="text-[11px] mt-0.5 leading-snug truncate" style={{ color: "rgba(255,255,255,0.85)" }}>15-min slot with the broker success team</div>
               </div>
             </button>
           </div>
