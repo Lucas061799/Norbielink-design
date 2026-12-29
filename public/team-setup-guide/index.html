@@ -206,27 +206,22 @@
     }
     tbody tr:last-child td { border-bottom: none; }
     .col-center { text-align: center; }
-    /* Yes/No markers for capability tables */
-    .yes, .no {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 22px; height: 22px; border-radius: 999px;
-      font-size: 0;
-    }
+    /* Yes/No markers for capability tables — pure gradient check, no pill */
     .yes {
+      display: inline-block;
+      width: 18px; height: 18px;
+      vertical-align: middle;
       background: var(--grad);
-      box-shadow: 0 1px 2px rgba(92,46,212,0.25);
-    }
-    .yes::before {
-      content: "";
-      width: 11px; height: 11px;
-      background-color: #fff;
       -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>") center/contain no-repeat;
               mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'><polyline points='20 6 9 17 4 12'/></svg>") center/contain no-repeat;
+      font-size: 0;
     }
-    .no::before {
-      content: "";
-      width: 10px; height: 2px; border-radius: 2px;
+    .no {
+      display: inline-block;
+      width: 12px; height: 2px; border-radius: 2px;
       background: #D1D5DB;
+      vertical-align: middle;
+      font-size: 0;
     }
     .partial {
       display: inline-block;
@@ -370,12 +365,12 @@
          wordmark on the left, Powered by btis on the right. -->
     <div class="topbar-row">
       <a class="brand" href="/" title="Back to Norbielink">
-        <img src="../norbielink-logo.svg" alt="Norbielink" />
+        <img src="./norbielink-logo.svg" alt="Norbielink" />
       </a>
       <div class="spacer"></div>
       <div class="powered">
         <span class="powered-lbl">POWERED BY</span>
-        <img src="../btis-logo.png" alt="btis" class="powered-logo" />
+        <img src="./btis-logo.png" alt="btis" class="powered-logo" />
       </div>
     </div>
     <!-- Row 2 — page-level: breadcrumb on the left, page actions on the right. -->
