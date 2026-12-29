@@ -590,6 +590,19 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     setTopicVideoPlaying(null);
     setSearchFocused(false);
     setSearchQuery("");
+    // Scroll the just-opened FAQ / guide into view once the topic page mounts.
+    // rAF chain so the layout settles before scrollIntoView runs.
+    if (opts?.faqIdx != null) {
+      const targetId = `topic-faq-${opts.faqIdx}`;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }));
+    } else if (opts?.guideTitle) {
+      const targetId = `topic-guide-${guideSlug(opts.guideTitle)}`;
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }));
+    }
   };
 
   // Schedule a call modal
@@ -1003,7 +1016,7 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                     {topicFaqs.map(({ faq, idx }, pos) => {
                       const expanded = topicFaqExpanded === idx;
                       return (
-                        <div key={idx} style={{ borderTop: pos === 0 ? "none" : `1px solid ${c.border}` }}>
+                        <div key={idx} id={`topic-faq-${idx}`} style={{ borderTop: pos === 0 ? "none" : `1px solid ${c.border}` }}>
                           <button
                             type="button"
                             onClick={() => setTopicFaqExpanded(expanded ? null : idx)}
@@ -1661,8 +1674,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 <div className="px-5 pt-4 pb-3 flex items-center gap-2 flex-shrink-0">
                   <Inbox className="w-4 h-4" style={{ color: accent }} />
                   <h3 className="text-[14px] font-semibold" style={{ color: c.text }}>Your tickets</h3>
-                  <span className="ml-auto text-[10.5px] font-semibold px-2 py-0.5 rounded-full"
-                    style={{ background: accentSoft, color: accent }}>{filteredTickets.length}</span>
                 </div>
 
                 {/* Search + time range filter — so this stays usable once the
@@ -1760,14 +1771,8 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                 <div className="px-6 py-5 flex-1 overflow-y-auto">
                   {selected && (
                     <>
-                      <div className="mb-4">
-                        <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-md"
-                          style={{ background: c.subtleBg, color: c.text, border: `1px solid ${c.border}` }}>
-                          <span className="w-1.5 h-1.5 rounded-full"
-                            style={{ background: STATUS_COLORS[selected.status] }} />
-                          {selected.nextStep}
-                        </span>
-                      </div>
+                      {/* nextStep pill removed — the assignee card below now
+                          carries the status chip, so we don't duplicate it. */}
 
                       <div className="rounded-lg p-3 mb-4 flex items-center gap-3"
                         style={{ background: c.subtleBg, border: `1px solid ${c.border}` }}>
