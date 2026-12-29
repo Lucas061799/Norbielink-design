@@ -1092,7 +1092,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
           {/* Action strip */}
           <div className="relative px-6 pt-5 pb-3 flex items-center gap-2 flex-wrap"
             onClick={e => e.stopPropagation()}>
-            <span className="text-[12px]" style={{ color: "#4B5563" }}>Need a person?</span>
             <button type="button"
               onClick={e => { e.stopPropagation(); openTicket(); }}
               className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold cursor-pointer outline-none focus:outline-none transition-[box-shadow,border-color,color]"
