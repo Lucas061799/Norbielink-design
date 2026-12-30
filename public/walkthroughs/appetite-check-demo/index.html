@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Appetite check demo · NorbieLink</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../_shared/chrome.css" />
+  <style>
+    .stage { aspect-ratio: 1240 / 885; background: #0B0A12; }
+    .scene { display: block; }
+    .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .focus {
+      position: absolute; border: 2px solid var(--razz); border-radius: 12px;
+      box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45);
+      animation: wt-pulse 1.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes wt-pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45); }
+      50%      { box-shadow: 0 0 0 8px rgba(166,20,195,.10), 0 0 32px rgba(166,20,195,.25); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="/" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Norbielink Support
+      </a>
+      <span class="eyebrow">Appetite</span>
+      <h1>Running an appetite check</h1>
+      <p class="sub">Before you fill out an intake form, run an appetite check — Norbielink matches the insured's class code and state to the carriers most likely to bind the risk.</p>
+    </header>
+
+    <div class="main">
+      <div class="player">
+        <div class="stage">
+          <article id="walkthrough">
+
+            <section class="scene" data-title="Start from Marketplace"
+              data-caption="Every <b>Marketplace</b> tile is a carrier product with its own appetite. The two chips under <b>Contractor General Liability</b> — <b>CG 00 01 Occurrence</b> and <b>CG 00 02 Claims-Made</b> — are the ISO forms that carrier will quote on. Appetite check surfaces which of these matches.">
+              <img class="shot" src="../_shared/screens/marketplace.jpg" alt="Marketplace product shelf" />
+              <span class="focus" style="left:21%;top:28%;width:14%;height:19%"></span>
+            </section>
+
+            <section class="scene" data-title="Open Appetite Assistant"
+              data-caption="From the left nav, open <b>Appetite Assistant</b>. Enter the insured's business name, state, and primary class code — Norbielink runs it against every carrier appetite file in the Marketplace at once.">
+              <img class="shot" src="../_shared/screens/marketplace.jpg" alt="Nav — Appetite Assistant" />
+              <span class="focus" style="left:0;top:17%;width:17%;height:5%"></span>
+            </section>
+
+            <section class="scene" data-title="See the matches"
+              data-caption="Results group as <b>Match</b>, <b>Conditional</b>, and <b>Decline</b>. Click a matched carrier to jump straight into its intake form with the insured's details <b>pre-filled</b> — no re-typing between apps.">
+              <img class="shot" src="../_shared/screens/marketplace.jpg" alt="Product tiles after appetite match" />
+              <span class="focus" style="left:3%;top:17%;width:70%;height:65%"></span>
+            </section>
+
+            <section class="scene" data-title="Save the search"
+              data-caption="<b>Save this check</b> pins the result to the client record in <b>Clients</b> — useful when a risk goes dormant for a few months and you want to re-run the same query later without re-typing it.">
+              <img class="shot" src="../_shared/screens/clients.jpg" alt="Clients page — saved appetite check" />
+              <span class="focus" style="left:3%;top:41%;width:93%;height:14%"></span>
+            </section>
+
+          </article>
+        </div>
+        <div class="caption" id="caption"></div>
+        <div class="controls">
+          <button class="btn" id="prev" type="button">&lsaquo; Prev</button>
+          <div class="progress"><span id="progress" style="width:0%"></span></div>
+          <span class="ch-counter" id="counter">1 / 1</span>
+          <button class="btn primary" id="next" type="button">Next &rsaquo;</button>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-head">Chapters</div>
+        <ol id="nav-list"></ol>
+      </nav>
+    </div>
+
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script src="../_shared/player.js"></script>
+</body>
+</html>

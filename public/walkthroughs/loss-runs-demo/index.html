@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Loss runs demo · NorbieLink</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../_shared/chrome.css" />
+  <style>
+    .stage { aspect-ratio: 1240 / 885; background: #0B0A12; }
+    .scene { display: block; }
+    .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .focus {
+      position: absolute; border: 2px solid var(--razz); border-radius: 12px;
+      box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45);
+      animation: wt-pulse 1.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes wt-pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45); }
+      50%      { box-shadow: 0 0 0 8px rgba(166,20,195,.10), 0 0 32px rgba(166,20,195,.25); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="/" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Norbielink Support
+      </a>
+      <span class="eyebrow">Policies</span>
+      <h1>Requesting loss runs</h1>
+      <p class="sub">Loss runs are the carrier's claims history on an insured — critical for renewals and remarketing. Request them from the policy, get them as a PDF on the activity thread.</p>
+    </header>
+
+    <div class="main">
+      <div class="player">
+        <div class="stage">
+          <article id="walkthrough">
+
+            <section class="scene" data-title="Open the policy"
+              data-caption="From <b>Policies</b>, find the policy you need loss runs for. Loss runs are usually requested during the <b>renewal window</b> or when you're remarketing a risk to a different carrier.">
+              <img class="shot" src="../_shared/screens/policies.jpg" alt="Policies list" />
+              <span class="focus" style="left:3%;top:35%;width:93%;height:8%"></span>
+            </section>
+
+            <section class="scene" data-title="Request loss runs"
+              data-caption="Open the row, then from <b>I would like to…</b> choose <b>Request loss runs</b>. Norbielink pulls the carrier, policy number, and effective dates automatically — you just confirm the <b>look-back period</b> (typically 3 or 5 years).">
+              <img class="shot" src="../_shared/screens/quote-detail.jpg" alt="Policy action menu" />
+              <span class="focus" style="left:63%;top:22%;width:21%;height:7%"></span>
+            </section>
+
+            <section class="scene" data-title="Carrier responds in the thread"
+              data-caption="The carrier's loss-run response lands on the same activity thread that holds <b>UW Comments</b> and <b>Documents</b>. PDFs attach inline — click <b>Print</b> or download to send to the next carrier you're shopping.">
+              <img class="shot" src="../_shared/screens/quote-detail.jpg" alt="Activity thread with loss run PDF" />
+              <span class="focus" style="left:3%;top:46%;width:94%;height:40%"></span>
+            </section>
+
+            <section class="scene" data-title="Stays with the client"
+              data-caption="Loss runs are filed against both the <b>policy</b> and the <b>client</b>. Open the client from <b>Clients</b> to see every loss run ever pulled for that insured — handy at renewal when you want trend over years, not just the latest run.">
+              <img class="shot" src="../_shared/screens/clients.jpg" alt="Clients page" />
+              <span class="focus" style="left:3%;top:41%;width:93%;height:14%"></span>
+            </section>
+
+          </article>
+        </div>
+        <div class="caption" id="caption"></div>
+        <div class="controls">
+          <button class="btn" id="prev" type="button">&lsaquo; Prev</button>
+          <div class="progress"><span id="progress" style="width:0%"></span></div>
+          <span class="ch-counter" id="counter">1 / 1</span>
+          <button class="btn primary" id="next" type="button">Next &rsaquo;</button>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-head">Chapters</div>
+        <ol id="nav-list"></ol>
+      </nav>
+    </div>
+
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script src="../_shared/player.js"></script>
+</body>
+</html>

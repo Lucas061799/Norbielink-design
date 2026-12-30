@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Claims intake walkthrough · NorbieLink</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../_shared/chrome.css" />
+  <style>
+    .stage { aspect-ratio: 1240 / 885; background: #0B0A12; }
+    .scene { display: block; }
+    .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .focus {
+      position: absolute; border: 2px solid var(--razz); border-radius: 12px;
+      box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45);
+      animation: wt-pulse 1.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes wt-pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45); }
+      50%      { box-shadow: 0 0 0 8px rgba(166,20,195,.10), 0 0 32px rgba(166,20,195,.25); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="/" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Norbielink Support
+      </a>
+      <span class="eyebrow">Claims</span>
+      <h1>Filing a First Notice of Loss</h1>
+      <p class="sub">Start from the policy, capture the loss details, upload photos and police reports, and Norbielink routes the FNOL straight to the carrier's claims team.</p>
+    </header>
+
+    <div class="main">
+      <div class="player">
+        <div class="stage">
+          <article id="walkthrough">
+
+            <section class="scene" data-title="Open the policy"
+              data-caption="Start from <b>Policies</b>. Find the policy involved in the loss — search by policy number, submission ID, or insured name. Open the row to see policy details and the action menu.">
+              <img class="shot" src="../_shared/screens/policies.jpg" alt="Policies list" />
+              <span class="focus" style="left:3%;top:35%;width:93%;height:8%"></span>
+            </section>
+
+            <section class="scene" data-title="File First Notice of Loss"
+              data-caption="From <b>I would like to…</b> on the policy page, choose <b>File a FNOL</b>. Norbielink opens a claim form pre-filled with the policyholder, policy number, effective dates, and the primary contact on file.">
+              <img class="shot" src="../_shared/screens/quote-detail.jpg" alt="Policy actions menu" />
+              <span class="focus" style="left:63%;top:22%;width:21%;height:7%"></span>
+            </section>
+
+            <section class="scene" data-title="Describe the loss"
+              data-caption="Add <b>date of loss</b>, <b>location</b>, and a narrative. Upload photos, police reports, or receipts — Norbielink stores everything under the claim so the adjuster has one timeline instead of five emails.">
+              <img class="shot" src="../_shared/screens/endorsements.jpg" alt="Loss description form (shares layout with endorsements)" />
+              <span class="focus" style="left:16%;top:17%;width:82%;height:46%"></span>
+            </section>
+
+            <section class="scene" data-title="Carrier routing"
+              data-caption="Once submitted, the FNOL routes to the correct carrier's <b>claims team</b> automatically — BTIS doesn't adjust, we hand off. You get a <b>claim number</b> back in minutes, and status updates land on the policy's activity thread.">
+              <img class="shot" src="../_shared/screens/endorsements.jpg" alt="Recent policies routing block" />
+              <span class="focus" style="left:16%;top:43%;width:82%;height:19%"></span>
+            </section>
+
+          </article>
+        </div>
+        <div class="caption" id="caption"></div>
+        <div class="controls">
+          <button class="btn" id="prev" type="button">&lsaquo; Prev</button>
+          <div class="progress"><span id="progress" style="width:0%"></span></div>
+          <span class="ch-counter" id="counter">1 / 1</span>
+          <button class="btn primary" id="next" type="button">Next &rsaquo;</button>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-head">Chapters</div>
+        <ol id="nav-list"></ol>
+      </nav>
+    </div>
+
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script src="../_shared/player.js"></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Endorsements walkthrough · NorbieLink</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../_shared/chrome.css" />
+  <style>
+    .stage { aspect-ratio: 1240 / 885; background: #0B0A12; }
+    .scene { display: block; }
+    .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .focus {
+      position: absolute; border: 2px solid var(--razz); border-radius: 12px;
+      box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45);
+      animation: wt-pulse 1.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes wt-pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45); }
+      50%      { box-shadow: 0 0 0 8px rgba(166,20,195,.10), 0 0 32px rgba(166,20,195,.25); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="/" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Norbielink Support
+      </a>
+      <span class="eyebrow">Endorsements</span>
+      <h1>Submitting an endorsement request</h1>
+      <p class="sub">Find the policy, describe the change, and Norbielink routes it to the carrier team — no PDFs, no email chains, status tracked back in the same tab.</p>
+    </header>
+
+    <div class="main">
+      <div class="player">
+        <div class="stage">
+          <article id="walkthrough">
+
+            <section class="scene" data-title="Open Endorsements"
+              data-caption="From the left nav, open <b>Endorsements</b>. The page is a three-step workflow: find the policy, tell us what changed, and we route it to the right carrier team.">
+              <img class="shot" src="../_shared/screens/endorsements.jpg" alt="Endorsements landing page" />
+              <span class="focus" style="left:0;top:46%;width:17%;height:5%"></span>
+            </section>
+
+            <section class="scene" data-title="Find the policy"
+              data-caption="Search by <b>policy number</b>, <b>submission ID</b>, or <b>insured name</b>. The <b>Recent Policies</b> list below surfaces the policies you've touched lately — click a row to skip the search box entirely.">
+              <img class="shot" src="../_shared/screens/endorsements.jpg" alt="Endorsements — find policy" />
+              <span class="focus" style="left:18%;top:20%;width:65%;height:17%"></span>
+            </section>
+
+            <section class="scene" data-title="Tell us what changed"
+              data-caption="Add coverage, update limits, swap a vehicle — just describe the change and attach any supporting docs. Norbielink doesn't need a signed form up front; the carrier team requests one only if the change needs it.">
+              <img class="shot" src="../_shared/screens/endorsements.jpg" alt="Endorsements — describe change" />
+              <span class="focus" style="left:40%;top:43%;width:27%;height:17%"></span>
+            </section>
+
+            <section class="scene" data-title="Status tracks in Policies"
+              data-caption="Once submitted, the endorsement lives against the policy on the <b>Policies</b> page — <b>Under Review</b> while the carrier team works on it, then <span style='color:#10B981;font-weight:700'>Issued</span> or <b>Requested Info</b>. Open the policy row to see the full history.">
+              <img class="shot" src="../_shared/screens/policies.jpg" alt="Policies page with endorsement status" />
+              <span class="focus" style="left:84%;top:35%;width:11%;height:8%"></span>
+            </section>
+
+          </article>
+        </div>
+        <div class="caption" id="caption"></div>
+        <div class="controls">
+          <button class="btn" id="prev" type="button">&lsaquo; Prev</button>
+          <div class="progress"><span id="progress" style="width:0%"></span></div>
+          <span class="ch-counter" id="counter">1 / 1</span>
+          <button class="btn primary" id="next" type="button">Next &rsaquo;</button>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-head">Chapters</div>
+        <ol id="nav-list"></ol>
+      </nav>
+    </div>
+
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script src="../_shared/player.js"></script>
+</body>
+</html>

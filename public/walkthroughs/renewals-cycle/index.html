@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Renewals cycle · NorbieLink</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../_shared/chrome.css" />
+  <style>
+    .stage { aspect-ratio: 1240 / 885; background: #0B0A12; }
+    .scene { display: block; }
+    .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .focus {
+      position: absolute; border: 2px solid var(--razz); border-radius: 12px;
+      box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45);
+      animation: wt-pulse 1.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes wt-pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45); }
+      50%      { box-shadow: 0 0 0 8px rgba(166,20,195,.10), 0 0 32px rgba(166,20,195,.25); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="/" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Norbielink Support
+      </a>
+      <span class="eyebrow">Policies</span>
+      <h1>The renewals cycle</h1>
+      <p class="sub">Norbielink flags renewals 90 days out, auto-re-rates where it can, and keeps the thread stitched back to the original policy — so expirations don't slip through.</p>
+    </header>
+
+    <div class="main">
+      <div class="player">
+        <div class="stage">
+          <article id="walkthrough">
+
+            <section class="scene" data-title="Open Policies"
+              data-caption="From the left nav, open <b>Policies</b>. The four stat tiles across the top are also filters — <b>Active</b>, <b>Renewals</b>, <b>Action Required</b> — click one to narrow the table below.">
+              <img class="shot" src="../_shared/screens/policies.jpg" alt="Policies landing" />
+              <span class="focus" style="left:3%;top:17%;width:93%;height:14%"></span>
+            </section>
+
+            <section class="scene" data-title="Focus on Renewals"
+              data-caption="Click the <b>Renewals</b> tile. The list shows every policy inside the <b>90-day renewal window</b> — status pills are <b>Renewal Pending</b> for the ones Norbielink is actively re-rating, and <b>Requested Info</b> when the carrier needs something.">
+              <img class="shot" src="../_shared/screens/policies.jpg" alt="Policies — Renewals filter" />
+              <span class="focus" style="left:49%;top:16%;width:22%;height:15%"></span>
+            </section>
+
+            <section class="scene" data-title="Review the renewal row"
+              data-caption="Each renewal carries over the <b>Submission ID</b>, <b>Applicant</b>, <b>Effective date</b>, and <b>Producer</b> from the original policy. The dash in the submission number tells you it's a renewal — <code>QAA987654321-1</code> is the first renewal of policy <code>QAA987654321</code>.">
+              <img class="shot" src="../_shared/screens/policies.jpg" alt="Renewal row with sequence suffix" />
+              <span class="focus" style="left:28%;top:63%;width:19%;height:9%"></span>
+            </section>
+
+            <section class="scene" data-title="Status rolls forward"
+              data-caption="Once the insured accepts, the row flips to <span style='color:#10B981;font-weight:700'>Issued</span>, the new policy number replaces the dash, and the original policy drops off the <b>Renewals</b> filter. Nothing to archive — history stays on the client record.">
+              <img class="shot" src="../_shared/screens/policies.jpg" alt="Policy after renewal binds" />
+              <span class="focus" style="left:84%;top:35%;width:11%;height:8%"></span>
+            </section>
+
+          </article>
+        </div>
+        <div class="caption" id="caption"></div>
+        <div class="controls">
+          <button class="btn" id="prev" type="button">&lsaquo; Prev</button>
+          <div class="progress"><span id="progress" style="width:0%"></span></div>
+          <span class="ch-counter" id="counter">1 / 1</span>
+          <button class="btn primary" id="next" type="button">Next &rsaquo;</button>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-head">Chapters</div>
+        <ol id="nav-list"></ol>
+      </nav>
+    </div>
+
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script src="../_shared/player.js"></script>
+</body>
+</html>

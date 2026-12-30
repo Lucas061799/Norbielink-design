@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Monthly reports · NorbieLink</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../_shared/chrome.css" />
+  <style>
+    .stage { aspect-ratio: 1240 / 885; background: #0B0A12; }
+    .scene { display: block; }
+    .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .focus {
+      position: absolute; border: 2px solid var(--razz); border-radius: 12px;
+      box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45);
+      animation: wt-pulse 1.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes wt-pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45); }
+      50%      { box-shadow: 0 0 0 8px rgba(166,20,195,.10), 0 0 32px rgba(166,20,195,.25); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="/" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Norbielink Support
+      </a>
+      <span class="eyebrow">Reports</span>
+      <h1>Monthly Reports walkthrough</h1>
+      <p class="sub">Agency adoption, user activity, written premium — the Reports dashboard shows how your book is moving month over month, with one click to export.</p>
+    </header>
+
+    <div class="main">
+      <div class="player">
+        <div class="stage">
+          <article id="walkthrough">
+
+            <section class="scene" data-title="Open Reports"
+              data-caption="From the left nav, expand <b>Reports</b>. Four saved views — <b>report01</b> through <b>report04</b> — cover the dashboards most agencies use: adoption, user activity, premium, and bind rate.">
+              <img class="shot" src="../_shared/screens/reports.jpg" alt="Reports dashboard" />
+              <span class="focus" style="left:0;top:66%;width:17%;height:12%"></span>
+            </section>
+
+            <section class="scene" data-title="Agency adoption overview"
+              data-caption="<b>Agencies tracked</b>, <b>Have logged in</b>, <b>Active</b>, <b>Never logged in</b> — with month-over-month deltas in the green/red pills. Great for sales and onboarding teams to see who still needs a nudge.">
+              <img class="shot" src="../_shared/screens/reports.jpg" alt="Agency Adoption Overview" />
+              <span class="focus" style="left:16%;top:17%;width:80%;height:19%"></span>
+            </section>
+
+            <section class="scene" data-title="One-click onboarding"
+              data-caption="<b>Ready to onboard</b> and <b>Ready to re-engage</b> are the two shortcut rows under the overview. Click through for a filtered list of agencies with prefilled outreach context — no CSV export needed.">
+              <img class="shot" src="../_shared/screens/reports.jpg" alt="Ready to onboard / re-engage" />
+              <span class="focus" style="left:16%;top:40%;width:80%;height:12%"></span>
+            </section>
+
+            <section class="scene" data-title="User activity &amp; traffic"
+              data-caption="Below that, <b>User Activity</b> tracks agents inside the agencies — invites, activations, pending — and <b>Activity &amp; Traffic</b> shows active agencies, quotes bound, and <b>written premium</b> against the prior 30-day window. Tick <b>Compare</b> on the right to switch the delta pills on.">
+              <img class="shot" src="../_shared/screens/reports.jpg" alt="User activity and traffic blocks" />
+              <span class="focus" style="left:16%;top:56%;width:80%;height:30%"></span>
+            </section>
+
+            <section class="scene" data-title="Export"
+              data-caption="<b>All agencies</b> and <b>Last 30 days</b> in the top-right are the dashboard's two filters — change them and every block above updates together. <b>Export</b> downloads the current view as a CSV, timestamps and comparisons intact, for board decks or your BI tool.">
+              <img class="shot" src="../_shared/screens/reports.jpg" alt="Reports export controls" />
+              <span class="focus" style="left:65%;top:4%;width:31%;height:9%"></span>
+            </section>
+
+          </article>
+        </div>
+        <div class="caption" id="caption"></div>
+        <div class="controls">
+          <button class="btn" id="prev" type="button">&lsaquo; Prev</button>
+          <div class="progress"><span id="progress" style="width:0%"></span></div>
+          <span class="ch-counter" id="counter">1 / 1</span>
+          <button class="btn primary" id="next" type="button">Next &rsaquo;</button>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-head">Chapters</div>
+        <ol id="nav-list"></ol>
+      </nav>
+    </div>
+
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script src="../_shared/player.js"></script>
+</body>
+</html>

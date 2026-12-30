@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>2-minute quote walkthrough · NorbieLink</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../_shared/chrome.css" />
+  <style>
+    /* Scenes here are real Norbielink screenshots — swap stage aspect
+       ratio to match the 1240x885 PNG capture. The .shot layer
+       cover-fits inside, with an optional .focus rect highlighted
+       via the shared .highlight class. */
+    .stage { aspect-ratio: 1240 / 885; background: #0B0A12; }
+    .scene { display: block; }
+    .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    /* Spotlight — a glowing razz ring laid over the shot. Child of
+       .scene so it only shows while that scene is on. */
+    .focus {
+      position: absolute; border: 2px solid var(--razz); border-radius: 12px;
+      box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45);
+      animation: wt-pulse 1.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes wt-pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45); }
+      50%      { box-shadow: 0 0 0 8px rgba(166,20,195,.10), 0 0 32px rgba(166,20,195,.25); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="/" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Norbielink Support
+      </a>
+      <span class="eyebrow">Quoting</span>
+      <h1>2-minute quote walkthrough</h1>
+      <p class="sub">A quick tour of the real Norbielink app — opening a new quote from Marketplace, watching indications land in Quotes, binding to a policy, and tying everything back to the client.</p>
+    </header>
+
+    <div class="main">
+      <div class="player">
+        <div class="stage">
+          <article id="walkthrough">
+
+            <section class="scene" data-title="Open Marketplace"
+              data-caption="Every new quote starts in <b>Marketplace</b>. Each tile is a carrier product — <b>Contractor GL</b>, <b>Workers' Comp</b>, <b>Non-Contractor GL/BOP</b>, <b>Builders Risk</b>, <b>Commercial Auto</b>, <b>Bonds</b>, and more.">
+              <img class="shot" src="../_shared/screens/marketplace.jpg" alt="Norbielink Marketplace page" />
+            </section>
+
+            <section class="scene" data-title="Pick a product"
+              data-caption="Click a tile to open that carrier's intake form. <b>Contractor General Liability</b> launches BTIS's GL intake; the insured name, address, and effective date <b>pre-fill</b> from the client record if the business already exists in your book.">
+              <img class="shot" src="../_shared/screens/marketplace.jpg" alt="Norbielink Marketplace, highlight on Contractor General Liability" />
+              <!-- Focus ring sits roughly over the Contractor GL tile. -->
+              <span class="focus" style="left:21%;top:28%;width:14%;height:19%"></span>
+            </section>
+
+            <section class="scene" data-title="Indications land in Quotes"
+              data-caption="Within seconds, carrier-appetite-matched indications show up in the <b>Quotes</b> tab. Each row is one submission — click <b>Submission ID</b> to open it, review carrier responses, and continue the full application.">
+              <img class="shot" src="../_shared/screens/quotes.jpg" alt="Norbielink Quotes page" />
+              <span class="focus" style="left:3.5%;top:17%;width:19%;height:14%"></span>
+            </section>
+
+            <section class="scene" data-title="Bind to a policy"
+              data-caption="Once the insured accepts the quote, Norbielink moves it to <b>Policies</b> as <span style='color:#10B981;font-weight:700'>Issued</span>. Everything stays in one place — renewal cycle, endorsements, and the policy document itself are a click away from this row.">
+              <img class="shot" src="../_shared/screens/policies.jpg" alt="Norbielink Policies page" />
+              <span class="focus" style="left:3.5%;top:41%;width:93%;height:8%"></span>
+            </section>
+
+            <section class="scene" data-title="Tied to the client"
+              data-caption="The new policy also attaches to the client record on <b>Clients</b>. Open a client to see every policy, every quote, and every certificate in one place — producers keep context across renewals without digging through other tabs.">
+              <img class="shot" src="../_shared/screens/clients.jpg" alt="Norbielink Clients page" />
+              <span class="focus" style="left:3.5%;top:41%;width:93%;height:14%"></span>
+            </section>
+
+          </article>
+        </div>
+        <div class="caption" id="caption"></div>
+        <div class="controls">
+          <button class="btn" id="prev" type="button">&lsaquo; Prev</button>
+          <div class="progress"><span id="progress" style="width:0%"></span></div>
+          <span class="ch-counter" id="counter">1 / 1</span>
+          <button class="btn primary" id="next" type="button">Next &rsaquo;</button>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-head">Chapters</div>
+        <ol id="nav-list"></ol>
+      </nav>
+    </div>
+
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script src="../_shared/player.js"></script>
+</body>
+</html>

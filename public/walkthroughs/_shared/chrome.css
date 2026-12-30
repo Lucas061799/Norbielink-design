@@ -1,0 +1,120 @@
+/* Shared chrome for all Norbielink help-center walkthroughs.
+   Loaded by every /walkthroughs/<slug>/index.html so each page is a
+   thin HTML file that only declares its own chapters + mock scenes. */
+:root {
+  --bg: #F6F4FA;
+  --surface: #FFFFFF;
+  --fg: #1F1A2E;
+  --muted: #3F3A4E;
+  --line: #E4DFEE;
+  --razz: #A614C3;
+  --violet: #5C2ED4;
+  --stage: #ECE8F4;
+  --ring: rgba(166, 20, 195, 0.9);
+  --font: "Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+  box-sizing: border-box;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12101C; --surface: #1D1A2B; --fg: #F4F1FA; --muted: #D6D1E2; --line: #34304A;
+    --razz: #D36BEA; --violet: #9B7BFF; --stage: #0B0A12; --ring: rgba(211, 107, 234, 0.95);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12101C; --surface: #1D1A2B; --fg: #F4F1FA; --muted: #D6D1E2; --line: #34304A;
+  --razz: #D36BEA; --violet: #9B7BFF; --stage: #0B0A12; --ring: rgba(211, 107, 234, 0.95);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font);
+  padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 40px;
+}
+img { max-width: 100%; }
+
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 20px; }
+header { display: grid; gap: 6px; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--razz); }
+h1 { margin: 0; font-size: clamp(22px, 3vw, 30px); font-weight: 700; text-wrap: balance; }
+.sub { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; max-width: 68ch; }
+
+.main { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) 260px; align-items: start; }
+@media (max-width: 860px) { .main { grid-template-columns: minmax(0, 1fr); } }
+
+.player { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; min-width: 0; }
+.stage { position: relative; aspect-ratio: 800 / 533; max-width: 100%; background: var(--stage); overflow: hidden; }
+.scene { position: absolute; inset: 0; opacity: 0; transition: opacity .55s ease; display: grid; place-items: stretch; pointer-events: none; }
+.scene.on { opacity: 1; pointer-events: auto; }
+.scene > * { width: 100%; height: 100%; }
+
+/* Caption + controls */
+.caption { padding: 16px 20px 6px; font-size: 14.5px; line-height: 1.55; color: var(--fg); min-height: 68px; border-top: 1px solid var(--line); background: var(--surface); }
+.caption b { color: var(--razz); font-weight: 700; }
+.controls { display: flex; align-items: center; gap: 10px; padding: 10px 14px 14px; background: var(--surface); }
+.btn { appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 8px 14px; border-radius: 8px; font: 600 12px var(--font); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { border-color: var(--razz); color: var(--razz); }
+.btn.primary { background: linear-gradient(90deg, var(--violet), var(--razz)); color: #fff; border: none; }
+.btn.primary:hover { color: #fff; filter: brightness(1.05); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.progress { flex: 1; height: 4px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.progress > span { display: block; height: 100%; background: linear-gradient(90deg, var(--violet), var(--razz)); transition: width .4s ease; }
+.ch-counter { font-size: 12px; color: var(--muted); font-weight: 600; min-width: 48px; text-align: right; }
+
+/* Chapter nav */
+.nav { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.nav-head { padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.nav ol { list-style: none; margin: 0; padding: 6px; }
+.nav li button {
+  width: 100%; text-align: left; border: 0; background: transparent; color: var(--fg);
+  padding: 10px 12px; border-radius: 8px; font: 500 13px var(--font); cursor: pointer;
+  display: grid; grid-template-columns: 24px 1fr; gap: 10px; align-items: center;
+}
+.nav li button:hover { background: rgba(166,20,195,.06); color: var(--razz); }
+.nav li button[aria-current="true"] { background: linear-gradient(90deg, rgba(92,46,212,.1), rgba(166,20,195,.1)); color: var(--razz); font-weight: 700; }
+.nav li .idx { font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; }
+.nav li button[aria-current="true"] .idx { color: var(--razz); }
+
+/* Back link at top */
+.back { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.back:hover { color: var(--razz); }
+.back svg { width: 14px; height: 14px; }
+
+/* Shared app-mockup primitives — walkthroughs compose their scenes
+   out of these so each page stays small and visually consistent. */
+.mock { position: absolute; inset: 0; background: #FFFFFF; color: #1F2937; display: grid; grid-template-rows: 44px 1fr; }
+.mock-top { display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #FFFFFF; border-bottom: 1px solid #E5E7EB; }
+.mock-logo { font-weight: 700; font-size: 11px; letter-spacing: .2em; background: linear-gradient(90deg,#5C2ED4,#A614C3); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.mock-crumb { font-size: 11px; color: #6B7280; }
+.mock-crumb b { color: #1F2937; font-weight: 600; }
+.mock-body { display: grid; grid-template-columns: 180px 1fr; min-height: 0; }
+.mock-side { background: #FAFAFC; border-right: 1px solid #EFEFF4; padding: 12px 10px; display: flex; flex-direction: column; gap: 4px; }
+.mock-side .item { font-size: 11.5px; color: #4B5563; padding: 6px 10px; border-radius: 6px; }
+.mock-side .item.on { background: linear-gradient(90deg, rgba(92,46,212,.1), rgba(166,20,195,.1)); color: #A614C3; font-weight: 700; }
+.mock-main { padding: 18px 22px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+.mock-h { font-size: 16px; font-weight: 700; color: #111827; }
+.mock-sub { font-size: 11.5px; color: #6B7280; }
+.mock-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.mock-card { background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 10px; padding: 12px 14px; font-size: 11.5px; color: #4B5563; flex: 1; min-width: 0; display: grid; gap: 4px; }
+.mock-card .k { color: #9CA3AF; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.mock-card .v { color: #111827; font-size: 13px; font-weight: 600; }
+.mock-input { background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 8px; padding: 10px 12px; font-size: 11.5px; color: #4B5563; }
+.mock-input.focus { background: #FFFFFF; border-color: #A614C3; box-shadow: 0 0 0 3px rgba(166,20,195,.15); }
+.mock-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 8px; font-size: 11.5px; font-weight: 700; color: #fff; background: linear-gradient(90deg,#5C2ED4,#A614C3); }
+.mock-btn.ghost { color: #4B5563; background: #fff; border: 1px solid #E5E7EB; }
+.mock-tabs { display: flex; gap: 14px; border-bottom: 1px solid #E5E7EB; }
+.mock-tab { font-size: 11.5px; padding: 8px 0; color: #6B7280; font-weight: 600; border-bottom: 2px solid transparent; }
+.mock-tab.on { color: #A614C3; border-color: #A614C3; }
+.mock-list { display: grid; gap: 6px; }
+.mock-list .row { display: grid; grid-template-columns: 1fr 100px 100px 80px; gap: 10px; align-items: center; padding: 8px 10px; background: #FAFAFC; border-radius: 8px; font-size: 11.5px; color: #4B5563; }
+.mock-list .row.hd { background: transparent; color: #9CA3AF; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; }
+.mock-list .row .pill { justify-self: start; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(166,20,195,.1); color: #A614C3; }
+.mock-list .row.on { background: linear-gradient(90deg, rgba(92,46,212,.07), rgba(166,20,195,.07)); outline: 2px solid rgba(166,20,195,.6); }
+.highlight { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 10px; box-shadow: 0 0 0 4px rgba(166,20,195,.15); animation: pulse-ring 1.8s ease-in-out infinite; }
+@keyframes pulse-ring {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(166,20,195,.15); }
+  50% { box-shadow: 0 0 0 8px rgba(166,20,195,.05); }
+}

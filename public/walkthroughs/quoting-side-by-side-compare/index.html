@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Side-by-side quote compare · NorbieLink</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../_shared/chrome.css" />
+  <style>
+    .stage { aspect-ratio: 1240 / 885; background: #0B0A12; }
+    .scene { display: block; }
+    .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .focus {
+      position: absolute; border: 2px solid var(--razz); border-radius: 12px;
+      box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45);
+      animation: wt-pulse 1.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes wt-pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45); }
+      50%      { box-shadow: 0 0 0 8px rgba(166,20,195,.10), 0 0 32px rgba(166,20,195,.25); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="/" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Norbielink Support
+      </a>
+      <span class="eyebrow">Quoting</span>
+      <h1>Side-by-side quote compare</h1>
+      <p class="sub">How producers put two or three carrier indications on one screen, compare premium and coverage line-by-line, and send the winner to the insured.</p>
+    </header>
+
+    <div class="main">
+      <div class="player">
+        <div class="stage">
+          <article id="walkthrough">
+
+            <section class="scene" data-title="Open the quote"
+              data-caption="From the <b>Quotes</b> list, open the submission you want to work. Any submission with more than one carrier indication shows a <b>Compare</b> option in the top-right action menu.">
+              <img class="shot" src="../_shared/screens/quotes.jpg" alt="Quotes list" />
+              <span class="focus" style="left:28%;top:40%;width:17%;height:5%"></span>
+            </section>
+
+            <section class="scene" data-title="Review the carrier response"
+              data-caption="Each carrier indication opens in its own panel — premium, effective dates, producer of record, and the full <b>UW comments</b> thread. Everything the carrier asked or sent is logged here, with attachments inline.">
+              <img class="shot" src="../_shared/screens/quote-detail.jpg" alt="Quote detail page" />
+              <span class="focus" style="left:3%;top:34%;width:94%;height:9%"></span>
+            </section>
+
+            <section class="scene" data-title="Pick a second carrier to compare"
+              data-caption="From <b>I would like to…</b>, choose <b>Compare quotes</b>. Pick up to three carrier indications on this submission and Norbielink puts them side-by-side — same coverages, same limits, premiums aligned.">
+              <img class="shot" src="../_shared/screens/quote-detail.jpg" alt="Quote detail — action menu" />
+              <span class="focus" style="left:63%;top:22%;width:21%;height:7%"></span>
+            </section>
+
+            <section class="scene" data-title="Send the winner"
+              data-caption="Once the insured picks a carrier, hit <b>Bind</b> from the comparison view. The chosen quote moves to <b>Policies</b>; the others stay in <b>Quotes</b> as <b>Declined</b> so you have the paper trail if regulators or E&amp;O ever ask.">
+              <img class="shot" src="../_shared/screens/policies.jpg" alt="Policies page after bind" />
+              <span class="focus" style="left:84%;top:35%;width:11%;height:8%"></span>
+            </section>
+
+          </article>
+        </div>
+        <div class="caption" id="caption"></div>
+        <div class="controls">
+          <button class="btn" id="prev" type="button">&lsaquo; Prev</button>
+          <div class="progress"><span id="progress" style="width:0%"></span></div>
+          <span class="ch-counter" id="counter">1 / 1</span>
+          <button class="btn primary" id="next" type="button">Next &rsaquo;</button>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-head">Chapters</div>
+        <ol id="nav-list"></ol>
+      </nav>
+    </div>
+
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script src="../_shared/player.js"></script>
+</body>
+</html>

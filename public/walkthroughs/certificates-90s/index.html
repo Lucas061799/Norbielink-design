@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Certificates in 90 seconds · NorbieLink</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../_shared/chrome.css" />
+  <style>
+    .stage { aspect-ratio: 1240 / 885; background: #0B0A12; }
+    .scene { display: block; }
+    .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .focus {
+      position: absolute; border: 2px solid var(--razz); border-radius: 12px;
+      box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45);
+      animation: wt-pulse 1.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes wt-pulse {
+      0%, 100% { box-shadow: 0 0 0 4px rgba(166,20,195,.25), 0 0 24px rgba(166,20,195,.45); }
+      50%      { box-shadow: 0 0 0 8px rgba(166,20,195,.10), 0 0 32px rgba(166,20,195,.25); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="/" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Norbielink Support
+      </a>
+      <span class="eyebrow">Policies</span>
+      <h1>Certificates of Insurance in 90 seconds</h1>
+      <p class="sub">A certificate (ACORD 25) is proof of coverage sent to a project owner, landlord, or general contractor. Norbielink generates, sends, and tracks them from the policy.</p>
+    </header>
+
+    <div class="main">
+      <div class="player">
+        <div class="stage">
+          <article id="walkthrough">
+
+            <section class="scene" data-title="Open the policy"
+              data-caption="From <b>Policies</b>, open the policy you need a certificate for. Certificates attach to a specific policy — they're never standalone, because the limits and effective dates come straight from that policy.">
+              <img class="shot" src="../_shared/screens/policies.jpg" alt="Policies list" />
+              <span class="focus" style="left:3%;top:35%;width:93%;height:8%"></span>
+            </section>
+
+            <section class="scene" data-title="Issue certificate"
+              data-caption="From <b>I would like to…</b> choose <b>Issue Certificate</b>. Norbielink pre-fills the <b>Producer</b>, <b>Insured</b>, <b>Insurer</b>, and all coverage limits — you only add the <b>Certificate Holder</b> and any special wording the holder asked for.">
+              <img class="shot" src="../_shared/screens/quote-detail.jpg" alt="Policy actions — Issue Certificate" />
+              <span class="focus" style="left:63%;top:22%;width:21%;height:7%"></span>
+            </section>
+
+            <section class="scene" data-title="Send &amp; log"
+              data-caption="Hit <b>Send</b> — the ACORD 25 PDF goes to the Certificate Holder's email with the insured's agent in the Cc line. The certificate logs against the policy's <b>Documents</b> tab so you have a complete issuance audit trail.">
+              <img class="shot" src="../_shared/screens/quote-detail.jpg" alt="Policy Documents tab" />
+              <span class="focus" style="left:40%;top:43%;width:14%;height:5%"></span>
+            </section>
+
+            <section class="scene" data-title="Tied to the client"
+              data-caption="The certificate also files against the client on <b>Clients</b>. At renewal, Norbielink can reissue every active certificate on that client in one batch — no more chasing holder addresses after a mid-term endorsement bumps a limit.">
+              <img class="shot" src="../_shared/screens/clients.jpg" alt="Client record with certificate history" />
+              <span class="focus" style="left:3%;top:41%;width:93%;height:14%"></span>
+            </section>
+
+          </article>
+        </div>
+        <div class="caption" id="caption"></div>
+        <div class="controls">
+          <button class="btn" id="prev" type="button">&lsaquo; Prev</button>
+          <div class="progress"><span id="progress" style="width:0%"></span></div>
+          <span class="ch-counter" id="counter">1 / 1</span>
+          <button class="btn primary" id="next" type="button">Next &rsaquo;</button>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-head">Chapters</div>
+        <ol id="nav-list"></ol>
+      </nav>
+    </div>
+
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script src="../_shared/player.js"></script>
+</body>
+</html>
