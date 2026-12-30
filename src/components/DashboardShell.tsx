@@ -18,6 +18,7 @@ import ReportThree from "@/components/ReportThree";
 import ReportFour from "@/components/ReportFour";
 import Support from "@/components/Support";
 import LearningCenter from "@/components/LearningCenter";
+import WalkthroughHost from "@/components/WalkthroughHost";
 import TeamSetupModal from "@/components/TeamSetupModal";
 import NewAgencyTeamModal from "@/components/NewAgencyTeamModal";
 import TeamSetupDismissToast from "@/components/TeamSetupDismissToast";
@@ -61,6 +62,8 @@ interface DashboardShellProps {
 export default function DashboardShell({ children, pageTitle }: DashboardShellProps) {
   const [darkMode, setDarkMode] = useState(false);
   const [activePage, setActivePage] = useState("Marketplace");
+  // In-app guided walkthrough — set the id to start, null to end.
+  const [walkthroughId, setWalkthroughId] = useState<string | null>(null);
 
   // Team Setup prompt state — the mock agency's only admin is the signed-in
   // primary contact, so on first sign-in the modal pops. Three independent dismissal flags because
@@ -321,7 +324,7 @@ export default function DashboardShell({ children, pageTitle }: DashboardShellPr
       case "Reports · report04":
         return <ReportFour isDark={darkMode} onNavigate={setActivePage} />;
       case "Support":
-        return <Support isDark={darkMode} onNavigate={setActivePage} />;
+        return <Support isDark={darkMode} onNavigate={setActivePage} onStartWalkthrough={setWalkthroughId} />;
       case "Tools & Resources · Learning Center":
         return <LearningCenter isDark={darkMode} />;
       case "Pricing":
@@ -407,6 +410,18 @@ export default function DashboardShell({ children, pageTitle }: DashboardShellPr
         open={teamSetupDismissHintOpen && teamSetupPending}
         onClose={() => setTeamSetupDismissHintOpen(false)}
         onOpenTeamSetup={goToAddUsers}
+      />
+
+      {/* In-app walkthrough overlay — drives the real demo (navigates
+          between pages, spotlights DOM elements tagged with data-wt-*,
+          plays matching audio). Mounted at shell level so the fixed
+          backdrop can cover the whole viewport, including the sidebar
+          and topbar when a step points at them. */}
+      <WalkthroughHost
+        walkthroughId={walkthroughId}
+        setActivePage={setActivePage}
+        activePage={activePage}
+        onClose={() => setWalkthroughId(null)}
       />
     </div>
   );

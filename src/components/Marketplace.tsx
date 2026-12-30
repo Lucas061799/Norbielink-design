@@ -242,6 +242,7 @@ export default function Marketplace({ isDark = false, teamSetupBannerVisible = f
         <div
           className="mb-5"
           style={{ gridColumn: 1, gridRow: 1 }}
+          data-wt="marketplace-heading"
         >
           <h2 className="text-[20px] font-bold leading-tight" style={{ color: heading }}>
             Start a new quote...
@@ -286,6 +287,7 @@ export default function Marketplace({ isDark = false, teamSetupBannerVisible = f
             style={{
               gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
             }}
+            data-wt="marketplace-products"
           >
             {CATEGORIES.map(cat => {
               const iconFile = isDark && !cat.noDark
@@ -314,6 +316,7 @@ export default function Marketplace({ isDark = false, teamSetupBannerVisible = f
                     padding: "24px 16px",
                     minHeight: 160,
                   }}
+                  data-wt-product={cat.label}
                   onMouseEnter={e => {
                     e.currentTarget.style.background = `linear-gradient(${cardBg}, ${cardBg}) padding-box, linear-gradient(to right, #5C2ED4 0%, #A614C3 65%) border-box`;
                     e.currentTarget.style.border = "1px solid transparent";

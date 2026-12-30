@@ -54,6 +54,7 @@ function NavItem({ icon, label, active, badge, hasChevron, isDark, onClick }: Na
       onMouseLeave={() => setHovered(false)}
       className="w-full flex items-center gap-3 px-3 py-[7px] rounded-xl text-left transition-all cursor-pointer"
       style={getStyle()}
+      data-wt-nav={label}
     >
       <span className="w-[18px] h-[18px] flex-shrink-0" style={{ color: iconColor }}>
         {icon}

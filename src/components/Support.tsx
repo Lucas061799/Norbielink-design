@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { guideSlug } from "@/lib/guideSlug";
+import { WALKTHROUGHS } from "@/lib/walkthroughs";
 
 const FONT = "var(--font-montserrat), Montserrat, sans-serif";
 const RAZZ = "#A614C3";
@@ -328,8 +329,10 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Admin vs Producer — what each can see",        mins: 3 },
     ],
     videos: [
-      // Reuses the pre-existing /public/team-setup-walkthrough asset.
-      { title: "Team setup walkthrough",                       mins: 4, slug: "../team-setup-walkthrough" },
+      // Registry entry has externalHref so this card opens the pre-
+      // existing /public/team-setup-walkthrough page instead of the
+      // in-app overlay.
+      { title: "Team setup walkthrough",                       mins: 4, slug: "team-setup-walkthrough" },
     ],
     faqIndices: [13, 14],
   },
@@ -606,7 +609,7 @@ function VideoThumbnail({ topic, isDark }: { topic: string; isDark: boolean }) {
 }
 
 
-export default function Support({ isDark = false, onNavigate }: { isDark?: boolean; onNavigate?: (page: string) => void }) {
+export default function Support({ isDark = false, onNavigate, onStartWalkthrough }: { isDark?: boolean; onNavigate?: (page: string) => void; onStartWalkthrough?: (walkthroughId: string) => void }) {
   const goToLearningCenter = () => onNavigate?.("Tools & Resources · Learning Center");
   const c = {
     text:        isDark ? "#F9FAFB" : "#1F2937",
@@ -1089,23 +1092,15 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   </div>
                   <div className="p-4 grid gap-3 sm:grid-cols-2">
                     {filteredVideos.map(v => {
-                      // Walkthrough lives at /walkthroughs/<slug>/; the one
-                      // exception is Users & Admins which reuses the pre-
-                      // existing /team-setup-walkthrough asset (slug begins
-                      // with "../" so it escapes the walkthroughs folder).
-                      const href = v.slug.startsWith("../")
-                        ? `/${v.slug.replace(/^\.\.\//, "")}/index.html`
-                        : `/walkthroughs/${v.slug}/index.html`;
-                      return (
-                        <a
-                          key={v.title}
-                          href={href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block text-left rounded-xl overflow-hidden cursor-pointer transition-colors outline-none focus:outline-none"
-                          style={{ background: c.subtleBg, border: `1px solid ${c.border}`, textDecoration: "none" }}
-                          onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; }}
-                          onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; }}>
+                      // Team Setup video points at the pre-existing static
+                      // walkthrough (registry carries externalHref). Every
+                      // other video runs as an in-app overlay that drives
+                      // the real demo.
+                      const wt = WALKTHROUGHS[v.slug];
+                      const externalHref = wt?.externalHref;
+                      const subhint = externalHref ? "opens in a new tab" : "guided walkthrough";
+                      const commonInner = (
+                        <>
                           <div className="relative" style={{ height: 120 }}>
                             <VideoThumbnail topic={topic.title} isDark={isDark} />
                             {/* Dark overlay + centered play icon. */}
@@ -1119,9 +1114,41 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                           </div>
                           <div className="px-3 py-3">
                             <div className="text-[12.5px] font-semibold leading-snug" style={{ color: c.text }}>{v.title}</div>
-                            <div className="text-[11px] mt-1" style={{ color: c.muted }}>{v.mins} min &middot; opens in a new tab</div>
+                            <div className="text-[11px] mt-1" style={{ color: c.muted }}>{v.mins} min &middot; {subhint}</div>
                           </div>
-                        </a>
+                        </>
+                      );
+                      const cardStyle = { background: c.subtleBg, border: `1px solid ${c.border}`, textDecoration: "none" } as const;
+                      const onEnter = (e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.borderColor = RAZZ; };
+                      const onLeave = (e: React.MouseEvent<HTMLElement>) => { e.currentTarget.style.borderColor = c.border; };
+                      if (externalHref) {
+                        return (
+                          <a
+                            key={v.title}
+                            href={externalHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block text-left rounded-xl overflow-hidden cursor-pointer transition-colors outline-none focus:outline-none"
+                            style={cardStyle}
+                            onMouseEnter={onEnter}
+                            onMouseLeave={onLeave}
+                          >
+                            {commonInner}
+                          </a>
+                        );
+                      }
+                      return (
+                        <button
+                          key={v.title}
+                          type="button"
+                          onClick={() => onStartWalkthrough?.(v.slug)}
+                          className="block text-left rounded-xl overflow-hidden cursor-pointer transition-colors outline-none focus:outline-none w-full"
+                          style={cardStyle}
+                          onMouseEnter={onEnter}
+                          onMouseLeave={onLeave}
+                        >
+                          {commonInner}
+                        </button>
                       );
                     })}
                   </div>
