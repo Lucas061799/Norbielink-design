@@ -38,6 +38,7 @@
   border-top: 1px solid var(--border);
   padding: 8px 28px;
   min-height: 36px;
+  justify-content: space-between;
 }
 .nl-brand {
   display: inline-block;
@@ -88,13 +89,10 @@
   font-weight: 600;
 }
 
-/* ── Hint strip ────────────────────────────────────────────────────────── */
+/* ── Hint (now inline in the crumb row, right-aligned) ────────────────── */
 .nl-hint {
-  padding: 10px 28px;
   font-size: 11.5px;
   color: var(--muted);
-  background: var(--subtle-bg);
-  border-bottom: 1px solid var(--border);
   letter-spacing: 0.01em;
 }
 

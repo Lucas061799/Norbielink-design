@@ -51,12 +51,11 @@ export default async function GuidePage({ params }: Props) {
             <span>·</span>
             <strong>{guide.title}</strong>
           </div>
+          <div className="nl-hint">
+            {guide.mins} min read · Updated December 2026 · For producers and agency admins
+          </div>
         </div>
       </header>
-
-      <div className="nl-hint">
-        {guide.mins} min read · Updated December 2026 · For producers and agency admins
-      </div>
 
       <div className="nl-layout">
         <aside className="nl-aside">
