@@ -553,6 +553,28 @@ export default function Quotes({ isDark }: { isDark: boolean }) {
           Visual order (CSS `order`): CTA row = 1, KPI = 2, toolbar = 3, table = 4. */}
       <div className="flex items-center gap-3 pb-4 mb-3 flex-shrink-0 flex-wrap" style={{ order: 3 }} onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-2 flex-wrap min-w-0 flex-1">
+          {/* Search — leading element on the toolbar because it's the primary way
+              producers navigate a long quotes list. Grows to fill the row, with a
+              min-width large enough to be the obvious hero even when wrapped. */}
+          <div className="relative flex-1" style={{ minWidth: 360 }}>
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style={{ color: c.muted }} strokeWidth={2.2} />
+            <input
+              placeholder="Search by ID, client, or producer…"
+              value={search}
+              onChange={e => { setSearch(e.target.value); setPage(1); }}
+              onFocus={e => { e.currentTarget.style.borderColor = c.accent; e.currentTarget.style.boxShadow = `0 0 0 3px ${isDark ? "rgba(166,20,195,0.25)" : "rgba(166,20,195,0.14)"}`; }}
+              onBlur={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.boxShadow = "none"; }}
+              className="w-full bg-transparent outline-none text-[13px] font-medium transition-shadow"
+              style={{
+                fontFamily: FONT,
+                background: c.cardBg,
+                border: `1px solid ${c.border}`,
+                borderRadius: 10,
+                padding: "9px 14px 9px 36px",
+                color: c.text,
+              }}
+            />
+          </div>
           {/* Date scope */}
           <div className="relative flex-shrink-0">
             <button
@@ -721,26 +743,6 @@ export default function Quotes({ isDark }: { isDark: boolean }) {
                 </button>
               </div>
             )}
-          </div>
-
-          {/* Search — grows to fill leftover space, but can also shrink down to a usable
-              min-width when the toolbar is crowded (custom range + other filters). */}
-          <div className="relative flex-1 min-w-[180px]" style={{ maxWidth: 300 }}>
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 pointer-events-none" style={{ color: c.muted }} strokeWidth={2.2} />
-            <input
-              placeholder="Search by ID, client, or producer…"
-              value={search}
-              onChange={e => { setSearch(e.target.value); setPage(1); }}
-              className="w-full bg-transparent outline-none text-[12px] font-medium"
-              style={{
-                fontFamily: FONT,
-                background: c.cardBg,
-                border: `1px solid ${c.border}`,
-                borderRadius: 8,
-                padding: "6.5px 12px 6.5px 32px",
-                color: c.text,
-              }}
-            />
           </div>
 
           {/* Help — sits next to Search since it's what you reach for when you can't find what you're looking for */}
