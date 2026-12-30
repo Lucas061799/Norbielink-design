@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Paying an invoice · NorbieLink</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" />
+  <link rel="stylesheet" href="../_shared/chrome.css" />
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="back" href="/" target="_top">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Norbielink Support
+      </a>
+      <span class="eyebrow">Payments</span>
+      <h1>Paying an invoice</h1>
+      <p class="sub">One-time payment on an open invoice using a saved payment method.</p>
+    </header>
+
+    <div class="main">
+      <div class="player">
+        <div class="stage">
+          <article id="walkthrough">
+
+            <section class="scene" data-title="Open Billing" data-caption="From the sidebar, click <b>Billing</b>. Every open and paid invoice is listed, with the newest open invoices on top.">
+              <div class="mock">
+                <div class="mock-top">
+                  <span class="mock-logo">NORBIELINK</span>
+                  <span style="margin-left:14px" class="mock-crumb">Agencies &rsaquo; <b>Billing</b></span>
+                </div>
+                <div class="mock-body">
+                  <div class="mock-side">
+                    <div class="item">Policies</div>
+                    <div class="item">Claims</div>
+                    <div class="item on">Billing</div>
+                    <div class="item">Payment methods</div>
+                    <div class="item">Reports</div>
+                  </div>
+                  <div class="mock-main">
+                    <div class="mock-tabs">
+                      <div class="mock-tab on highlight">Open (3)</div>
+                      <div class="mock-tab">Paid</div>
+                      <div class="mock-tab">Scheduled</div>
+                    </div>
+                    <div class="mock-list">
+                      <div class="row hd"><span>Invoice</span><span>Amount</span><span>Due</span><span>Status</span></div>
+                      <div class="row on highlight"><span><b>INV-20412 &middot; Acme GL</b></span><span>$1,842.00</span><span>Nov 15</span><span class="pill">Due</span></div>
+                      <div class="row"><span>INV-20411 &middot; Beacon WC</span><span>$4,220.00</span><span>Nov 20</span><span class="pill">Due</span></div>
+                      <div class="row"><span>INV-20408 &middot; Cedar BOP</span><span>$2,110.00</span><span>Nov 24</span><span class="pill">Due</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="scene" data-title="Open the invoice" data-caption="Click the invoice row to see the full breakdown — premium, fees, and the balance due. Click <b>Pay now</b> on the right.">
+              <div class="mock">
+                <div class="mock-top">
+                  <span class="mock-logo">NORBIELINK</span>
+                  <span style="margin-left:14px" class="mock-crumb">Billing &rsaquo; <b>INV-20412</b></span>
+                </div>
+                <div class="mock-body">
+                  <div class="mock-side">
+                    <div class="item on">Billing</div>
+                  </div>
+                  <div class="mock-main">
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                      <div>
+                        <div class="mock-h">INV-20412</div>
+                        <div class="mock-sub">Acme Landscaping &middot; GL &middot; Pacific Specialty</div>
+                      </div>
+                      <div class="mock-btn highlight">Pay now</div>
+                    </div>
+                    <div class="mock-list">
+                      <div class="row hd"><span>Item</span><span>Qty</span><span>Rate</span><span>Amount</span></div>
+                      <div class="row"><span>Annual premium</span><span>1</span><span>$1,780.00</span><span>$1,780.00</span></div>
+                      <div class="row"><span>Policy fee</span><span>1</span><span>$50.00</span><span>$50.00</span></div>
+                      <div class="row"><span>Stamping fee</span><span>1</span><span>$12.00</span><span>$12.00</span></div>
+                      <div class="row"><span><b>Balance due</b></span><span></span><span></span><span><b>$1,842.00</b></span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="scene" data-title="Pick a payment method" data-caption="Choose a saved method or add a new one. Agencies with ACH set up usually pick <b>Bank &bull; ACH</b> for the lowest fee.">
+              <div class="mock">
+                <div class="mock-top">
+                  <span class="mock-logo">NORBIELINK</span>
+                  <span style="margin-left:14px" class="mock-crumb">INV-20412 &rsaquo; <b>Payment method</b></span>
+                </div>
+                <div class="mock-body">
+                  <div class="mock-side">
+                    <div class="item on">Billing</div>
+                  </div>
+                  <div class="mock-main">
+                    <div class="mock-h">How do you want to pay?</div>
+                    <div class="mock-sub">Saved methods</div>
+                    <div class="mock-row">
+                      <div class="mock-card highlight" style="border-color:#A614C3"><span class="k">Default</span><span class="v">Bank &bull; ACH &middot; &hellip;4821</span><span style="font-size:10.5px;color:#6B7280">No fee</span></div>
+                      <div class="mock-card"><span class="k">Card</span><span class="v">Visa &bull; &hellip;0427</span><span style="font-size:10.5px;color:#6B7280">+2.9% fee</span></div>
+                      <div class="mock-card"><span class="k">Add</span><span class="v">+ New method</span></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="scene" data-title="Confirm the amount" data-caption="Review the exact amount and the account it will debit. Nothing moves until you click <b>Pay $1,842.00</b>.">
+              <div class="mock">
+                <div class="mock-top">
+                  <span class="mock-logo">NORBIELINK</span>
+                  <span style="margin-left:14px" class="mock-crumb">INV-20412 &rsaquo; <b>Confirm</b></span>
+                </div>
+                <div class="mock-body">
+                  <div class="mock-side">
+                    <div class="item on">Billing</div>
+                  </div>
+                  <div class="mock-main">
+                    <div class="mock-h">Confirm payment</div>
+                    <div class="mock-row">
+                      <div class="mock-card"><span class="k">Invoice</span><span class="v">INV-20412</span></div>
+                      <div class="mock-card"><span class="k">Method</span><span class="v">ACH &middot; &hellip;4821</span></div>
+                      <div class="mock-card highlight"><span class="k">Amount</span><span class="v">$1,842.00</span></div>
+                    </div>
+                    <div style="font-size:11px;color:#6B7280;margin-top:6px">Settles in 2&ndash;3 business days.</div>
+                    <div style="display:flex;gap:10px;margin-top:6px">
+                      <div class="mock-btn ghost">Cancel</div>
+                      <div class="mock-btn highlight">Pay $1,842.00</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section class="scene" data-title="Receipt" data-caption="A receipt is generated and emailed. The invoice moves to <b>Paid</b> and billing tells the carrier it's settled.">
+              <div class="mock">
+                <div class="mock-top">
+                  <span class="mock-logo">NORBIELINK</span>
+                  <span style="margin-left:14px" class="mock-crumb">Billing &rsaquo; <b>Receipt</b></span>
+                </div>
+                <div class="mock-body">
+                  <div class="mock-side">
+                    <div class="item on">Billing</div>
+                  </div>
+                  <div class="mock-main">
+                    <div class="mock-h">Payment sent &#10003;</div>
+                    <div class="mock-sub">Confirmation RCP-10298 &middot; emailed to billing@acmelandscape.com</div>
+                    <div class="mock-row">
+                      <div class="mock-card highlight"><span class="k">Amount</span><span class="v">$1,842.00</span></div>
+                      <div class="mock-card"><span class="k">Settles</span><span class="v">Nov 2</span></div>
+                      <div class="mock-card"><span class="k">Reference</span><span class="v">RCP-10298</span></div>
+                    </div>
+                    <div style="display:flex;gap:10px">
+                      <div class="mock-btn ghost">Download PDF</div>
+                      <div class="mock-btn highlight">Back to billing</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+          </article>
+        </div>
+        <div class="caption" id="caption"></div>
+        <div class="controls">
+          <button class="btn" id="prev" type="button">&lsaquo; Prev</button>
+          <div class="progress"><span id="progress" style="width:0%"></span></div>
+          <span class="ch-counter" id="counter">1 / 1</span>
+          <button class="btn primary" id="next" type="button">Next &rsaquo;</button>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-head">Chapters</div>
+        <ol id="nav-list"></ol>
+      </nav>
+    </div>
+
+    <audio id="audio" preload="none"></audio>
+  </div>
+
+  <script src="../_shared/player.js"></script>
+</body>
+</html>
