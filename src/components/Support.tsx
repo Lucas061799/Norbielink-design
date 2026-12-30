@@ -252,7 +252,7 @@ const HOME_TOPIC_LIMIT = 10;
 interface Guide { title: string; mins: number; href?: string }
 interface TopicContent {
   guides: Guide[];
-  videos: { title: string; mins: number }[];
+  videos: { title: string; mins: number; slug: string }[];
   faqIndices: number[];
   markets?: {
     title: string;
@@ -269,8 +269,8 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Compare quotes side by side",                  mins: 3 },
     ],
     videos: [
-      { title: "2-minute quote walkthrough",                   mins: 2 },
-      { title: "Side-by-side quote compare",                   mins: 3 },
+      { title: "2-minute quote walkthrough",                   mins: 2, slug: "quoting-2-minute-walkthrough" },
+      { title: "Side-by-side quote compare",                   mins: 3, slug: "quoting-side-by-side-compare" },
     ],
     // Generic quote-flow questions; product/class appetite lives under
     // Appetite & Markets, carrier fit for home-based / cyber under Quoting.
@@ -283,7 +283,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Review a change after you submit",             mins: 2 },
     ],
     videos: [
-      { title: "Endorsement walkthrough",                      mins: 4 },
+      { title: "Endorsement walkthrough",                      mins: 4, slug: "endorsements-walkthrough" },
     ],
     faqIndices: [7, 8],
   },
@@ -294,7 +294,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Follow a claim's status",                      mins: 2 },
     ],
     videos: [
-      { title: "Claim intake walkthrough",                     mins: 5 },
+      { title: "Claim intake walkthrough",                     mins: 5, slug: "claims-intake-walkthrough" },
     ],
     faqIndices: [9, 10, 25],
   },
@@ -305,7 +305,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Set up premium financing",                     mins: 3 },
     ],
     videos: [
-      { title: "Paying an invoice",                            mins: 2 },
+      { title: "Paying an invoice",                            mins: 2, slug: "payments-invoice" },
     ],
     faqIndices: [11, 0, 27],
   },
@@ -316,7 +316,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Speed-up tips for urgent requests",            mins: 2 },
     ],
     videos: [
-      { title: "Loss run request demo",                        mins: 3 },
+      { title: "Loss run request demo",                        mins: 3, slug: "loss-runs-demo" },
     ],
     faqIndices: [2],
   },
@@ -328,7 +328,8 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Admin vs Producer — what each can see",        mins: 3 },
     ],
     videos: [
-      { title: "Team setup walkthrough",                       mins: 4 },
+      // Reuses the pre-existing /public/team-setup-walkthrough asset.
+      { title: "Team setup walkthrough",                       mins: 4, slug: "../team-setup-walkthrough" },
     ],
     faqIndices: [13, 14],
   },
@@ -340,7 +341,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Find a previously issued certificate",         mins: 2 },
     ],
     videos: [
-      { title: "Issue your first COI in 90 seconds",           mins: 2 },
+      { title: "Issue your first COI in 90 seconds",           mins: 2, slug: "certificates-90s" },
     ],
     faqIndices: [1],
   },
@@ -352,7 +353,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Handle a renewal with changed exposure",       mins: 3 },
     ],
     videos: [
-      { title: "Renewal cycle overview",                       mins: 4 },
+      { title: "Renewal cycle overview",                       mins: 4, slug: "renewals-cycle" },
     ],
     faqIndices: [24],
   },
@@ -364,8 +365,8 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Ineligible risks and how to pivot",            mins: 3 },
     ],
     videos: [
-      { title: "Appetite check demo",                          mins: 3 },
-      { title: "Product line overview",                        mins: 5 },
+      { title: "Appetite check demo",                          mins: 3, slug: "appetite-check-demo" },
+      { title: "Product line overview",                        mins: 5, slug: "appetite-product-overview" },
     ],
     // All class / carrier / product eligibility questions — moved here from
     // Quoting so Quoting stays about the quote flow itself.
@@ -436,7 +437,7 @@ const TOPIC_CONTENT: Record<string, TopicContent> = {
       { title: "Export reports for accounting",                mins: 2 },
     ],
     videos: [
-      { title: "Monthly reporting walkthrough",                mins: 5 },
+      { title: "Monthly reporting walkthrough",                mins: 5, slug: "reports-monthly" },
     ],
     faqIndices: [12, 26],
   },
@@ -481,6 +482,128 @@ const STATUS_COLORS: Record<TicketStatus, string> = {
   "Resolved":            "#10B981",  // green — fixed
   "Closed":              "#6B7280",  // gray — dismissed / not an issue
 };
+
+/* Per-topic schematic drawn behind the play icon on video cards —
+   a tiny "screenshot" of the page the walkthrough covers (sidebar
+   with the topic item highlighted + a 2-row body). Values vary by
+   topic so brokers can glance at the thumb and know what it is. */
+function VideoThumbnail({ topic, isDark }: { topic: string; isDark: boolean }) {
+  const V: Record<string, { nav: string; body: "form" | "list" | "cards" | "compare" | "calendar" | "report" }> = {
+    "Quoting":              { nav: "New Quote",    body: "form"    },
+    "Endorsements":         { nav: "Endorsements", body: "list"    },
+    "Claims":               { nav: "Claims",       body: "form"    },
+    "Payments":             { nav: "Payments",     body: "list"    },
+    "Loss Runs":            { nav: "Loss Runs",    body: "list"    },
+    "Users & Admins":       { nav: "Admin",        body: "cards"   },
+    "Certificates (COIs)":  { nav: "Certificates", body: "form"    },
+    "Renewals":             { nav: "Renewals",     body: "calendar"},
+    "Appetite & Markets":   { nav: "Appetite",     body: "cards"   },
+    "Reports & Commissions":{ nav: "Reports",      body: "report"  },
+  };
+  const spec = V[topic] ?? { nav: topic, body: "cards" as const };
+  const bg       = isDark ? "#1E2240" : "#FFFFFF";
+  const subtleBg = isDark ? "#191C33" : "#FAFAFC";
+  const border   = isDark ? "rgba(255,255,255,0.08)" : "#EFEFF4";
+  const text     = isDark ? "#E5E7EB" : "#1F2937";
+  const muted    = isDark ? "#8B8FA8" : "#9CA3AF";
+  const chipFill = isDark ? "rgba(255,255,255,0.06)" : "#F3F4F6";
+
+  const bar = (w: string, h = 6, extra: React.CSSProperties = {}) =>
+    <div style={{ width: w, height: h, borderRadius: 3, background: chipFill, ...extra }} />;
+
+  return (
+    <div className="absolute inset-0 overflow-hidden" style={{ background: bg }}>
+      {/* Topbar */}
+      <div className="flex items-center gap-1.5 px-2.5" style={{ height: 18, borderBottom: `1px solid ${border}`, background: bg }}>
+        <div style={{ width: 28, height: 6, borderRadius: 2, background: "linear-gradient(90deg,#5C2ED4,#A614C3)" }} />
+        {bar("40px", 4)}
+      </div>
+      {/* Body with sidebar + main */}
+      <div className="flex" style={{ height: "calc(100% - 18px)" }}>
+        {/* Sidebar */}
+        <div className="flex flex-col gap-1 px-1.5 py-1.5" style={{ width: 54, background: subtleBg, borderRight: `1px solid ${border}` }}>
+          {bar("90%", 5)}
+          <div className="rounded px-1 py-[3px] text-[7px] font-bold leading-none"
+            style={{ background: "linear-gradient(90deg, rgba(92,46,212,0.12), rgba(166,20,195,0.14))", color: "#A614C3" }}>
+            {spec.nav}
+          </div>
+          {bar("90%", 5)}
+          {bar("75%", 5)}
+          {bar("85%", 5)}
+        </div>
+        {/* Main area — composition varies by topic. */}
+        <div className="flex-1 flex flex-col gap-1.5 px-2.5 py-2" style={{ background: bg }}>
+          <div className="text-[9px] font-bold leading-none" style={{ color: text }}>{spec.nav}</div>
+          {bar("60%", 3, { background: muted, opacity: 0.3 })}
+          {spec.body === "form" && (
+            <div className="flex flex-col gap-1 mt-0.5">
+              <div className="rounded" style={{ height: 10, background: subtleBg, border: `1px solid ${border}` }} />
+              <div className="rounded" style={{ height: 10, background: subtleBg, border: `1.5px solid #A614C3`, boxShadow: "0 0 0 2px rgba(166,20,195,0.15)" }} />
+              <div className="flex gap-1">
+                <div className="rounded flex-1" style={{ height: 10, background: subtleBg, border: `1px solid ${border}` }} />
+                <div className="rounded flex-1" style={{ height: 10, background: subtleBg, border: `1px solid ${border}` }} />
+              </div>
+            </div>
+          )}
+          {spec.body === "list" && (
+            <div className="flex flex-col gap-0.5 mt-0.5">
+              {[0, 1, 2, 3].map(i => (
+                <div key={i} className="flex items-center gap-1.5 rounded px-1 py-[3px]"
+                  style={{ background: i === 1 ? "rgba(166,20,195,0.08)" : subtleBg, border: `1px solid ${i === 1 ? "#A614C3" : border}` }}>
+                  {bar("30%", 4, { background: text, opacity: 0.6 })}
+                  <div className="flex-1" />
+                  <span className="rounded-full px-1.5" style={{ fontSize: 6, fontWeight: 700, color: "#A614C3", background: "rgba(166,20,195,0.12)", lineHeight: "9px" }}>READY</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {spec.body === "cards" && (
+            <div className="grid grid-cols-2 gap-1 mt-0.5">
+              {[0, 1, 2, 3].map(i => (
+                <div key={i} className="rounded flex flex-col gap-0.5 p-1"
+                  style={{ background: subtleBg, border: `1px solid ${i === 0 ? "#A614C3" : border}` }}>
+                  {bar("70%", 3, { background: muted, opacity: 0.5 })}
+                  {bar("50%", 4, { background: text, opacity: 0.7 })}
+                </div>
+              ))}
+            </div>
+          )}
+          {spec.body === "compare" && (
+            <div className="grid grid-cols-3 gap-1 mt-0.5">
+              {[0, 1, 2].map(i => (
+                <div key={i} className="rounded flex flex-col gap-0.5 p-1"
+                  style={{ background: subtleBg, border: `1px solid ${i === 1 ? "#A614C3" : border}` }}>
+                  {bar("80%", 3, { background: muted, opacity: 0.5 })}
+                  {bar("60%", 3)}
+                  {bar("60%", 3)}
+                </div>
+              ))}
+            </div>
+          )}
+          {spec.body === "calendar" && (
+            <div className="grid grid-cols-5 gap-1 mt-0.5">
+              {[0, 1, 2, 3, 4].map(i => (
+                <div key={i} className="rounded flex flex-col items-center gap-0.5 p-1"
+                  style={{ background: i === 2 ? "rgba(166,20,195,0.1)" : subtleBg, border: `1px solid ${i === 2 ? "#A614C3" : border}` }}>
+                  <span style={{ fontSize: 6, color: muted, fontWeight: 700 }}>{["MON", "TUE", "WED", "THU", "FRI"][i]}</span>
+                  {bar("70%", 4, { background: text, opacity: 0.7 })}
+                </div>
+              ))}
+            </div>
+          )}
+          {spec.body === "report" && (
+            <div className="flex items-end gap-1 mt-0.5" style={{ height: 36 }}>
+              {[14, 22, 18, 28, 20, 32].map((h, i) => (
+                <div key={i} className="flex-1 rounded-sm"
+                  style={{ height: h, background: i === 3 ? "linear-gradient(180deg,#5C2ED4,#A614C3)" : chipFill }} />
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 
 export default function Support({ isDark = false, onNavigate }: { isDark?: boolean; onNavigate?: (page: string) => void }) {
@@ -535,12 +658,10 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [topicFaqExpanded, setTopicFaqExpanded] = useState<number | null>(null);
   const [topicGuideExpanded, setTopicGuideExpanded] = useState<string | null>(null);
-  const [topicVideoPlaying, setTopicVideoPlaying] = useState<string | null>(null);
   const openTopic = (title: string) => {
     setActiveTopic(title);
     setTopicFaqExpanded(null);
     setTopicGuideExpanded(null);
-    setTopicVideoPlaying(null);
   };
   const closeTopic = () => setActiveTopic(null);
 
@@ -605,7 +726,6 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
     setActiveTopic(topicTitle);
     setTopicFaqExpanded(opts?.faqIdx ?? null);
     setTopicGuideExpanded(opts?.guideTitle ?? null);
-    setTopicVideoPlaying(null);
     setSearchFocused(false);
     setSearchQuery("");
     // Scroll the just-opened FAQ / guide into view once the topic page mounts.
@@ -969,40 +1089,39 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
                   </div>
                   <div className="p-4 grid gap-3 sm:grid-cols-2">
                     {filteredVideos.map(v => {
-                      const playing = topicVideoPlaying === v.title;
+                      // Walkthrough lives at /walkthroughs/<slug>/; the one
+                      // exception is Users & Admins which reuses the pre-
+                      // existing /team-setup-walkthrough asset (slug begins
+                      // with "../" so it escapes the walkthroughs folder).
+                      const href = v.slug.startsWith("../")
+                        ? `/${v.slug.replace(/^\.\.\//, "")}/index.html`
+                        : `/walkthroughs/${v.slug}/index.html`;
                       return (
-                        <button
+                        <a
                           key={v.title}
-                          type="button"
-                          onClick={() => setTopicVideoPlaying(playing ? null : v.title)}
-                          className="text-left rounded-xl overflow-hidden cursor-pointer transition-colors outline-none focus:outline-none"
-                          style={{ background: c.subtleBg, border: `1px solid ${playing ? RAZZ : c.border}` }}
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block text-left rounded-xl overflow-hidden cursor-pointer transition-colors outline-none focus:outline-none"
+                          style={{ background: c.subtleBg, border: `1px solid ${c.border}`, textDecoration: "none" }}
                           onMouseEnter={e => { e.currentTarget.style.borderColor = RAZZ; }}
-                          onMouseLeave={e => { e.currentTarget.style.borderColor = playing ? RAZZ : c.border; }}>
-                          <div className="flex items-center justify-center relative"
-                            style={{ height: 120, background: playing
-                              ? "#0F1120"
-                              : `linear-gradient(135deg, ${RAZZ_SOFT} 0%, rgba(92,46,212,0.08) 100%)` }}>
-                            {playing ? (
-                              <div className="flex flex-col items-center gap-1">
-                                <div className="rounded-full flex items-center justify-center"
-                                  style={{ width: 44, height: 44, background: "rgba(255,255,255,0.12)", border: "2px solid rgba(255,255,255,0.6)" }}>
-                                  <div className="flex gap-1">
-                                    <span style={{ width: 3, height: 14, background: "#fff" }} />
-                                    <span style={{ width: 3, height: 14, background: "#fff" }} />
-                                  </div>
-                                </div>
-                                <div className="text-[10.5px] font-semibold" style={{ color: "rgba(255,255,255,0.75)" }}>Now playing · 0:00 / {v.mins}:00</div>
+                          onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; }}>
+                          <div className="relative" style={{ height: 120 }}>
+                            <VideoThumbnail topic={topic.title} isDark={isDark} />
+                            {/* Dark overlay + centered play icon. */}
+                            <div aria-hidden className="absolute inset-0 flex items-center justify-center"
+                              style={{ background: "linear-gradient(180deg, rgba(10,8,22,0.1) 0%, rgba(10,8,22,0.35) 100%)" }}>
+                              <div className="rounded-full flex items-center justify-center"
+                                style={{ width: 46, height: 46, background: "rgba(255,255,255,0.92)", boxShadow: "0 4px 14px rgba(15,23,42,0.18)" }}>
+                                <PlayCircle className="w-9 h-9" style={{ color: RAZZ }} strokeWidth={1.6} />
                               </div>
-                            ) : (
-                              <PlayCircle className="w-11 h-11" style={{ color: RAZZ }} strokeWidth={1.8} />
-                            )}
+                            </div>
                           </div>
                           <div className="px-3 py-3">
                             <div className="text-[12.5px] font-semibold leading-snug" style={{ color: c.text }}>{v.title}</div>
-                            <div className="text-[11px] mt-1" style={{ color: c.muted }}>{v.mins} min {playing ? "· tap to stop" : "· tap to play"}</div>
+                            <div className="text-[11px] mt-1" style={{ color: c.muted }}>{v.mins} min &middot; opens in a new tab</div>
                           </div>
-                        </button>
+                        </a>
                       );
                     })}
                   </div>
