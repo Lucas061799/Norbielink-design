@@ -1122,14 +1122,8 @@ export default function Support({ isDark = false, onNavigate }: { isDark?: boole
             <stop offset="0.5" stopColor="#E63EC8" />
             <stop offset="0.7" stopColor="#A614C3" />
             <stop offset="1"   stopColor="#5C2ED4" />
-            {/* One-shot sweep every 5s: band sweeps left→right in the
-                first second, then holds off-screen right for the rest.
-                At loop, values snap back to the off-screen left pose
-                (also invisible on the 0..24 icon viewBox), so the user
-                sees one gentle pass every 5s instead of a continuous
-                ping-pong. */}
-            <animate attributeName="x1" values="-24;24;24" keyTimes="0;0.2;1" dur="5s" repeatCount="indefinite" />
-            <animate attributeName="x2" values="0;48;48"   keyTimes="0;0.2;1" dur="5s" repeatCount="indefinite" />
+            <animate attributeName="x1" values="-24;24;-24" dur="3.6s" repeatCount="indefinite" />
+            <animate attributeName="x2" values="0;48;0"     dur="3.6s" repeatCount="indefinite" />
           </linearGradient>
         </defs>
       </svg>
